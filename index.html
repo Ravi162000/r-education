@@ -251,11 +251,6 @@
               <span>Change / Forgot Password</span>
             </button>
 
-            <button id="btnOpenAppUpdateAdmin" type="button" class="hidden w-full items-center gap-2.5 px-3 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-semibold transition text-left">
-              <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-              <span>Push App Update (APK)</span>
-            </button>
-
             <button id="btnChangeProfileName" type="button" class="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 text-slate-700 text-xs sm:text-sm font-semibold transition text-left">
               <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               <span>Change My Name</span>
@@ -1587,71 +1582,6 @@
     </div>
   </div>
 
-  <!-- Admin: Push In-App APK Update Modal -->
-  <div id="appUpdateAdminModal" class="hidden fixed inset-0 z-[76] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900">Push App Update to All Students</h3>
-          <p class="text-[11px] text-slate-500">Students see an Update popup when they reopen DR.Education</p>
-        </div>
-        <button id="closeAppUpdateAdminModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-        </button>
-      </div>
-      <form id="appUpdateAdminForm" class="space-y-3">
-        <div>
-          <label for="appUpdateVersionInput" class="block text-xs font-semibold text-slate-700 mb-1">New Version Name *</label>
-          <input id="appUpdateVersionInput" type="text" placeholder="e.g., v2.1" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
-        </div>
-        <div>
-          <label for="appUpdateUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">APK Download Link (Google Drive / GitHub Release) *</label>
-          <input id="appUpdateUrlInput" type="url" placeholder="https://drive.google.com/file/d/... or GitHub .apk URL" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
-        </div>
-        <div>
-          <label for="appUpdateNotesInput" class="block text-xs font-semibold text-slate-700 mb-1">What's New (Shown to Students)</label>
-          <textarea id="appUpdateNotesInput" rows="2" placeholder="e.g., Direct File Manager PDF downloads, New DR.Education Logo & Fast Reader" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
-        </div>
-        <div class="flex items-center gap-2 pt-1">
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
-            Publish Update Popup
-          </button>
-          <button id="btnDisableAppUpdate" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold transition">
-            Turn Off
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Student: In-App Update Available Popup (Appears Automatically on Reopen!) -->
-  <div id="studentAppUpdateModal" class="hidden fixed inset-0 z-[80] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-fade-in text-center">
-      <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
-        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-      </div>
-      <div class="space-y-1">
-        <span id="studentUpdateVersionBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold">v2.1 Available</span>
-        <h3 class="text-lg font-extrabold text-slate-900">New App Update Available!</h3>
-        <p id="studentUpdateNotesText" class="text-xs sm:text-sm text-slate-600 leading-relaxed">A new version of DR.Education is ready. Tap Update Now to download and install the latest version.</p>
-      </div>
-      <div class="space-y-2 pt-1">
-        <button id="btnStudentDownloadApkNow" type="button" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-          <span>Update App Now</span>
-        </button>
-        <div class="flex items-center gap-2">
-          <button id="btnStudentAlreadyUpdated" type="button" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-            Already Updated
-          </button>
-          <button id="btnStudentUpdateLater" type="button" class="flex-1 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-500 border border-slate-200 text-xs font-semibold transition">
-            Later
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Edit / Change User Name Modal (Works for both Student & Admin anytime) -->
   <div id="editProfileNameModal" class="hidden fixed inset-0 z-[75] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-fade-in">
@@ -2639,8 +2569,6 @@
           btnAdminUploadTop.classList.add('inline-flex');
           const btnChPin = document.getElementById('btnChangePin');
           if (btnChPin) { btnChPin.classList.remove('hidden'); btnChPin.classList.add('inline-flex'); }
-          const btnAppUpd = document.getElementById('btnOpenAppUpdateAdmin');
-          if (btnAppUpd) { btnAppUpd.classList.remove('hidden'); btnAppUpd.classList.add('inline-flex'); }
           adminPanel.classList.remove('hidden');
           const subjHint = document.getElementById('adminSubjectHint');
           if (subjHint) subjHint.classList.remove('hidden');
@@ -2664,8 +2592,6 @@
           btnAdminUploadTop.classList.remove('inline-flex');
           const btnChPin = document.getElementById('btnChangePin');
           if (btnChPin) { btnChPin.classList.add('hidden'); btnChPin.classList.remove('inline-flex'); }
-          const btnAppUpd = document.getElementById('btnOpenAppUpdateAdmin');
-          if (btnAppUpd) { btnAppUpd.classList.add('hidden'); btnAppUpd.classList.remove('inline-flex'); }
           adminPanel.classList.add('hidden');
           const subjHint = document.getElementById('adminSubjectHint');
           if (subjHint) subjHint.classList.add('hidden');
@@ -5334,18 +5260,7 @@
 
         const blob = new Blob([bytes], { type: 'application/pdf' });
 
-        // 2. Old Android APK Fallback for Google Drive PDFs (uses native DownloadManager directly!)
-        const isOldAndroidApk = (typeof window.REducationAndroid !== 'undefined' && typeof window.REducationAndroid.savePdfBase64 !== 'function');
-        if (isOldAndroidApk && pdf.remoteUrl) {
-          const driveId = (typeof extractGoogleDriveFileId === 'function') ? extractGoogleDriveFileId(pdf.remoteUrl) : null;
-          if (driveId) {
-            window.location.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(driveId);
-            showToast('Downloading to File Manager: ' + exactFileName);
-            return;
-          }
-        }
-
-        // 3. Android WebView / Tablet fallback via Web Share Files API (saves exact filename to Files/Downloads!)
+        // 2. Android WebView / Tablet fallback via Web Share Files API (saves exact filename to Files/Downloads!)
         const isWebView = /;\s*wv\)/i.test(navigator.userAgent || '') || (typeof window.REducationAndroid !== 'undefined');
         if (isWebView && navigator.share && navigator.canShare) {
           try {
@@ -8695,120 +8610,6 @@
         showToast('Name updated to ' + newName);
       });
 
-      // === In-App APK Update System (Admin Push + Student Auto-Update Popup on Reopen) ===
-      const STORAGE_KEY_INSTALLED_APK_VER = 'r_edu_installed_apk_ver_v1';
-      let latestCloudAppUpdate = null;
-
-      function normalizeApkDownloadUrl(rawUrl) {
-        const u = String(rawUrl || '').trim();
-        if (!u) return '';
-        const driveId = (typeof extractGoogleDriveFileId === 'function') ? extractGoogleDriveFileId(u) : null;
-        if (driveId) {
-          return 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(driveId);
-        }
-        return u;
-      }
-
-      async function checkAppUpdateFromCloud() {
-        try {
-          const cfg = getCloudConfig();
-          const url = cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json?t=' + Date.now();
-          const res = await fetch(url, { cache: 'no-store' });
-          if (!res.ok) return;
-          const data = await res.json();
-          if (!data || !data.enabled || !data.version || !data.apkUrl) return;
-          latestCloudAppUpdate = data;
-          const installedVer = safeGet(STORAGE_KEY_INSTALLED_APK_VER, '');
-          if (installedVer === data.version) return;
-          const badge = document.getElementById('studentUpdateVersionBadge');
-          const notes = document.getElementById('studentUpdateNotesText');
-          if (badge) badge.textContent = data.version + ' Available';
-          if (notes) notes.textContent = data.notes || 'A new version of DR.Education is ready. Tap Update App Now to download & install.';
-          document.getElementById('studentAppUpdateModal').classList.remove('hidden');
-        } catch (e) {}
-      }
-
-      document.getElementById('btnOpenAppUpdateAdmin').addEventListener('click', async function () {
-        closeThreeDotsMenu();
-        if (!state.isAdmin) return;
-        document.getElementById('appUpdateAdminModal').classList.remove('hidden');
-        try {
-          const cfg = getCloudConfig();
-          const res = await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json?t=' + Date.now(), { cache: 'no-store' });
-          if (res.ok) {
-            const d = await res.json();
-            if (d) {
-              document.getElementById('appUpdateVersionInput').value = d.version || '';
-              document.getElementById('appUpdateUrlInput').value = d.apkUrl || '';
-              document.getElementById('appUpdateNotesInput').value = d.notes || '';
-            }
-          }
-        } catch (e) {}
-      });
-
-      document.getElementById('closeAppUpdateAdminModal').addEventListener('click', function () {
-        document.getElementById('appUpdateAdminModal').classList.add('hidden');
-      });
-
-      document.getElementById('appUpdateAdminForm').addEventListener('submit', async function (e) {
-        e.preventDefault();
-        if (!state.isAdmin) return;
-        const ver = document.getElementById('appUpdateVersionInput').value.trim();
-        const url = document.getElementById('appUpdateUrlInput').value.trim();
-        const notes = document.getElementById('appUpdateNotesInput').value.trim();
-        if (!ver || !url) return;
-        try {
-          const cfg = getCloudConfig();
-          await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ enabled: true, version: ver, apkUrl: url, notes: notes, updatedAt: Date.now() })
-          });
-          safeSet(STORAGE_KEY_INSTALLED_APK_VER, ver);
-          document.getElementById('appUpdateAdminModal').classList.add('hidden');
-          showToast('App Update ' + ver + ' pushed to all students!');
-        } catch (err) {
-          showToast('Failed to publish update — check internet');
-        }
-      });
-
-      document.getElementById('btnDisableAppUpdate').addEventListener('click', async function () {
-        if (!state.isAdmin) return;
-        try {
-          const cfg = getCloudConfig();
-          await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ enabled: false, updatedAt: Date.now() })
-          });
-          document.getElementById('appUpdateAdminModal').classList.add('hidden');
-          showToast('App Update popup turned off');
-        } catch (err) {
-          showToast('Failed to turn off update popup');
-        }
-      });
-
-      document.getElementById('btnStudentDownloadApkNow').addEventListener('click', function () {
-        if (!latestCloudAppUpdate || !latestCloudAppUpdate.apkUrl) return;
-        const dlUrl = normalizeApkDownloadUrl(latestCloudAppUpdate.apkUrl);
-        safeSet(STORAGE_KEY_INSTALLED_APK_VER, latestCloudAppUpdate.version);
-        document.getElementById('studentAppUpdateModal').classList.add('hidden');
-        showToast('Downloading update ' + latestCloudAppUpdate.version + '...');
-        window.location.href = dlUrl;
-      });
-
-      document.getElementById('btnStudentAlreadyUpdated').addEventListener('click', function () {
-        if (latestCloudAppUpdate && latestCloudAppUpdate.version) {
-          safeSet(STORAGE_KEY_INSTALLED_APK_VER, latestCloudAppUpdate.version);
-        }
-        document.getElementById('studentAppUpdateModal').classList.add('hidden');
-        showToast('Great! You are on the latest version.');
-      });
-
-      document.getElementById('btnStudentUpdateLater').addEventListener('click', function () {
-        document.getElementById('studentAppUpdateModal').classList.add('hidden');
-      });
-
       // Boot
       initData();
       initPersonalData();
@@ -8821,7 +8622,6 @@
       // Automatically pull latest online PDFs & Admin password state on startup
       syncAdminPasswordFromFirebase();
       pullCatalogFromCloud(true);
-      checkAppUpdateFromCloud();
       fetchChatMessages(false);
       setInterval(function () {
         const uploadModalEl = document.getElementById('uploadModal');
