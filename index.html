@@ -251,6 +251,11 @@
               <span>Change / Forgot Password</span>
             </button>
 
+            <button id="btnOpenAppUpdateAdmin" type="button" class="hidden w-full items-center gap-2.5 px-3 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+              <span>Push App Update (APK)</span>
+            </button>
+
             <button id="btnChangeProfileName" type="button" class="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 text-slate-700 text-xs sm:text-sm font-semibold transition text-left">
               <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               <span>Change My Name</span>
@@ -1082,29 +1087,45 @@
       </div>
     </div>
 
-    <!-- Solid Dark Reader Viewport (Zero Transparency, Smooth 60fps Scroll) -->
-    <div id="readerScrollArea" class="flex-1 overflow-auto p-2.5 sm:p-5 text-center bg-slate-900" style="-webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; contain: layout style;">
-      <div id="readerLoading" class="hidden text-slate-300 text-sm py-12 text-center">Loading HD PDF page...</div>
-      <div id="pdfCanvasWrapper" class="relative inline-block hidden text-left align-top">
-        <div id="pdfPagesStack" class="flex flex-col items-center gap-3"></div>
-        <canvas id="pdfCanvas" class="hidden"></canvas>
-        <canvas id="annotationCanvas" class="hidden"></canvas>
-      </div>
-      <div id="readerFallback" class="hidden bg-white text-slate-800 max-w-4xl w-full mx-auto rounded-xl p-4 shadow-xl space-y-3 text-left"></div>
-    </div>
+    <!-- Powerful Edge-to-Edge Reader Body: Collapsible Left Thumbnail Sidebar + Solid Dark Viewport -->
+    <div id="readerMainBody" class="flex-1 min-h-0 flex relative overflow-hidden bg-slate-900">
+      <!-- Left-Side Collapsible Page Thumbnails Sidebar (Opens/Hides on Toggle Tap) -->
+      <aside id="readerThumbSidebar" class="hidden w-36 sm:w-44 bg-slate-950 border-r border-slate-800 flex flex-col shrink-0 z-20 select-none">
+        <div class="px-2.5 py-2.5 border-b border-slate-800 space-y-2 shrink-0">
+          <div id="sidebarPageCounter" class="text-center text-base font-extrabold text-sky-400 tracking-wide">1 / 1</div>
+          <div class="flex items-center gap-1">
+            <input id="sidebarJumpInput" type="number" min="1" max="1" placeholder="Page" class="min-w-0 flex-1 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white text-center focus:outline-none focus:ring-1 focus:ring-sky-500" />
+            <button id="btnSidebarJumpGo" type="button" class="px-2 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold shrink-0">Go</button>
+          </div>
+        </div>
+        <div id="readerThumbsList" class="flex-1 overflow-y-auto p-2 space-y-2.5" style="-webkit-overflow-scrolling: touch;"></div>
+      </aside>
 
-    <!-- Bottom Interactive Page Slider & Thumb Navigation Bar -->
-    <div id="readerBottomBar" class="bg-slate-900 text-white border-t border-slate-800 px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row items-center gap-2 sm:gap-4">
-      <div class="w-full sm:flex-1 flex items-center gap-2.5">
-        <button id="btnPrevPage" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 border border-slate-700 text-xs font-bold disabled:opacity-40 transition shrink-0" title="Previous Page">&larr; Prev</button>
-        <input id="pageRangeSlider" type="range" min="1" max="1" value="1" class="flex-1 accent-indigo-500 cursor-pointer h-2 bg-slate-700 rounded-lg" aria-label="Slide to Page" />
-        <button id="btnNextPage" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 border border-slate-700 text-xs font-bold disabled:opacity-40 transition shrink-0" title="Next Page">Next &rarr;</button>
-      </div>
-      <div class="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
-        <span id="pageIndicator" class="text-xs font-semibold text-indigo-300 whitespace-nowrap">Page 1 / 1</span>
-        <div class="flex items-center gap-1">
-          <input id="jumpPageInput" type="number" min="1" max="1" placeholder="Pg" class="w-14 px-2 py-1 rounded-lg bg-slate-800 border border-slate-700 text-xs text-white text-center focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-          <button id="btnJumpPage" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white">Go</button>
+      <!-- Main PDF Scroll Area + Floating Left-Side Sidebar Toggle Button -->
+      <div class="flex-1 min-w-0 relative flex flex-col overflow-hidden">
+        <!-- Floating Left-Side Toggle Button (Matches Sidebar Thumbnails Icon) -->
+        <div id="readerSidebarToggleWrap" class="absolute top-3 left-3 z-30 flex items-center gap-1.5">
+          <button id="btnToggleThumbSidebar" type="button" title="Show / Hide Page Thumbnails" class="w-10 h-10 rounded-xl bg-slate-800/95 hover:bg-slate-700 border border-slate-600 text-slate-200 shadow-lg flex items-center justify-center transition">
+            <svg id="thumbSidebarIconSvg" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="16" rx="2" ry="2"></rect>
+              <line x1="9" y1="4" x2="9" y2="20"></line>
+              <line x1="5.5" y1="8.5" x2="6.8" y2="8.5"></line>
+              <line x1="5.5" y1="12" x2="6.8" y2="12"></line>
+              <line x1="5.5" y1="15.5" x2="6.8" y2="15.5"></line>
+            </svg>
+          </button>
+          <span id="floatingPageBadge" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 text-[11px] font-bold text-sky-300 shadow pointer-events-none">1 / 1</span>
+        </div>
+
+        <!-- Solid Dark Reader Viewport (Zero Transparency, Smooth 60fps Scroll) -->
+        <div id="readerScrollArea" class="flex-1 overflow-auto p-2.5 sm:p-5 text-center bg-slate-900" style="-webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; contain: layout style;">
+          <div id="readerLoading" class="hidden text-slate-300 text-sm py-12 text-center">Loading HD PDF page...</div>
+          <div id="pdfCanvasWrapper" class="relative inline-block hidden text-left align-top">
+            <div id="pdfPagesStack" class="flex flex-col items-center gap-3"></div>
+            <canvas id="pdfCanvas" class="hidden"></canvas>
+            <canvas id="annotationCanvas" class="hidden"></canvas>
+          </div>
+          <div id="readerFallback" class="hidden bg-white text-slate-800 max-w-4xl w-full mx-auto rounded-xl p-4 shadow-xl space-y-3 text-left"></div>
         </div>
       </div>
     </div>
@@ -1117,9 +1138,9 @@
     <span id="chatUnreadBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">New</span>
   </button>
 
-  <!-- Student Live Doubt Chat Modal (WhatsApp Group Style) -->
-  <div id="chatDrawerModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end sm:items-end justify-end p-0 sm:p-5">
-    <div class="bg-[#efeae2] w-full sm:max-w-md h-[88vh] sm:h-[620px] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-300 flex flex-col overflow-hidden animate-fade-in">
+  <!-- Student Live Doubt Chat Modal (WhatsApp Group Style — Optimized for Phone & Tablet) -->
+  <div id="chatDrawerModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end justify-center sm:justify-end p-0 sm:p-4">
+    <div class="bg-[#efeae2] w-full max-w-full sm:max-w-md md:max-w-lg h-[88vh] sm:h-[640px] max-h-[92vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-300 flex flex-col overflow-hidden animate-fade-in">
       <!-- WhatsApp Group Header -->
       <div class="bg-[#075e54] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0 shadow-sm">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -1217,13 +1238,13 @@
         <input id="chatPhotoInput" type="file" accept="image/*" class="hidden" />
         <input id="chatCameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
 
-        <!-- WhatsApp-Style Input Bar with 2-Option Photo/Camera Trigger -->
-        <form id="chatSendForm" class="bg-[#f0f2f5] border-t border-slate-200 p-2 flex items-center gap-2 shrink-0">
+        <!-- WhatsApp-Style Input Bar with 2-Option Photo/Camera Trigger (min-w-0 prevents Send button clipping on all phones & tablets) -->
+        <form id="chatSendForm" class="bg-[#f0f2f5] border-t border-slate-200 px-2.5 py-2 flex items-center gap-2 shrink-0 w-full max-w-full overflow-hidden">
           <button id="btnChatAttachMenu" type="button" title="Send Photo or Camera" class="w-10 h-10 rounded-full bg-white hover:bg-emerald-50 border border-slate-200 text-[#54656f] hover:text-[#00a884] flex items-center justify-center shrink-0 transition">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           </button>
-          <input id="chatMessageInput" type="text" maxlength="500" placeholder="Message or question caption..." class="flex-1 px-4 py-2.5 rounded-full border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#00a884] text-sm" autocomplete="off" />
-          <button id="btnSendChatMsg" type="submit" class="w-11 h-11 rounded-full bg-[#00a884] hover:bg-[#008f6f] text-white shadow-md transition shrink-0 flex items-center justify-center" title="Send">
+          <input id="chatMessageInput" type="text" maxlength="500" placeholder="Type a message..." class="min-w-0 flex-1 w-full px-3.5 py-2.5 rounded-full border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#00a884] text-sm" autocomplete="off" />
+          <button id="btnSendChatMsg" type="submit" class="w-10 h-10 rounded-full bg-[#00a884] hover:bg-[#008f6f] text-white shadow-md transition shrink-0 flex items-center justify-center" title="Send">
             <svg id="chatSendIcon" class="w-5 h-5 translate-x-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
           </button>
         </form>
@@ -1562,6 +1583,71 @@
           </thead>
           <tbody id="usersReportTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin: Push In-App APK Update Modal -->
+  <div id="appUpdateAdminModal" class="hidden fixed inset-0 z-[76] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Push App Update to All Students</h3>
+          <p class="text-[11px] text-slate-500">Students see an Update popup when they reopen DR.Education</p>
+        </div>
+        <button id="closeAppUpdateAdminModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="appUpdateAdminForm" class="space-y-3">
+        <div>
+          <label for="appUpdateVersionInput" class="block text-xs font-semibold text-slate-700 mb-1">New Version Name *</label>
+          <input id="appUpdateVersionInput" type="text" placeholder="e.g., v2.1" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+        </div>
+        <div>
+          <label for="appUpdateUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">APK Download Link (Google Drive / GitHub Release) *</label>
+          <input id="appUpdateUrlInput" type="url" placeholder="https://drive.google.com/file/d/... or GitHub .apk URL" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+        </div>
+        <div>
+          <label for="appUpdateNotesInput" class="block text-xs font-semibold text-slate-700 mb-1">What's New (Shown to Students)</label>
+          <textarea id="appUpdateNotesInput" rows="2" placeholder="e.g., Direct File Manager PDF downloads, New DR.Education Logo & Fast Reader" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            Publish Update Popup
+          </button>
+          <button id="btnDisableAppUpdate" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 text-xs font-bold transition">
+            Turn Off
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Student: In-App Update Available Popup (Appears Automatically on Reopen!) -->
+  <div id="studentAppUpdateModal" class="hidden fixed inset-0 z-[80] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-fade-in text-center">
+      <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-inner">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+      </div>
+      <div class="space-y-1">
+        <span id="studentUpdateVersionBadge" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold">v2.1 Available</span>
+        <h3 class="text-lg font-extrabold text-slate-900">New App Update Available!</h3>
+        <p id="studentUpdateNotesText" class="text-xs sm:text-sm text-slate-600 leading-relaxed">A new version of DR.Education is ready. Tap Update Now to download and install the latest version.</p>
+      </div>
+      <div class="space-y-2 pt-1">
+        <button id="btnStudentDownloadApkNow" type="button" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-md transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          <span>Update App Now</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnStudentAlreadyUpdated" type="button" class="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            Already Updated
+          </button>
+          <button id="btnStudentUpdateLater" type="button" class="flex-1 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-500 border border-slate-200 text-xs font-semibold transition">
+            Later
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -2553,6 +2639,8 @@
           btnAdminUploadTop.classList.add('inline-flex');
           const btnChPin = document.getElementById('btnChangePin');
           if (btnChPin) { btnChPin.classList.remove('hidden'); btnChPin.classList.add('inline-flex'); }
+          const btnAppUpd = document.getElementById('btnOpenAppUpdateAdmin');
+          if (btnAppUpd) { btnAppUpd.classList.remove('hidden'); btnAppUpd.classList.add('inline-flex'); }
           adminPanel.classList.remove('hidden');
           const subjHint = document.getElementById('adminSubjectHint');
           if (subjHint) subjHint.classList.remove('hidden');
@@ -2576,6 +2664,8 @@
           btnAdminUploadTop.classList.remove('inline-flex');
           const btnChPin = document.getElementById('btnChangePin');
           if (btnChPin) { btnChPin.classList.add('hidden'); btnChPin.classList.remove('inline-flex'); }
+          const btnAppUpd = document.getElementById('btnOpenAppUpdateAdmin');
+          if (btnAppUpd) { btnAppUpd.classList.add('hidden'); btnAppUpd.classList.remove('inline-flex'); }
           adminPanel.classList.add('hidden');
           const subjHint = document.getElementById('adminSubjectHint');
           if (subjHint) subjHint.classList.add('hidden');
@@ -2612,30 +2702,27 @@
         return false;
       }
 
-      function renderCommonExamCheckboxes() {
+      function renderCommonExamCheckboxes(forceUncheckAll) {
         const wrap = document.getElementById('commonExamsCheckboxes');
-        const subjSel = document.getElementById('pdfSubjectInput');
         if (!wrap) return;
-        const selectedSubj = subjSel ? state.subjects.find(function (s) { return s.id === subjSel.value; }) : null;
-        const primaryExamId = selectedSubj ? selectedSubj.examId : (state.exams[0] && state.exams[0].id);
 
-        // Preserve any already-checked exams when re-rendering
+        // Preserve manually checked exams only when NOT opening fresh upload modal
         const prevChecked = {};
-        wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
-          if (cb.checked) prevChecked[cb.value] = true;
-        });
+        if (!forceUncheckAll) {
+          wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+            if (cb.checked) prevChecked[cb.value] = true;
+          });
+        }
 
-        const hadPrev = Object.keys(prevChecked).length > 0;
         wrap.innerHTML = '';
         state.exams.forEach(function (ex) {
-          const isPrimary = ex.id === primaryExamId;
           const lbl = document.createElement('label');
           lbl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition bg-white border-emerald-200 text-slate-700 hover:bg-emerald-50';
           const cb = document.createElement('input');
           cb.type = 'checkbox';
           cb.value = ex.id;
           cb.className = 'rounded accent-emerald-600 w-3.5 h-3.5';
-          cb.checked = hadPrev ? !!prevChecked[ex.id] : isPrimary;
+          cb.checked = !forceUncheckAll && !!prevChecked[ex.id];
           const span = document.createElement('span');
           span.textContent = ex.name;
           lbl.appendChild(cb);
@@ -3351,6 +3438,7 @@
             loading.classList.add('hidden');
             if (wrapper) wrapper.classList.remove('hidden');
             await buildContinuousPdfPages(startPage);
+            if (typeof buildReaderThumbnails === 'function') buildReaderThumbnails();
             if (startPage > 1) {
               showToast('Resumed from Page ' + startPage);
             }
@@ -3400,19 +3488,18 @@
 
       function updatePageHud(pageNum) {
         readerState.currentPage = pageNum;
-        document.getElementById('pageIndicator').textContent =
-          'Page ' + readerState.currentPage + ' / ' + readerState.totalPages;
-        document.getElementById('btnPrevPage').disabled = readerState.currentPage <= 1;
-        document.getElementById('btnNextPage').disabled = readerState.currentPage >= readerState.totalPages;
-        const slider = document.getElementById('pageRangeSlider');
-        const jumpInp = document.getElementById('jumpPageInput');
-        if (slider) {
-          slider.max = String(readerState.totalPages);
-          slider.value = String(readerState.currentPage);
+        const label = readerState.currentPage + ' / ' + readerState.totalPages;
+        const sideCnt = document.getElementById('sidebarPageCounter');
+        const floatBadge = document.getElementById('floatingPageBadge');
+        const sideJump = document.getElementById('sidebarJumpInput');
+        if (sideCnt) sideCnt.textContent = label;
+        if (floatBadge) floatBadge.textContent = label;
+        if (sideJump) {
+          sideJump.max = String(readerState.totalPages);
+          sideJump.value = String(readerState.currentPage);
         }
-        if (jumpInp) {
-          jumpInp.max = String(readerState.totalPages);
-          jumpInp.value = String(readerState.currentPage);
+        if (typeof highlightActiveThumbnail === 'function') {
+          highlightActiveThumbnail(readerState.currentPage);
         }
         if (readerState.currentItem && readerState.currentItem.id) {
           state.readingProgress[readerState.currentItem.id] = readerState.currentPage;
@@ -4119,7 +4206,9 @@
         if (cWrap) cWrap.innerHTML = '';
         populateExamSelectDropdowns();
         syncUploadPickerLabels();
-        renderCommonExamCheckboxes();
+        renderCommonExamCheckboxes(true);
+        const selAllBtn = document.getElementById('btnSelectAllCommonExams');
+        if (selAllBtn) selAllBtn.textContent = 'Select All';
         document.getElementById('uploadModal').classList.remove('hidden');
       }
 
@@ -4746,19 +4835,7 @@
         document.getElementById('pdfReaderModal').classList.add('hidden');
       });
 
-      document.getElementById('btnPrevPage').addEventListener('click', function () {
-        const cur = readerState.pendingPage !== null ? readerState.pendingPage : readerState.currentPage;
-        if (cur > 1) {
-          renderReaderPage(cur - 1);
-        }
-      });
 
-      document.getElementById('btnNextPage').addEventListener('click', function () {
-        const cur = readerState.pendingPage !== null ? readerState.pendingPage : readerState.currentPage;
-        if (cur < readerState.totalPages) {
-          renderReaderPage(cur + 1);
-        }
-      });
 
       document.getElementById('btnZoomIn').addEventListener('click', function () {
         if (readerState.scale < 12.0) {
@@ -4829,20 +4906,193 @@
         applyReaderThemeToPages();
       });
 
+      // === Powerful Left-Side Collapsible Thumbnail Sidebar (Lazy-Rendered for 200+ Page PDFs) ===
+      let thumbObserver = null;
+      let thumbRenderedSet = {};
+      let isThumbSidebarOpen = false;
+
+      function setThumbSidebarOpen(open) {
+        isThumbSidebarOpen = !!open;
+        const sidebar = document.getElementById('readerThumbSidebar');
+        const btn = document.getElementById('btnToggleThumbSidebar');
+        const svg = document.getElementById('thumbSidebarIconSvg');
+        if (sidebar) sidebar.classList.toggle('hidden', !isThumbSidebarOpen);
+        if (btn) {
+          if (isThumbSidebarOpen) {
+            btn.classList.add('border-sky-500', 'text-sky-400', 'bg-slate-800');
+            btn.classList.remove('border-slate-600', 'text-slate-200');
+          } else {
+            btn.classList.remove('border-sky-500', 'text-sky-400');
+            btn.classList.add('border-slate-600', 'text-slate-200');
+          }
+        }
+        if (svg) svg.style.color = isThumbSidebarOpen ? '#38bdf8' : '';
+        if (isThumbSidebarOpen) {
+          highlightActiveThumbnail(readerState.currentPage);
+        }
+      }
+
+      async function renderSingleThumbnail(pageNum, canvasEl) {
+        if (!readerState.pdfDoc || !canvasEl || thumbRenderedSet[pageNum]) return;
+        thumbRenderedSet[pageNum] = true;
+        try {
+          const page = await readerState.pdfDoc.getPage(pageNum);
+          const vp0 = page.getViewport({ scale: 1 });
+          const targetW = 136;
+          const sc = targetW / vp0.width;
+          const vp = page.getViewport({ scale: sc });
+          canvasEl.width = Math.floor(vp.width);
+          canvasEl.height = Math.floor(vp.height);
+          const ctx = canvasEl.getContext('2d', { alpha: false });
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        } catch (e) {
+          thumbRenderedSet[pageNum] = false;
+        }
+      }
+
+      function buildReaderThumbnails() {
+        const list = document.getElementById('readerThumbsList');
+        if (!list) return;
+        if (thumbObserver) {
+          try { thumbObserver.disconnect(); } catch (e) {}
+          thumbObserver = null;
+        }
+        thumbRenderedSet = {};
+        list.innerHTML = '';
+        setThumbSidebarOpen(false);
+        if (!readerState.pdfDoc) return;
+
+        const total = readerState.totalPages || 1;
+        const frag = document.createDocumentFragment();
+        for (let p = 1; p <= total; p++) {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.setAttribute('data-thumb-page', String(p));
+          item.className = 'w-full rounded-xl overflow-hidden bg-slate-900 border-2 border-slate-800 hover:border-sky-400 transition text-left focus:outline-none';
+          item.innerHTML =
+            '<div class="w-full bg-white flex items-center justify-center overflow-hidden" style="min-height:110px;">' +
+              '<canvas data-thumb-canvas="' + p + '" class="w-full h-auto block"></canvas>' +
+            '</div>' +
+            '<div class="px-2 py-1 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-between">' +
+              '<span>' + p + '</span>' +
+              '<span class="text-[10px] text-slate-500">Page</span>' +
+            '</div>';
+          (function (pageNumber) {
+            item.addEventListener('click', function () {
+              renderReaderPage(pageNumber);
+              highlightActiveThumbnail(pageNumber);
+            });
+          })(p);
+          frag.appendChild(item);
+        }
+        list.appendChild(frag);
+
+        if ('IntersectionObserver' in window) {
+          thumbObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                const pNum = parseInt(entry.target.getAttribute('data-thumb-page'), 10);
+                const cEl = entry.target.querySelector('canvas');
+                if (pNum && cEl) renderSingleThumbnail(pNum, cEl);
+              }
+            });
+          }, { root: list, rootMargin: '250px 0px' });
+          list.querySelectorAll('[data-thumb-page]').forEach(function (el) {
+            thumbObserver.observe(el);
+          });
+        }
+        highlightActiveThumbnail(readerState.currentPage);
+      }
+
+      function highlightActiveThumbnail(pageNum) {
+        const list = document.getElementById('readerThumbsList');
+        if (!list) return;
+        list.querySelectorAll('[data-thumb-page]').forEach(function (el) {
+          const p = parseInt(el.getAttribute('data-thumb-page'), 10);
+          if (p === pageNum) {
+            el.classList.add('border-sky-500', 'ring-2', 'ring-sky-500/40');
+            el.classList.remove('border-slate-800');
+            if (isThumbSidebarOpen) {
+              try { el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+            }
+          } else {
+            el.classList.remove('border-sky-500', 'ring-2', 'ring-sky-500/40');
+            el.classList.add('border-slate-800');
+          }
+        });
+      }
+
+      document.getElementById('btnToggleThumbSidebar').addEventListener('click', function () {
+        setThumbSidebarOpen(!isThumbSidebarOpen);
+      });
+
+      function jumpFromSidebarInput() {
+        const inp = document.getElementById('sidebarJumpInput');
+        if (!inp) return;
+        const target = parseInt(inp.value, 10);
+        if (!isNaN(target) && target >= 1 && target <= readerState.totalPages) {
+          renderReaderPage(target);
+        } else {
+          showToast('Enter a page between 1 and ' + readerState.totalPages);
+        }
+      }
+      document.getElementById('btnSidebarJumpGo').addEventListener('click', jumpFromSidebarInput);
+      document.getElementById('sidebarJumpInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); jumpFromSidebarInput(); }
+      });
+
+      // Tablet/Desktop Keyboard Navigation + Double-Tap Zoom in Reader
+      document.addEventListener('keydown', function (e) {
+        const modal = document.getElementById('pdfReaderModal');
+        if (!modal || modal.classList.contains('hidden') || !readerState.pdfDoc) return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown') {
+          if (readerState.currentPage < readerState.totalPages) renderReaderPage(readerState.currentPage + 1);
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          if (readerState.currentPage > 1) renderReaderPage(readerState.currentPage - 1);
+        } else if (e.key === '+' || e.key === '=') {
+          document.getElementById('btnZoomIn').click();
+        } else if (e.key === '-') {
+          document.getElementById('btnZoomOut').click();
+        }
+      });
+
+      (function setupDoubleTapZoom() {
+        const scrollArea = document.getElementById('readerScrollArea');
+        if (!scrollArea) return;
+        let lastTapTime = 0;
+        scrollArea.addEventListener('touchend', function (e) {
+          if (typeof annoState !== 'undefined' && annoState.tool !== 'hand') return;
+          if (e.touches && e.touches.length > 0) return;
+          const now = Date.now();
+          if (now - lastTapTime < 280 && readerState.pdfDoc) {
+            readerState.scale = readerState.scale > 1.25 ? 1.0 : 2.0;
+            updateZoomLabel();
+            renderReaderPage();
+            lastTapTime = 0;
+          } else {
+            lastTapTime = now;
+          }
+        }, { passive: true });
+      })();
+
       // PDF Reader Full Screen Mode Toggle
       let isReaderFullScreen = false;
       function setReaderFullScreen(enable) {
         isReaderFullScreen = !!enable;
         const topBar = document.getElementById('readerTopBar');
         const annoBar = document.getElementById('annotationToolbar');
-        const bottomBar = document.getElementById('readerBottomBar');
         const exitBtn = document.getElementById('btnExitFullscreen');
+        const toggleWrap = document.getElementById('readerSidebarToggleWrap');
         const modal = document.getElementById('pdfReaderModal');
 
         if (isReaderFullScreen) {
           if (topBar) topBar.classList.add('hidden');
           if (annoBar) annoBar.classList.add('hidden');
-          if (bottomBar) bottomBar.classList.add('hidden');
+          if (toggleWrap) toggleWrap.classList.add('hidden');
+          setThumbSidebarOpen(false);
           if (exitBtn) exitBtn.classList.remove('hidden');
           toggleToolSettingsPopover(false);
           try {
@@ -4853,7 +5103,7 @@
         } else {
           if (topBar) topBar.classList.remove('hidden');
           if (annoBar) annoBar.classList.remove('hidden');
-          if (bottomBar) bottomBar.classList.remove('hidden');
+          if (toggleWrap) toggleWrap.classList.remove('hidden');
           if (exitBtn) exitBtn.classList.add('hidden');
           try {
             if (document.fullscreenElement && document.exitFullscreen) {
@@ -4871,33 +5121,6 @@
       });
       document.getElementById('btnExitFullscreen').addEventListener('click', function () {
         setReaderFullScreen(false);
-      });
-
-      // Bottom Page Slider & Jump-to-Page
-      document.getElementById('pageRangeSlider').addEventListener('input', function (e) {
-        const target = parseInt(e.target.value, 10);
-        if (!isNaN(target)) {
-          document.getElementById('pageIndicator').textContent = 'Page ' + target + ' / ' + readerState.totalPages;
-          const jumpInp = document.getElementById('jumpPageInput');
-          if (jumpInp) jumpInp.value = String(target);
-        }
-      });
-
-      document.getElementById('pageRangeSlider').addEventListener('change', function (e) {
-        const target = parseInt(e.target.value, 10);
-        if (!isNaN(target) && target >= 1 && target <= readerState.totalPages) {
-          renderReaderPage(target);
-        }
-      });
-
-      document.getElementById('btnJumpPage').addEventListener('click', function () {
-        const inp = document.getElementById('jumpPageInput');
-        const target = parseInt(inp.value, 10);
-        if (!isNaN(target) && target >= 1 && target <= readerState.totalPages) {
-          renderReaderPage(target);
-        } else {
-          showToast('Enter a page between 1 and ' + readerState.totalPages);
-        }
       });
 
       // Nebo-Style 2-Finger Pan/Scroll + 2-Finger Pinch-to-Zoom (works seamlessly EVEN while Pen/Marker/Eraser is active!)
@@ -5090,19 +5313,61 @@
           return;
         }
 
-        const blob = new Blob([bytes], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = pdf.fileName || (pdf.title.replace(/[^a-zA-Z0-9_-]+/g, '_') + '.pdf');
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+        // Always use the exact clean PDF title shown in DR.Education (never random timestamp names!)
+        const rawPdfTitle = String(pdf.title || pdf.fileName || 'DR_Education_Notes').replace(/\.pdf$/i, '').trim();
+        const exactFileName = (rawPdfTitle.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'DR_Education_Notes') + '.pdf';
+
+        // Track download/gallery activity in Users Report & PDF stats
         if (typeof trackPdfActivity === 'function') {
           trackPdfActivity(pdf, 'gallery');
         }
-        showToast('Saved to Phone/Downloads: ' + a.download);
+
+        // 1. Native Android APK Bridge (writes directly to Phone/Tablet Downloads folder with exact name!)
+        if (window.REducationAndroid && typeof window.REducationAndroid.savePdfBase64 === 'function') {
+          try {
+            const b64 = uint8ToBase64(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+            window.REducationAndroid.savePdfBase64(b64, exactFileName);
+            showToast('Saved to Downloads: ' + exactFileName);
+            return;
+          } catch (e) {}
+        }
+
+        const blob = new Blob([bytes], { type: 'application/pdf' });
+
+        // 2. Old Android APK Fallback for Google Drive PDFs (uses native DownloadManager directly!)
+        const isOldAndroidApk = (typeof window.REducationAndroid !== 'undefined' && typeof window.REducationAndroid.savePdfBase64 !== 'function');
+        if (isOldAndroidApk && pdf.remoteUrl) {
+          const driveId = (typeof extractGoogleDriveFileId === 'function') ? extractGoogleDriveFileId(pdf.remoteUrl) : null;
+          if (driveId) {
+            window.location.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(driveId);
+            showToast('Downloading to File Manager: ' + exactFileName);
+            return;
+          }
+        }
+
+        // 3. Android WebView / Tablet fallback via Web Share Files API (saves exact filename to Files/Downloads!)
+        const isWebView = /;\s*wv\)/i.test(navigator.userAgent || '') || (typeof window.REducationAndroid !== 'undefined');
+        if (isWebView && navigator.share && navigator.canShare) {
+          try {
+            const fileObj = new File([blob], exactFileName, { type: 'application/pdf' });
+            if (navigator.canShare({ files: [fileObj] })) {
+              await navigator.share({ files: [fileObj], title: exactFileName });
+              showToast('Saved: ' + exactFileName);
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // 3. Standard Browser & PWA Download with Exact PDF Name
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = exactFileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        showToast('Saved to Downloads: ' + exactFileName);
       }
 
       function openDownloadPasswordModal(pdf) {
@@ -8430,6 +8695,120 @@
         showToast('Name updated to ' + newName);
       });
 
+      // === In-App APK Update System (Admin Push + Student Auto-Update Popup on Reopen) ===
+      const STORAGE_KEY_INSTALLED_APK_VER = 'r_edu_installed_apk_ver_v1';
+      let latestCloudAppUpdate = null;
+
+      function normalizeApkDownloadUrl(rawUrl) {
+        const u = String(rawUrl || '').trim();
+        if (!u) return '';
+        const driveId = (typeof extractGoogleDriveFileId === 'function') ? extractGoogleDriveFileId(u) : null;
+        if (driveId) {
+          return 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(driveId);
+        }
+        return u;
+      }
+
+      async function checkAppUpdateFromCloud() {
+        try {
+          const cfg = getCloudConfig();
+          const url = cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json?t=' + Date.now();
+          const res = await fetch(url, { cache: 'no-store' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.enabled || !data.version || !data.apkUrl) return;
+          latestCloudAppUpdate = data;
+          const installedVer = safeGet(STORAGE_KEY_INSTALLED_APK_VER, '');
+          if (installedVer === data.version) return;
+          const badge = document.getElementById('studentUpdateVersionBadge');
+          const notes = document.getElementById('studentUpdateNotesText');
+          if (badge) badge.textContent = data.version + ' Available';
+          if (notes) notes.textContent = data.notes || 'A new version of DR.Education is ready. Tap Update App Now to download & install.';
+          document.getElementById('studentAppUpdateModal').classList.remove('hidden');
+        } catch (e) {}
+      }
+
+      document.getElementById('btnOpenAppUpdateAdmin').addEventListener('click', async function () {
+        closeThreeDotsMenu();
+        if (!state.isAdmin) return;
+        document.getElementById('appUpdateAdminModal').classList.remove('hidden');
+        try {
+          const cfg = getCloudConfig();
+          const res = await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json?t=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) {
+            const d = await res.json();
+            if (d) {
+              document.getElementById('appUpdateVersionInput').value = d.version || '';
+              document.getElementById('appUpdateUrlInput').value = d.apkUrl || '';
+              document.getElementById('appUpdateNotesInput').value = d.notes || '';
+            }
+          }
+        } catch (e) {}
+      });
+
+      document.getElementById('closeAppUpdateAdminModal').addEventListener('click', function () {
+        document.getElementById('appUpdateAdminModal').classList.add('hidden');
+      });
+
+      document.getElementById('appUpdateAdminForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!state.isAdmin) return;
+        const ver = document.getElementById('appUpdateVersionInput').value.trim();
+        const url = document.getElementById('appUpdateUrlInput').value.trim();
+        const notes = document.getElementById('appUpdateNotesInput').value.trim();
+        if (!ver || !url) return;
+        try {
+          const cfg = getCloudConfig();
+          await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: true, version: ver, apkUrl: url, notes: notes, updatedAt: Date.now() })
+          });
+          safeSet(STORAGE_KEY_INSTALLED_APK_VER, ver);
+          document.getElementById('appUpdateAdminModal').classList.add('hidden');
+          showToast('App Update ' + ver + ' pushed to all students!');
+        } catch (err) {
+          showToast('Failed to publish update — check internet');
+        }
+      });
+
+      document.getElementById('btnDisableAppUpdate').addEventListener('click', async function () {
+        if (!state.isAdmin) return;
+        try {
+          const cfg = getCloudConfig();
+          await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: false, updatedAt: Date.now() })
+          });
+          document.getElementById('appUpdateAdminModal').classList.add('hidden');
+          showToast('App Update popup turned off');
+        } catch (err) {
+          showToast('Failed to turn off update popup');
+        }
+      });
+
+      document.getElementById('btnStudentDownloadApkNow').addEventListener('click', function () {
+        if (!latestCloudAppUpdate || !latestCloudAppUpdate.apkUrl) return;
+        const dlUrl = normalizeApkDownloadUrl(latestCloudAppUpdate.apkUrl);
+        safeSet(STORAGE_KEY_INSTALLED_APK_VER, latestCloudAppUpdate.version);
+        document.getElementById('studentAppUpdateModal').classList.add('hidden');
+        showToast('Downloading update ' + latestCloudAppUpdate.version + '...');
+        window.location.href = dlUrl;
+      });
+
+      document.getElementById('btnStudentAlreadyUpdated').addEventListener('click', function () {
+        if (latestCloudAppUpdate && latestCloudAppUpdate.version) {
+          safeSet(STORAGE_KEY_INSTALLED_APK_VER, latestCloudAppUpdate.version);
+        }
+        document.getElementById('studentAppUpdateModal').classList.add('hidden');
+        showToast('Great! You are on the latest version.');
+      });
+
+      document.getElementById('btnStudentUpdateLater').addEventListener('click', function () {
+        document.getElementById('studentAppUpdateModal').classList.add('hidden');
+      });
+
       // Boot
       initData();
       initPersonalData();
@@ -8442,6 +8821,7 @@
       // Automatically pull latest online PDFs & Admin password state on startup
       syncAdminPasswordFromFirebase();
       pullCatalogFromCloud(true);
+      checkAppUpdateFromCloud();
       fetchChatMessages(false);
       setInterval(function () {
         const uploadModalEl = document.getElementById('uploadModal');
