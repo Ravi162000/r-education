@@ -1481,6 +1481,36 @@
     </div>
   </div>
 
+  <!-- 4-Digit PIN Lock Modal for App Users Report (PIN: 1338) -->
+  <div id="usersReportPinModal" class="hidden fixed inset-0 z-[76] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xs w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-slate-900">Users Report Lock</h3>
+            <p class="text-[11px] text-slate-500">Enter 4-digit PIN to open</p>
+          </div>
+        </div>
+        <button id="closeUsersReportPinModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="usersReportPinForm" class="space-y-3">
+        <div>
+          <label for="usersReportPinInput" class="block text-xs font-semibold text-slate-700 mb-1">4-Digit Security PIN</label>
+          <input id="usersReportPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Enter 4-digit PIN" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-center text-lg font-bold tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-sky-500" required />
+          <p id="usersReportPinError" class="hidden text-xs font-semibold text-rose-600 mt-1.5 text-center">Incorrect PIN. Access denied.</p>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-sm transition">
+          Unlock Users Report
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Admin Active Users Report Modal (Unique Deduplicated Students & Admins) -->
   <div id="usersReportModal" class="hidden fixed inset-0 z-[75] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in max-h-[90vh] flex flex-col">
@@ -1499,34 +1529,36 @@
         </button>
       </div>
 
-      <div class="space-y-2 shrink-0">
+      <div class="space-y-2.5 shrink-0">
+        <!-- Two Separate Reports: Student Users Report & Admin Users Report -->
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 border border-slate-200">
+          <button id="tabStudentUsersReport" type="button" class="py-2 px-3 rounded-lg text-xs font-bold transition bg-emerald-600 text-white shadow-sm">
+            Student Users Report
+          </button>
+          <button id="tabAdminUsersReport" type="button" class="py-2 px-3 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-white">
+            Admin Users Report
+          </button>
+        </div>
+
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="usersReportTotalBadge" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs font-bold">Total: 0 Users</span>
-            <select id="usersReportRoleFilter" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
-              <option value="ALL">All Roles</option>
-              <option value="Student">Students Only</option>
-              <option value="Admin">Admins Only</option>
-            </select>
-          </div>
+          <span id="usersReportTotalBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Total Students: 0</span>
           <button id="btnDownloadUsersReportPdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            <span>Download PDF</span>
+            <span id="btnDownloadUsersReportLabel">Download Student PDF</span>
           </button>
         </div>
         <div class="relative">
           <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          <input id="usersReportSearchInput" type="search" placeholder="Search by user name, role, or PDF title..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <input id="usersReportSearchInput" type="search" placeholder="Search by name or PDF title..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
       </div>
 
       <div class="flex-1 overflow-auto border border-slate-200 rounded-xl">
         <table class="w-full text-left border-collapse text-xs sm:text-sm">
-          <thead class="sticky top-0 bg-sky-700 text-white">
+          <thead id="usersReportTableHead" class="sticky top-0 bg-emerald-700 text-white">
             <tr>
-              <th class="px-3 py-2.5 font-bold w-10 text-center">#</th>
-              <th class="px-3 py-2.5 font-bold">User Name</th>
-              <th class="px-3 py-2.5 font-bold">Role</th>
+              <th class="px-3 py-2.5 font-bold w-9 text-center">#</th>
+              <th class="px-3 py-2.5 font-bold">Name</th>
               <th class="px-3 py-2.5 font-bold">Login &amp; Usage Time</th>
               <th class="px-3 py-2.5 font-bold">PDFs Opened / Gallery</th>
             </tr>
@@ -7603,6 +7635,19 @@
             sessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0),
             Number(existing && existing.totalUsageSec ? existing.totalUsageSec : 0)
           );
+          const dailyUsage = Object.assign({}, (existing && existing.dailyUsage) ? existing.dailyUsage : {});
+          const daySums = {};
+          sessions.forEach(function (s) {
+            const dk = getLocalDateKey(s.startAt);
+            daySums[dk] = (daySums[dk] || 0) + (Number(s.durationSec) || 0);
+          });
+          Object.keys(daySums).forEach(function (dk) {
+            dailyUsage[dk] = Math.max(Number(dailyUsage[dk] || 0), daySums[dk]);
+          });
+          const mergedTotalSec = Math.max(
+            totalSec,
+            Object.keys(dailyUsage).reduce(function (acc, dk) { return acc + (Number(dailyUsage[dk]) || 0); }, 0)
+          );
           const payload = {
             key: snap.userKey,
             name: snap.name,
@@ -7610,7 +7655,8 @@
             firstLoginAt: (existing && existing.firstLoginAt) ? existing.firstLoginAt : snap.startAt,
             lastActiveAt: now,
             loginCount: (existing && Number(existing.loginCount)) ? Number(existing.loginCount) : 1,
-            totalUsageSec: totalSec,
+            totalUsageSec: mergedTotalSec,
+            dailyUsage: dailyUsage,
             sessions: sessions,
             pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : [])
           };
@@ -7820,13 +7866,74 @@
         } catch (e) {}
       }
 
+      let activeUsersReportTab = 'Student';
+
+      function getLocalDateKey(ts) {
+        try {
+          const d = new Date(ts);
+          const y = d.getFullYear();
+          const m = String(d.getMonth() + 1).padStart(2, '0');
+          const day = String(d.getDate()).padStart(2, '0');
+          return y + '-' + m + '-' + day;
+        } catch (e) {
+          return 'unknown';
+        }
+      }
+
+      function formatDateKeyLabel(dateKey) {
+        try {
+          const parts = String(dateKey || '').split('-');
+          if (parts.length === 3) {
+            const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+            return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+          }
+        } catch (e) {}
+        return dateKey || '-';
+      }
+
+      // Groups all sessions by date: completed days automatically merge into 1 single row (Date -> Total Time used that day)!
+      function buildDailyUsageSummary(u) {
+        const todayKey = getLocalDateKey(Date.now());
+        const sessions = dedupeSessions(u && u.sessions);
+        const byDate = {};
+
+        // Include any previously saved dailyUsage totals
+        if (u && u.dailyUsage && typeof u.dailyUsage === 'object') {
+          Object.keys(u.dailyUsage).forEach(function (dk) {
+            byDate[dk] = {
+              dateKey: dk,
+              totalSec: Number(u.dailyUsage[dk] || 0),
+              sessions: [],
+              isToday: dk === todayKey
+            };
+          });
+        }
+
+        // Aggregate sessions per date
+        const sessSumByDate = {};
+        sessions.forEach(function (s) {
+          const dk = getLocalDateKey(s.startAt);
+          if (!byDate[dk]) {
+            byDate[dk] = { dateKey: dk, totalSec: 0, sessions: [], isToday: dk === todayKey };
+          }
+          byDate[dk].sessions.push(s);
+          sessSumByDate[dk] = (sessSumByDate[dk] || 0) + (Number(s.durationSec) || 0);
+        });
+
+        Object.keys(sessSumByDate).forEach(function (dk) {
+          byDate[dk].totalSec = Math.max(byDate[dk].totalSec, sessSumByDate[dk]);
+        });
+
+        const days = Object.keys(byDate).map(function (dk) { return byDate[dk]; });
+        days.sort(function (a, b) { return b.dateKey.localeCompare(a.dateKey); });
+        return days;
+      }
+
       function getFilteredUsersReportRows() {
-        const filterEl = document.getElementById('usersReportRoleFilter');
         const searchEl = document.getElementById('usersReportSearchInput');
-        const roleFilter = filterEl ? filterEl.value : 'ALL';
         const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
         return registeredUsersList.filter(function (u) {
-          if (roleFilter !== 'ALL' && (u.role || 'Student') !== roleFilter) return false;
+          if ((u.role || 'Student') !== activeUsersReportTab) return false;
           if (!q) return true;
           const pdfTitles = (Array.isArray(u.pdfLogs) ? u.pdfLogs : []).map(function (l) { return (l.title || '') + ' ' + (l.action || ''); }).join(' ');
           const hay = (String(u.name || '') + ' ' + String(u.role || '') + ' ' + pdfTitles).toLowerCase();
@@ -7837,43 +7944,82 @@
       function renderUsersReportTable() {
         const tbody = document.getElementById('usersReportTableBody');
         const badgeEl = document.getElementById('usersReportTotalBadge');
+        const tabStu = document.getElementById('tabStudentUsersReport');
+        const tabAdm = document.getElementById('tabAdminUsersReport');
+        const theadEl = document.getElementById('usersReportTableHead');
+        const dlLbl = document.getElementById('btnDownloadUsersReportLabel');
         if (!tbody) return;
+
+        const isAdminTab = activeUsersReportTab === 'Admin';
+        if (tabStu && tabAdm) {
+          tabStu.className = 'py-2 px-3 rounded-lg text-xs font-bold transition ' + (!isAdminTab ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white');
+          tabAdm.className = 'py-2 px-3 rounded-lg text-xs font-bold transition ' + (isAdminTab ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white');
+        }
+        if (theadEl) {
+          theadEl.className = 'sticky top-0 text-white ' + (isAdminTab ? 'bg-indigo-700' : 'bg-emerald-700');
+        }
+        if (dlLbl) {
+          dlLbl.textContent = isAdminTab ? 'Download Admin PDF' : 'Download Student PDF';
+        }
+
         const rows = getFilteredUsersReportRows();
 
         if (badgeEl) {
-          badgeEl.textContent = 'Total: ' + rows.length + (rows.length === 1 ? ' User' : ' Users');
+          badgeEl.className = 'px-2.5 py-1 rounded-lg border text-xs font-bold ' + (isAdminTab ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200');
+          badgeEl.textContent = (isAdminTab ? 'Total Admins: ' : 'Total Students: ') + rows.length;
         }
         tbody.innerHTML = '';
         if (!rows.length) {
-          tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400 font-medium">No matching users found.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400 font-medium">No matching ' + (isAdminTab ? 'admins' : 'students') + ' found.</td></tr>';
           return;
         }
         rows.forEach(function (u, idx) {
           const tr = document.createElement('tr');
           tr.className = idx % 2 === 0 ? 'bg-white align-top' : 'bg-slate-50 align-top';
-          const roleBadge = u.role === 'Admin'
-            ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">Admin</span>'
-            : '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700">Student</span>';
 
-          const sessions = dedupeSessions(u.sessions);
-          const totalSec = computeTotalUsageSec(u);
+          const dailySummary = buildDailyUsageSummary(u);
+          const totalSec = Math.max(
+            computeTotalUsageSec(u),
+            dailySummary.reduce(function (acc, d) { return acc + (Number(d.totalSec) || 0); }, 0)
+          );
+
           let sessionsHtml = '';
-          if (sessions.length) {
+          if (dailySummary.length) {
             const panelId = 'usageSessPanel_' + idx;
+            const daysHtml = dailySummary.map(function (day, dIdx) {
+              const borderCls = dIdx > 0 ? 'pt-1.5 mt-1.5 border-t border-slate-200/80' : '';
+              if (day.isToday && day.sessions.length > 0) {
+                // Today (in progress): show Today's merged total + individual live sessions (auto-merges to 1 line once day completes)
+                const subLines = day.sessions.map(function (s) {
+                  return '<div class="text-[10px] text-slate-500 whitespace-nowrap flex items-center justify-between gap-2 pl-2">' +
+                    '<span>' + formatTimeOnly(s.startAt) + ' &rarr; ' + formatTimeOnly(s.endAt) + '</span>' +
+                    '<span class="font-semibold text-slate-600">' + formatDurationShort(s.durationSec) + '</span>' +
+                  '</div>';
+                }).join('');
+                return '<div class="' + borderCls + '">' +
+                  '<div class="text-[11px] font-bold text-slate-800 whitespace-nowrap flex items-center justify-between gap-2">' +
+                    '<span>' + formatDateKeyLabel(day.dateKey) + ' (Today)</span>' +
+                    '<span class="text-sky-700">' + formatDurationShort(day.totalSec) + '</span>' +
+                  '</div>' +
+                  '<div class="mt-0.5 space-y-0.5">' + subLines + '</div>' +
+                '</div>';
+              }
+              // Completed Day: single clean merged line showing Date -> Total Usage Time for the whole day!
+              return '<div class="' + borderCls + ' text-[11px] text-slate-700 whitespace-nowrap flex items-center justify-between gap-3">' +
+                '<span class="font-semibold">' + formatDateKeyLabel(day.dateKey) + '</span>' +
+                '<span class="font-bold text-sky-700">' + formatDurationShort(day.totalSec) + '</span>' +
+              '</div>';
+            }).join('');
+
             sessionsHtml =
               '<div class="mt-1.5">' +
                 '<button type="button" data-toggle-usage="' + panelId + '" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition">' +
                   '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' +
-                  '<span>Usage Time (' + sessions.length + ')</span>' +
+                  '<span>Usage Time</span>' +
                   '<svg data-chevron="' + panelId + '" class="w-3 h-3 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>' +
                 '</button>' +
-                '<div id="' + panelId + '" class="hidden mt-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200 space-y-1 max-h-40 overflow-y-auto">' +
-                  sessions.map(function (s, sIdx) {
-                    return '<div class="text-[10px] text-slate-600 whitespace-nowrap flex items-center justify-between gap-2 ' + (sIdx > 0 ? 'pt-1 border-t border-slate-200/70' : '') + '">' +
-                      '<span>' + formatDate(s.startAt) + ', ' + formatTimeOnly(s.startAt) + ' &rarr; ' + formatTimeOnly(s.endAt) + '</span>' +
-                      '<span class="font-bold text-sky-700">(' + formatDurationShort(s.durationSec) + ')</span>' +
-                    '</div>';
-                  }).join('') +
+                '<div id="' + panelId + '" class="hidden mt-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200 max-h-44 overflow-y-auto">' +
+                  daysHtml +
                 '</div>' +
               '</div>';
           }
@@ -7881,25 +8027,32 @@
           const logs = dedupePdfLogs(u.pdfLogs);
           let activityHtml = '<span class="text-[11px] text-slate-400">No PDF activity yet</span>';
           if (logs.length) {
-            activityHtml = '<div class="space-y-1 max-w-[230px]">' +
-              logs.slice(0, 6).map(function (lg) {
-                const isGal = String(lg.action || '').indexOf('Gallery') !== -1 || String(lg.action || '').indexOf('Download') !== -1;
-                const tagCls = isGal ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800';
-                const tagTxt = isGal ? 'Gallery/DL' : 'Opened';
-                return '<div class="text-[11px] leading-snug">' +
-                  '<span class="inline-block px-1.5 py-0.2 rounded font-bold mr-1 ' + tagCls + '">' + tagTxt + '</span>' +
-                  '<span class="font-semibold text-slate-800">' + escapeHtml(lg.title || 'PDF') + '</span>' +
-                  '<span class="block text-[10px] text-slate-400">' + formatDateTime(lg.at) + '</span>' +
-                '</div>';
-              }).join('') +
-              (logs.length > 6 ? '<div class="text-[10px] text-sky-600 font-bold">+' + (logs.length - 6) + ' more PDFs</div>' : '') +
-            '</div>';
+            const pdfPanelId = 'pdfActPanel_' + idx;
+            activityHtml =
+              '<div>' +
+                '<button type="button" data-toggle-pdfact="' + pdfPanelId + '" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition whitespace-nowrap">' +
+                  '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' +
+                  '<span>PDF Activity</span>' +
+                  '<svg data-pdfchev="' + pdfPanelId + '" class="w-3 h-3 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>' +
+                '</button>' +
+                '<div id="' + pdfPanelId + '" class="hidden mt-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 max-h-44 overflow-y-auto max-w-[230px]">' +
+                  logs.map(function (lg, lIdx) {
+                    const isGal = String(lg.action || '').indexOf('Gallery') !== -1 || String(lg.action || '').indexOf('Download') !== -1;
+                    const tagCls = isGal ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800';
+                    const tagTxt = isGal ? 'Gallery/DL' : 'Opened';
+                    return '<div class="text-[11px] leading-snug ' + (lIdx > 0 ? 'pt-1.5 border-t border-slate-200/70' : '') + '">' +
+                      '<span class="inline-block px-1.5 py-0.2 rounded font-bold mr-1 ' + tagCls + '">' + tagTxt + '</span>' +
+                      '<span class="font-semibold text-slate-800 break-words">' + escapeHtml(lg.title || 'PDF') + '</span>' +
+                      '<span class="block text-[10px] text-slate-400 mt-0.5">' + formatDateTime(lg.at) + '</span>' +
+                    '</div>';
+                  }).join('') +
+                '</div>' +
+              '</div>';
           }
 
           tr.innerHTML =
             '<td class="px-3 py-2.5 text-center font-mono text-slate-500">' + (idx + 1) + '</td>' +
             '<td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">' + escapeHtml(u.name) + '</td>' +
-            '<td class="px-3 py-2.5">' + roleBadge + '</td>' +
             '<td class="px-3 py-2.5 text-slate-600 text-[11px]">' +
               '<div class="flex items-center gap-1.5 flex-wrap">' +
                 '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-bold text-[10px]">Used: ' + formatDurationShort(totalSec) + '</span>' +
@@ -7915,6 +8068,18 @@
               const targetId = toggleBtn.getAttribute('data-toggle-usage');
               const panel = tr.querySelector('#' + targetId);
               const chev = tr.querySelector('[data-chevron="' + targetId + '"]');
+              if (panel) {
+                const isNowOpen = panel.classList.toggle('hidden') === false;
+                if (chev) chev.style.transform = isNowOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+              }
+            });
+          }
+          const pdfToggleBtn = tr.querySelector('[data-toggle-pdfact]');
+          if (pdfToggleBtn) {
+            pdfToggleBtn.addEventListener('click', function () {
+              const targetId = pdfToggleBtn.getAttribute('data-toggle-pdfact');
+              const panel = tr.querySelector('#' + targetId);
+              const chev = tr.querySelector('[data-pdfchev="' + targetId + '"]');
               if (panel) {
                 const isNowOpen = panel.classList.toggle('hidden') === false;
                 if (chev) chev.style.transform = isNowOpen ? 'rotate(180deg)' : 'rotate(0deg)';
@@ -8107,8 +8272,10 @@
         showToast('Student Login Active: ' + name);
       });
 
-      // Users Report Modal handlers
-      async function openUsersReportModal() {
+      // Users Report Modal handlers (Protected by 4-Digit PIN: 1338)
+      const USERS_REPORT_LOCK_PIN = '1338';
+
+      async function showUnlockedUsersReportModal() {
         if (!state.isAdmin) return;
         document.getElementById('usersReportModal').classList.remove('hidden');
         renderUsersReportTable();
@@ -8116,49 +8283,86 @@
         renderUsersReportTable();
       }
 
+      function openUsersReportModal() {
+        if (!state.isAdmin) return;
+        const inp = document.getElementById('usersReportPinInput');
+        const err = document.getElementById('usersReportPinError');
+        if (inp) inp.value = '';
+        if (err) err.classList.add('hidden');
+        document.getElementById('usersReportPinModal').classList.remove('hidden');
+        setTimeout(function () { if (inp) inp.focus(); }, 60);
+      }
+
+      document.getElementById('closeUsersReportPinModal').addEventListener('click', function () {
+        document.getElementById('usersReportPinModal').classList.add('hidden');
+      });
+
+      document.getElementById('usersReportPinForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const inp = document.getElementById('usersReportPinInput');
+        const err = document.getElementById('usersReportPinError');
+        const val = inp ? inp.value.trim() : '';
+        if (val === USERS_REPORT_LOCK_PIN) {
+          if (err) err.classList.add('hidden');
+          document.getElementById('usersReportPinModal').classList.add('hidden');
+          showUnlockedUsersReportModal();
+        } else {
+          if (err) err.classList.remove('hidden');
+          if (inp) { inp.value = ''; inp.focus(); }
+        }
+      });
+
       document.getElementById('btnOpenUsersReport').addEventListener('click', openUsersReportModal);
       document.getElementById('btnHomeOpenUsersReport').addEventListener('click', openUsersReportModal);
       document.getElementById('closeUsersReportModal').addEventListener('click', function () {
         document.getElementById('usersReportModal').classList.add('hidden');
       });
-      document.getElementById('usersReportRoleFilter').addEventListener('change', renderUsersReportTable);
+      document.getElementById('tabStudentUsersReport').addEventListener('click', function () {
+        activeUsersReportTab = 'Student';
+        renderUsersReportTable();
+      });
+      document.getElementById('tabAdminUsersReport').addEventListener('click', function () {
+        activeUsersReportTab = 'Admin';
+        renderUsersReportTable();
+      });
       document.getElementById('usersReportSearchInput').addEventListener('input', renderUsersReportTable);
 
       document.getElementById('btnDownloadUsersReportPdf').addEventListener('click', function () {
-        const filterEl = document.getElementById('usersReportRoleFilter');
-        const roleFilter = filterEl ? filterEl.value : 'ALL';
+        const isAdminTab = activeUsersReportTab === 'Admin';
         const rows = getFilteredUsersReportRows();
         const cleanStr = function (v) { return String(v || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim() || '-'; };
-        const fileName = 'DR_Education_Users_Report.pdf';
+        const fileName = isAdminTab ? 'DR_Education_Admin_Users_Report.pdf' : 'DR_Education_Student_Users_Report.pdf';
         if (window.jspdf && window.jspdf.jsPDF) {
           try {
             const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-            doc.setFillColor(2, 132, 199);
+            if (isAdminTab) doc.setFillColor(67, 56, 202);
+            else doc.setFillColor(5, 150, 105);
             doc.rect(0, 0, 595, 68, 'F');
             doc.setTextColor(255, 255, 255);
             doc.setFontSize(17);
             doc.setFont(undefined, 'bold');
-            doc.text('DR.Education - App Users Report', 32, 32);
+            doc.text(isAdminTab ? 'DR.Education - Admin Users Report' : 'DR.Education - Student Users Report', 32, 32);
             doc.setFontSize(10);
             doc.setFont(undefined, 'normal');
-            doc.text('Filter: ' + roleFilter + '  |  Users: ' + rows.length + '  |  Generated: ' + formatDateTime(Date.now()), 32, 52);
+            doc.text((isAdminTab ? 'Total Admins: ' : 'Total Students: ') + rows.length + '  |  Generated: ' + formatDateTime(Date.now()), 32, 52);
             const bodyData = rows.map(function (u, idx) {
               const logs = dedupePdfLogs(u.pdfLogs);
               const pdfSummary = logs.length
                 ? logs.slice(0, 8).map(function (l) { return '[' + (String(l.action || '').indexOf('Gallery') !== -1 ? 'Gallery/DL' : 'Opened') + '] ' + cleanStr(l.title) + ' (' + formatDateTime(l.at) + ')'; }).join(' | ')
                 : 'No PDF activity';
-              const sessions = dedupeSessions(u.sessions);
-              const sessSummary = sessions.length
-                ? sessions.slice(0, 4).map(function (s) { return formatDate(s.startAt) + ' ' + formatTimeOnly(s.startAt) + '-' + formatTimeOnly(s.endAt) + ' (' + formatDurationShort(s.durationSec) + ')'; }).join('; ')
+              const daily = buildDailyUsageSummary(u);
+              const dailyText = daily.length
+                ? daily.slice(0, 10).map(function (d) { return formatDateKeyLabel(d.dateKey) + ': ' + formatDurationShort(d.totalSec); }).join('; ')
                 : (u.lastActiveAt ? formatDateTime(u.lastActiveAt) : '-');
-              const timeCol = 'Total: ' + formatDurationShort(computeTotalUsageSec(u)) + ' | Logins: ' + (u.loginCount || 1) + ' | ' + sessSummary;
-              return [String(idx + 1), cleanStr(u.name), cleanStr(u.role || 'Student'), cleanStr(timeCol), cleanStr(pdfSummary)];
+              const totalSec = Math.max(computeTotalUsageSec(u), daily.reduce(function (a, d) { return a + (Number(d.totalSec) || 0); }, 0));
+              const timeCol = 'Total: ' + formatDurationShort(totalSec) + ' | Logins: ' + (u.loginCount || 1) + ' | ' + dailyText;
+              return [String(idx + 1), cleanStr(u.name), cleanStr(timeCol), cleanStr(pdfSummary)];
             });
             if (typeof doc.autoTable === 'function') {
               doc.autoTable({
                 startY: 84,
-                head: [['#', 'User Name', 'Role', 'Login & Usage Time', 'PDFs Opened / Gallery']],
-                body: bodyData.length ? bodyData : [['-', 'No users recorded yet', '-', '-', '-']],
+                head: [['#', 'Name', 'Login & Daily Usage Time', 'PDFs Opened / Gallery']],
+                body: bodyData.length ? bodyData : [['-', 'No users recorded yet', '-', '-']],
                 theme: 'grid',
                 headStyles: { fillColor: [3, 105, 161], textColor: 255, fontStyle: 'bold', fontSize: 10 },
                 bodyStyles: { fontSize: 9.5, textColor: [30, 41, 59] },
