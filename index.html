@@ -370,39 +370,36 @@
     </section>
 
     <!-- Admin Control Strip (Visible only when Admin is logged in) -->
-    <section id="adminPanel" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-4 sm:p-5 animate-fade-in">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div class="flex items-start gap-3">
-          <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-          </div>
-          <div>
-            <div class="flex flex-wrap items-center gap-2">
-              <h3 class="text-sm sm:text-base font-bold text-indigo-950">Admin Control Panel (Full Access Active)</h3>
-              <span id="adminCloudStatusPill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200">Checking Cloud...</span>
+    <section id="adminPanel" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 sm:p-4 animate-fade-in">
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             </div>
-            <p class="text-xs sm:text-sm text-indigo-800/80">You can upload new PDFs, add custom subjects, and delete files. Click Student Login anytime to preview read-only mode.</p>
+            <h3 class="text-sm sm:text-base font-extrabold text-indigo-950">Admin Control</h3>
           </div>
+          <span id="adminCloudStatusPill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200 shrink-0">Checking Cloud...</span>
         </div>
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button id="btnOpenUploadModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        <div class="flex items-center gap-2 overflow-x-auto pb-0.5">
+          <button id="btnOpenUploadModal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition whitespace-nowrap shrink-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
             Upload New PDF
           </button>
-          <button id="btnOpenAddExamModal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+          <button id="btnOpenAddExamModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition whitespace-nowrap shrink-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
             Add Exam
           </button>
-          <button id="btnOpenAddSubjectModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs sm:text-sm font-semibold transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          <button id="btnOpenAddSubjectModal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             Add Subject
           </button>
-          <button id="btnOpenAdminReport" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+          <button id="btnOpenAdminReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition whitespace-nowrap shrink-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             Admin Report
           </button>
-          <button id="btnOpenUsersReport" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <button id="btnOpenUsersReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition whitespace-nowrap shrink-0">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             Users Report
           </button>
         </div>
@@ -2628,20 +2625,19 @@
           if (cb.checked) prevChecked[cb.value] = true;
         });
 
+        const hadPrev = Object.keys(prevChecked).length > 0;
         wrap.innerHTML = '';
         state.exams.forEach(function (ex) {
           const isPrimary = ex.id === primaryExamId;
           const lbl = document.createElement('label');
-          lbl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ' +
-            (isPrimary ? 'bg-indigo-50 border-indigo-300 text-indigo-800' : 'bg-white border-emerald-200 text-slate-700 hover:bg-emerald-50');
+          lbl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition bg-white border-emerald-200 text-slate-700 hover:bg-emerald-50';
           const cb = document.createElement('input');
           cb.type = 'checkbox';
           cb.value = ex.id;
           cb.className = 'rounded accent-emerald-600 w-3.5 h-3.5';
-          cb.checked = isPrimary || !!prevChecked[ex.id];
-          if (isPrimary) cb.disabled = true;
+          cb.checked = hadPrev ? !!prevChecked[ex.id] : isPrimary;
           const span = document.createElement('span');
-          span.textContent = ex.name + (isPrimary ? ' (Main)' : '');
+          span.textContent = ex.name;
           lbl.appendChild(cb);
           lbl.appendChild(span);
           wrap.appendChild(lbl);
@@ -4246,8 +4242,8 @@
           const customPass = (document.getElementById('pdfDownloadPassInput').value || '').trim();
           const uniquePass = customPass;
 
-          // Link this single uploaded PDF to the same subject across all checked Exams (zero duplicate Firebase storage!)
-          const linkedSubjectIds = [subjIdVal];
+          // Link this single uploaded PDF strictly to the Exams selected by Admin (zero locked exams, 1x Firebase storage!)
+          const linkedSubjectIds = [];
           const commonWrap = document.getElementById('commonExamsCheckboxes');
           if (commonWrap && subjObjForLog) {
             const checkedExamIds = [];
@@ -4256,7 +4252,10 @@
             });
             const normSubjName = (subjObjForLog.name || '').trim().toLowerCase();
             checkedExamIds.forEach(function (exId) {
-              if (exId === subjObjForLog.examId) return;
+              if (exId === subjObjForLog.examId) {
+                if (linkedSubjectIds.indexOf(subjIdVal) === -1) linkedSubjectIds.push(subjIdVal);
+                return;
+              }
               let matchingSubj = state.subjects.find(function (s) {
                 return s.examId === exId && (s.name || '').trim().toLowerCase() === normSubjName;
               });
@@ -4277,10 +4276,14 @@
             });
             safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
           }
+          if (!linkedSubjectIds.length) {
+            linkedSubjectIds.push(subjIdVal);
+          }
+          const primarySubjIdForItem = linkedSubjectIds[0];
 
           const newItem = {
             id: id,
-            subjectId: subjIdVal,
+            subjectId: primarySubjIdForItem,
             subjectIds: linkedSubjectIds,
             title: titleVal,
             exam: document.getElementById('pdfExamInput').value,
@@ -4343,10 +4346,10 @@
       document.getElementById('btnSelectAllCommonExams').addEventListener('click', function () {
         const wrap = document.getElementById('commonExamsCheckboxes');
         if (!wrap) return;
-        const boxes = Array.from(wrap.querySelectorAll('input[type="checkbox"]:not(:disabled)'));
+        const boxes = Array.from(wrap.querySelectorAll('input[type="checkbox"]'));
         const allChecked = boxes.length > 0 && boxes.every(function (b) { return b.checked; });
         boxes.forEach(function (b) { b.checked = !allChecked; });
-        this.textContent = allChecked ? 'Select All' : 'Unselect Extra';
+        this.textContent = allChecked ? 'Select All' : 'Unselect All';
       });
 
       // === Searchable Picker Modal for Upload PDF (Exam & Subject with Live Search Bar) ===
