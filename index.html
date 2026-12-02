@@ -327,6 +327,10 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
             Upload New PDF
           </button>
+          <button id="btnOpenAddExamModal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+            Add Exam
+          </button>
           <button id="btnOpenAddSubjectModal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs sm:text-sm font-semibold transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             Add Subject
@@ -353,16 +357,34 @@
     </section>
 
     <div id="onlineLibrarySection" class="space-y-6">
-    <!-- Subject Cards -->
-    <section class="space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h3 class="text-sm sm:text-base font-bold text-slate-800">Subjects under Government Exam Preparations</h3>
-          <span id="adminSubjectHint" class="hidden text-[11px] font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">Long press to Edit / Delete</span>
+    <!-- Folder Explorer Breadcrumb & Navigation (Exams -> Subjects -> PDFs) -->
+    <section id="folderNavSection" class="space-y-3">
+      <!-- Breadcrumb / Back Bar (Visible inside an Exam or Subject folder) -->
+      <div id="folderBreadcrumbBar" class="hidden bg-white rounded-2xl border border-indigo-200 px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2 min-w-0 flex-wrap">
+          <button id="btnFolderBack" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span id="folderBackLabel">Back</span>
+          </button>
+          <div id="folderBreadcrumbTrail" class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-800 flex-wrap"></div>
         </div>
-        <button id="btnShowAllSubjects" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition">View All</button>
+        <button id="btnFolderHome" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 shrink-0">All Exams</button>
       </div>
-      <div id="subjectsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
+
+      <!-- Heading Row -->
+      <div id="folderHeaderRow" class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h3 id="folderSectionHeading" class="text-sm sm:text-base font-bold text-slate-800">Exams &mdash; Select Exam Folder</h3>
+          <span id="adminSubjectHint" class="hidden text-[11px] font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">Tap pencil / Long press to Edit or Delete</span>
+        </div>
+        <button id="btnShowAllSubjects" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition">View All PDFs</button>
+      </div>
+
+      <!-- Level 1: Main Exam Folder Cards (SSC, HSSC, RAILWAY, etc.) -->
+      <div id="examsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+      <!-- Level 2: Subject Folder Cards inside Selected Exam -->
+      <div id="subjectsGrid" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
     </section>
 
     <!-- Search & Filter Bar -->
@@ -374,10 +396,6 @@
       <div class="flex items-center gap-2">
         <select id="examFilter" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
           <option value="ALL">All Exams</option>
-          <option value="HSSC / CET">HSSC / CET</option>
-          <option value="RRB NTPC">RRB NTPC</option>
-          <option value="SSC CGL / CHSL">SSC CGL / CHSL</option>
-          <option value="General / All Exams">General / All Exams</option>
         </select>
         <select id="sortOrder" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
           <option value="newest">Newest First</option>
@@ -387,7 +405,7 @@
     </section>
 
     <!-- PDF Library List -->
-    <section class="space-y-3">
+    <section id="pdfLibrarySection" class="space-y-3">
       <div class="flex items-center justify-between">
         <h3 id="libraryHeading" class="text-sm sm:text-base font-bold text-slate-800">All Study PDFs</h3>
         <span id="pdfCountLabel" class="text-xs font-medium text-slate-500">0 PDFs</span>
@@ -599,18 +617,35 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label for="pdfSubjectInput" class="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
-            <select id="pdfSubjectInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required></select>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Target Exam *</label>
+            <button id="btnPickUploadExam" type="button" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:border-indigo-400 text-sm text-left flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <span id="uploadExamPickerLabel" class="truncate font-semibold text-slate-800">Select Exam</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <select id="pdfExamInput" class="hidden" required></select>
           </div>
           <div>
-            <label for="pdfExamInput" class="block text-xs font-semibold text-slate-700 mb-1">Target Exam *</label>
-            <select id="pdfExamInput" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required>
-              <option value="HSSC / CET">HSSC / CET</option>
-              <option value="RRB NTPC">RRB NTPC</option>
-              <option value="SSC CGL / CHSL">SSC CGL / CHSL</option>
-              <option value="General / All Exams">General / All Exams</option>
-            </select>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Subject *</label>
+            <button id="btnPickUploadSubject" type="button" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:border-indigo-400 text-sm text-left flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <span id="uploadSubjectPickerLabel" class="truncate font-semibold text-slate-800">Select Subject</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
+            <select id="pdfSubjectInput" class="hidden" required></select>
           </div>
+        </div>
+
+        <!-- Common PDF Multi-Exam Sharing (Single Firebase Storage, Zero Duplication) -->
+        <div id="commonExamShareBox" class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-bold text-emerald-950">Also Show in Other Exams (Same Subject)</p>
+              <p class="text-[11px] text-emerald-800/90">Uploads once on Firebase (1&times; storage) &amp; links to selected exams automatically</p>
+            </div>
+            <button id="btnSelectAllCommonExams" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-700 border border-emerald-300 text-[11px] font-bold shrink-0 transition">
+              Select All
+            </button>
+          </div>
+          <div id="commonExamsCheckboxes" class="flex flex-wrap items-center gap-2 pt-0.5"></div>
         </div>
 
         <div>
@@ -670,6 +705,46 @@
     </div>
   </div>
 
+  <!-- Add / Edit / Delete Exam Category Modal (Admin Only) -->
+  <div id="examCategoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="examModalTitle" class="text-lg font-bold text-slate-900">Add New Exam</h3>
+          <p class="text-[11px] text-slate-500">Main exam heading (e.g., SSC, HSSC, RAILWAY)</p>
+        </div>
+        <button id="closeExamModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="examCategoryForm" class="space-y-3">
+        <div>
+          <label for="examNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Exam Name *</label>
+          <input id="examNameInput" type="text" placeholder="e.g., SSC, HSSC, RAILWAY, Banking" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+        </div>
+        <div>
+          <label for="examTaglineInput" class="block text-xs font-semibold text-slate-700 mb-1">Short Subtitle</label>
+          <input id="examTaglineInput" type="text" placeholder="e.g., CGL, CHSL, MTS &amp; GD" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="saveExamBtn" type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+            Save Exam
+          </button>
+          <button id="btnDeleteExam" type="button" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-sm font-semibold transition">
+            Delete
+          </button>
+        </div>
+      </form>
+      <div id="deleteExamConfirmBox" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 space-y-2.5">
+        <p id="deleteExamConfirmMsg" class="text-xs text-rose-800 font-medium">Delete this exam category?</p>
+        <div class="flex items-center justify-end gap-2">
+          <button id="btnCancelDeleteExam" type="button" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-semibold">Cancel</button>
+          <button id="btnConfirmDeleteExam" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold">Yes, Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Add Subject Modal (Admin Only) -->
   <div id="addSubjectModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl space-y-4 animate-fade-in">
@@ -680,6 +755,10 @@
         </button>
       </div>
       <form id="addSubjectForm" class="space-y-3">
+        <div>
+          <label for="newSubjectExam" class="block text-xs font-semibold text-slate-700 mb-1">Main Exam Category *</label>
+          <select id="newSubjectExam" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required></select>
+        </div>
         <div>
           <label for="newSubjectName" class="block text-xs font-semibold text-slate-700 mb-1">Subject Name *</label>
           <input id="newSubjectName" type="text" placeholder="e.g., Computer, Haryana GK, Hindi" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
@@ -708,6 +787,10 @@
         </button>
       </div>
       <form id="editSubjectForm" class="space-y-3">
+        <div>
+          <label for="editSubjectExam" class="block text-xs font-semibold text-slate-700 mb-1">Main Exam Category *</label>
+          <select id="editSubjectExam" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required></select>
+        </div>
         <div>
           <label for="editSubjectName" class="block text-xs font-semibold text-slate-700 mb-1">Subject Name *</label>
           <input id="editSubjectName" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
@@ -1236,6 +1319,40 @@
     </div>
   </div>
 
+  <!-- WhatsApp-Style Top Heads-Up Notification Popup Banner -->
+  <div id="inAppNotifBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[9999] w-[92%] max-w-md bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-3.5 flex items-start gap-3 cursor-pointer animate-fade-in">
+    <div id="inAppNotifIconWrap" class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+    </div>
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center justify-between gap-2">
+        <span id="inAppNotifTitle" class="text-xs sm:text-sm font-bold text-white truncate">R. Education</span>
+        <span class="text-[10px] font-semibold text-emerald-400 shrink-0">now</span>
+      </div>
+      <p id="inAppNotifBody" class="text-xs text-slate-300 line-clamp-2 mt-0.5"></p>
+    </div>
+    <button id="closeInAppNotifBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white shrink-0" aria-label="Dismiss">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+
+  <!-- Searchable Exam / Subject Picker Modal (Upload PDF) -->
+  <div id="searchablePickerModal" class="hidden fixed inset-0 z-[70] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 sm:p-5 shadow-2xl space-y-3 animate-fade-in max-h-[82vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2">
+        <h4 id="searchablePickerTitle" class="text-base font-bold text-slate-900">Select Option</h4>
+        <button id="closeSearchablePicker" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+        <input id="searchablePickerInput" type="text" placeholder="Search..." class="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+      <div id="searchablePickerList" class="flex-1 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="hidden fixed bottom-20 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg animate-fade-in"></div>
 
@@ -1281,13 +1398,20 @@
         'https://r-education-2-default-rtdb.firebaseio.com'
       ];
 
+      const STORAGE_KEY_EXAMS = 'r_edu_exams_v1';
+      const DEFAULT_EXAMS = [
+        { id: 'ssc', name: 'SSC', tagline: 'CGL, CHSL, MTS & GD', color: 'indigo' },
+        { id: 'hssc', name: 'HSSC', tagline: 'CET, Group C & Group D', color: 'emerald' },
+        { id: 'railway', name: 'RAILWAY', tagline: 'RRB NTPC, ALP & Group D', color: 'amber' }
+      ];
+
       const DEFAULT_SUBJECTS = [
-        { id: 'math', name: 'Math', tagline: 'Arithmetic & Advance', color: 'indigo' },
-        { id: 'english', name: 'English', tagline: 'Grammar & Vocab', color: 'sky' },
-        { id: 'gs', name: 'GS', tagline: 'Polity, History & Sci', color: 'emerald' },
-        { id: 'current_affairs', name: 'Current Affairs', tagline: 'Daily & Monthly Digest', color: 'amber' },
-        { id: 'reasoning', name: 'Reasoning', tagline: 'Verbal & Non-Verbal', color: 'violet' },
-        { id: 'computer', name: 'Computer', tagline: 'MS Office & Networking', color: 'rose' }
+        { id: 'math', examId: 'ssc', name: 'Math', tagline: 'Arithmetic & Advance', color: 'indigo' },
+        { id: 'english', examId: 'ssc', name: 'English', tagline: 'Grammar & Vocab', color: 'sky' },
+        { id: 'gs', examId: 'ssc', name: 'GS', tagline: 'Polity, History & Sci', color: 'emerald' },
+        { id: 'current_affairs', examId: 'ssc', name: 'Current Affairs', tagline: 'Daily & Monthly Digest', color: 'amber' },
+        { id: 'reasoning', examId: 'ssc', name: 'Reasoning', tagline: 'Verbal & Non-Verbal', color: 'violet' },
+        { id: 'computer', examId: 'ssc', name: 'Computer', tagline: 'MS Office & Networking', color: 'rose' }
       ];
 
       // Build a valid minimal multi-line PDF binary in-memory for starter study notes
@@ -1455,9 +1579,12 @@
       let state = {
         isAdmin: false,
         adminPin: 'Rsiger@2000',
+        exams: [],
         subjects: [],
         pdfs: [],
+        selectedExam: null,
         selectedSubject: 'ALL',
+        viewAllPdfsMode: false,
         searchQuery: '',
         examFilter: 'ALL',
         sortOrder: 'newest',
@@ -1661,9 +1788,120 @@
       }
 
       // Initialize Data
+      const CORE_EXAM_SUBJECTS = [
+        { key: 'math', name: 'Math', tagline: 'Arithmetic & Advance', color: 'indigo' },
+        { key: 'english', name: 'English', tagline: 'Grammar & Vocab', color: 'sky' },
+        { key: 'gs', name: 'GS', tagline: 'Polity, History & Sci', color: 'emerald' },
+        { key: 'current_affairs', name: 'Current Affairs', tagline: 'Daily & Monthly Digest', color: 'amber' },
+        { key: 'reasoning', name: 'Reasoning', tagline: 'Verbal & Non-Verbal', color: 'violet' },
+        { key: 'computer', name: 'Computer', tagline: 'MS Office & Networking', color: 'rose' }
+      ];
+
+      function ensureExamsAndSubjectLinks() {
+        if (!Array.isArray(state.exams) || state.exams.length === 0) {
+          state.exams = DEFAULT_EXAMS.map(function (e) { return Object.assign({}, e); });
+        }
+        const examIds = state.exams.map(function (e) { return e.id; });
+        const fallbackExamId = examIds[0] || 'ssc';
+
+        // 1. Assign examId to any legacy subjects missing one
+        state.subjects.forEach(function (s) {
+          if (!s.examId || examIds.indexOf(s.examId) === -1) {
+            const txt = ((s.name || '') + ' ' + (s.tagline || '')).toLowerCase();
+            if ((txt.includes('hssc') || txt.includes('haryana') || txt.includes('cet') || txt.includes('group d')) && examIds.indexOf('hssc') !== -1) {
+              s.examId = 'hssc';
+            } else if ((txt.includes('rail') || txt.includes('ntpc') || txt.includes('rrb') || txt.includes('alp')) && examIds.indexOf('railway') !== -1) {
+              s.examId = 'railway';
+            } else {
+              s.examId = fallbackExamId;
+            }
+          }
+        });
+
+        // 2. Ensure core subjects (Math, English, GS, Current Affairs, Reasoning, Computer) exist under SSC, HSSC & RAILWAY
+        ['ssc', 'hssc', 'railway'].forEach(function (exId) {
+          if (examIds.indexOf(exId) === -1) return;
+          CORE_EXAM_SUBJECTS.forEach(function (cs) {
+            const exists = state.subjects.some(function (s) {
+              return s.examId === exId && (s.name || '').trim().toLowerCase() === cs.name.toLowerCase();
+            });
+            if (!exists) {
+              const sid = exId === 'ssc' ? cs.key : (cs.key + '_' + exId);
+              if (!state.subjects.some(function (s) { return s.id === sid; })) {
+                state.subjects.push({
+                  id: sid,
+                  examId: exId,
+                  name: cs.name,
+                  tagline: cs.tagline,
+                  color: cs.color
+                });
+              }
+            }
+          });
+        });
+
+        // 3. One-time smart migration for existing legacy PDFs (single Firebase storage, zero duplication!)
+        //    Links existing common PDFs (Math, Computer, Reasoning, GS, English, Current Affairs, etc.)
+        //    into matching subjects under SSC, HSSC, and RAILWAY while keeping exam-specific PDFs in their own exam.
+        let migratedAny = false;
+        state.pdfs.forEach(function (p) {
+          if (!p || !p.id || String(p.id).startsWith('sample_')) return;
+          if (Array.isArray(p.subjectIds) && p.subjectIds.length > 0) return;
+
+          const primarySubj = state.subjects.find(function (s) { return s.id === p.subjectId; });
+          if (!primarySubj) return;
+
+          const normName = (primarySubj.name || '').trim().toLowerCase();
+          const titleAndSubj = ((p.title || '') + ' ' + (primarySubj.name || '')).toLowerCase();
+          const isHsscOnly = titleAndSubj.includes('hssc') || titleAndSubj.includes('haryana') || titleAndSubj.includes('cet') || titleAndSubj.includes('group d');
+          const isRailOnly = titleAndSubj.includes('railway') || titleAndSubj.includes('rrb') || titleAndSubj.includes('ntpc');
+
+          let targetExamIds = [];
+          if (isHsscOnly && examIds.indexOf('hssc') !== -1) {
+            targetExamIds = ['hssc'];
+          } else if (isRailOnly && examIds.indexOf('railway') !== -1) {
+            targetExamIds = ['railway'];
+          } else {
+            targetExamIds = ['ssc', 'hssc', 'railway'].filter(function (eid) { return examIds.indexOf(eid) !== -1; });
+          }
+
+          const linkedIds = [];
+          targetExamIds.forEach(function (exId) {
+            let matchSubj = state.subjects.find(function (s) {
+              return s.examId === exId && (s.name || '').trim().toLowerCase() === normName;
+            });
+            if (!matchSubj) {
+              const newId = normName.replace(/[^a-z0-9]+/g, '_') + '_' + exId;
+              matchSubj = {
+                id: newId,
+                examId: exId,
+                name: primarySubj.name,
+                tagline: primarySubj.tagline || 'Exam Preparation',
+                color: primarySubj.color || 'indigo'
+              };
+              state.subjects.push(matchSubj);
+            }
+            if (linkedIds.indexOf(matchSubj.id) === -1) linkedIds.push(matchSubj.id);
+          });
+
+          if (linkedIds.length > 0) {
+            p.subjectId = linkedIds[0];
+            p.subjectIds = linkedIds;
+            migratedAny = true;
+          }
+        });
+
+        if (migratedAny) {
+          safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
+          safeSet(STORAGE_KEY_META, state.pdfs);
+        }
+      }
+
       function initData() {
         state.adminPin = safeGet(STORAGE_KEY_PIN, 'Rsiger@2000');
+        state.exams = safeGet(STORAGE_KEY_EXAMS, DEFAULT_EXAMS);
         state.subjects = safeGet(STORAGE_KEY_SUBJECTS, DEFAULT_SUBJECTS);
+        ensureExamsAndSubjectLinks();
         state.readingProgress = safeGet(STORAGE_KEY_PROGRESS, {});
         state.annotations = safeGet(STORAGE_KEY_ANNOTATIONS, {});
         state.studentUser = safeGet(STORAGE_KEY_STUDENT, null);
@@ -1868,6 +2106,7 @@
           hasCatalog: true,
           pdfCount: fullPdfs.length,
           updatedAt: Date.now(),
+          exams: state.exams,
           subjects: state.subjects,
           pdfs: fullPdfs
         };
@@ -1923,10 +2162,16 @@
           updateCloudStatusUI(true, 'Firebase Cloud Synced');
 
           // Mirror authoritative subjects from Firebase
+          if (Array.isArray(remoteData.exams) && remoteData.exams.length > 0) {
+            state.exams = remoteData.exams;
+            safeSet(STORAGE_KEY_EXAMS, state.exams);
+          }
           if (Array.isArray(remoteData.subjects) && remoteData.subjects.length > 0) {
             state.subjects = remoteData.subjects;
-            safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
           }
+          ensureExamsAndSubjectLinks();
+          safeSet(STORAGE_KEY_EXAMS, state.exams);
+          safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
 
           // Mirror authoritative PDFs from Firebase (Firebase strips empty arrays, so missing pdfs === [])
           const rawRemotePdfs = Array.isArray(remoteData.pdfs) ? remoteData.pdfs.filter(Boolean) : [];
@@ -1960,9 +2205,19 @@
             }
           });
 
+          const prevPdfIds = {};
+          state.pdfs.forEach(function (op) { if (op && op.id) prevPdfIds[op.id] = true; });
+          const newlyAddedPdfs = nextPdfs.filter(function (np) {
+            return np && np.id && !prevPdfIds[np.id] && !String(np.id).startsWith('sample_');
+          });
           state.pdfs = nextPdfs;
+          ensureExamsAndSubjectLinks();
+          safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
           safeSet(STORAGE_KEY_META, state.pdfs);
           renderAll();
+          if (typeof handleNewPdfNotifications === 'function') {
+            handleNewPdfNotifications(newlyAddedPdfs);
+          }
           if (!silent) showToast('Online Cloud Synced (' + state.pdfs.length + ' PDFs)');
           return true;
         } else {
@@ -2032,88 +2287,366 @@
         }
       }
 
-      // Render Subjects (preserving any currently selected subject in the Upload Modal)
-      function renderSubjects() {
-        const grid = document.getElementById('subjectsGrid');
-        const select = document.getElementById('pdfSubjectInput');
-        const prevSelectedUploadSubject = select ? select.value : '';
-        grid.innerHTML = '';
-        if (select) select.innerHTML = '';
-
-        state.subjects.forEach(function (subj) {
-          const count = state.pdfs.filter(function (p) { return p.subjectId === subj.id; }).length;
-          const active = state.selectedSubject === subj.id;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className =
-            'text-left p-3.5 rounded-2xl border transition flex flex-col justify-between gap-2 ' +
-            (active
-              ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
-              : 'bg-white hover:border-indigo-300 border-slate-200 text-slate-800 shadow-sm');
-
-          btn.innerHTML =
-            '<div class="flex items-center justify-between gap-2">' +
-              '<span class="text-sm font-bold truncate">' + escapeHtml(subj.name) + '</span>' +
-              '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ' +
-                (active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600') + '">' +
-                count +
-              '</span>' +
-            '</div>' +
-            '<span class="text-[11px] truncate ' + (active ? 'text-indigo-100' : 'text-slate-500') + '">' +
-              escapeHtml(subj.tagline || 'Exam Notes') +
-            '</span>';
-
-          let longPressTimer = null;
-          let longPressed = false;
-
-          function startSubjectLongPress() {
-            if (!state.isAdmin) return;
-            longPressed = false;
-            clearTimeout(longPressTimer);
-            longPressTimer = setTimeout(function () {
-              longPressed = true;
-              openEditSubjectModal(subj);
-            }, 500);
-          }
-
-          function cancelSubjectLongPress() {
-            clearTimeout(longPressTimer);
-          }
-
-          btn.addEventListener('touchstart', startSubjectLongPress, { passive: true });
-          btn.addEventListener('touchend', cancelSubjectLongPress);
-          btn.addEventListener('touchmove', cancelSubjectLongPress, { passive: true });
-          btn.addEventListener('touchcancel', cancelSubjectLongPress);
-          btn.addEventListener('mousedown', startSubjectLongPress);
-          btn.addEventListener('mouseup', cancelSubjectLongPress);
-          btn.addEventListener('mouseleave', cancelSubjectLongPress);
-          btn.addEventListener('contextmenu', function (e) {
-            if (!state.isAdmin) return;
-            e.preventDefault();
-            openEditSubjectModal(subj);
+      function getPdfSubjectIds(pdf) {
+        const list = [];
+        if (!pdf) return list;
+        if (pdf.subjectId) list.push(pdf.subjectId);
+        if (Array.isArray(pdf.subjectIds)) {
+          pdf.subjectIds.forEach(function (sid) {
+            if (sid && list.indexOf(sid) === -1) list.push(sid);
           });
+        }
+        return list;
+      }
 
-          btn.addEventListener('click', function (e) {
-            if (longPressed) {
-              e.preventDefault();
-              longPressed = false;
-              return;
-            }
-            state.selectedSubject = active ? 'ALL' : subj.id;
-            renderAll();
-          });
-          grid.appendChild(btn);
+      function pdfBelongsToSubject(pdf, subjId) {
+        return getPdfSubjectIds(pdf).indexOf(subjId) !== -1;
+      }
 
-          const opt = document.createElement('option');
-          opt.value = subj.id;
-          opt.textContent = subj.name;
-          select.appendChild(opt);
+      function pdfBelongsToExam(pdf, examId) {
+        const ids = getPdfSubjectIds(pdf);
+        for (let i = 0; i < ids.length; i++) {
+          const s = state.subjects.find(function (x) { return x.id === ids[i]; });
+          if (s && s.examId === examId) return true;
+        }
+        return false;
+      }
+
+      function renderCommonExamCheckboxes() {
+        const wrap = document.getElementById('commonExamsCheckboxes');
+        const subjSel = document.getElementById('pdfSubjectInput');
+        if (!wrap) return;
+        const selectedSubj = subjSel ? state.subjects.find(function (s) { return s.id === subjSel.value; }) : null;
+        const primaryExamId = selectedSubj ? selectedSubj.examId : (state.exams[0] && state.exams[0].id);
+
+        // Preserve any already-checked exams when re-rendering
+        const prevChecked = {};
+        wrap.querySelectorAll('input[type="checkbox"]').forEach(function (cb) {
+          if (cb.checked) prevChecked[cb.value] = true;
         });
 
-        if (select && prevSelectedUploadSubject && state.subjects.some(function (x) { return x.id === prevSelectedUploadSubject; })) {
-          select.value = prevSelectedUploadSubject;
+        wrap.innerHTML = '';
+        state.exams.forEach(function (ex) {
+          const isPrimary = ex.id === primaryExamId;
+          const lbl = document.createElement('label');
+          lbl.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer transition ' +
+            (isPrimary ? 'bg-indigo-50 border-indigo-300 text-indigo-800' : 'bg-white border-emerald-200 text-slate-700 hover:bg-emerald-50');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.value = ex.id;
+          cb.className = 'rounded accent-emerald-600 w-3.5 h-3.5';
+          cb.checked = isPrimary || !!prevChecked[ex.id];
+          if (isPrimary) cb.disabled = true;
+          const span = document.createElement('span');
+          span.textContent = ex.name + (isPrimary ? ' (Main)' : '');
+          lbl.appendChild(cb);
+          lbl.appendChild(span);
+          wrap.appendChild(lbl);
+        });
+      }
+
+      function syncUploadPickerLabels() {
+        const examSel = document.getElementById('pdfExamInput');
+        const subjSel = document.getElementById('pdfSubjectInput');
+        const examLbl = document.getElementById('uploadExamPickerLabel');
+        const subjLbl = document.getElementById('uploadSubjectPickerLabel');
+        if (examLbl && examSel) {
+          const opt = examSel.options[examSel.selectedIndex];
+          examLbl.textContent = opt ? opt.textContent : 'Select Exam';
+        }
+        if (subjLbl && subjSel) {
+          const opt = subjSel.options[subjSel.selectedIndex];
+          subjLbl.textContent = opt ? opt.textContent : 'Select Subject';
+        }
+      }
+
+      function populateExamSelectDropdowns() {
+        ['newSubjectExam', 'editSubjectExam'].forEach(function (selId) {
+          const el = document.getElementById(selId);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = '';
+          state.exams.forEach(function (ex) {
+            const opt = document.createElement('option');
+            opt.value = ex.id;
+            opt.textContent = ex.name;
+            el.appendChild(opt);
+          });
+          if (prev && state.exams.some(function (e) { return e.id === prev; })) {
+            el.value = prev;
+          } else if (state.selectedExam && state.exams.some(function (e) { return e.id === state.selectedExam; })) {
+            el.value = state.selectedExam;
+          }
+        });
+
+        // Populate Upload PDF Target Exam with ONLY live state.exams names (SSC, HSSC, RAILWAY, etc.)
+        const pdfExamSel = document.getElementById('pdfExamInput');
+        if (pdfExamSel) {
+          const prevExamName = pdfExamSel.value;
+          pdfExamSel.innerHTML = '';
+          state.exams.forEach(function (ex) {
+            const opt = document.createElement('option');
+            opt.value = ex.name;
+            opt.setAttribute('data-exam-id', ex.id);
+            opt.textContent = ex.name;
+            pdfExamSel.appendChild(opt);
+          });
+          if (prevExamName && state.exams.some(function (e) { return e.name === prevExamName; })) {
+            pdfExamSel.value = prevExamName;
+          } else if (state.selectedExam) {
+            const curEx = state.exams.find(function (e) { return e.id === state.selectedExam; });
+            if (curEx) pdfExamSel.value = curEx.name;
+          }
         }
 
+        // Populate Search Bar Exam Filter with ONLY live state.exams names
+        const examFilterSel = document.getElementById('examFilter');
+        if (examFilterSel) {
+          const prevF = examFilterSel.value || 'ALL';
+          examFilterSel.innerHTML = '<option value="ALL">All Exams</option>';
+          state.exams.forEach(function (ex) {
+            const opt = document.createElement('option');
+            opt.value = ex.id;
+            opt.textContent = ex.name;
+            examFilterSel.appendChild(opt);
+          });
+          if (prevF === 'ALL' || state.exams.some(function (e) { return e.id === prevF; })) {
+            examFilterSel.value = prevF;
+          } else {
+            examFilterSel.value = 'ALL';
+            state.examFilter = 'ALL';
+          }
+        }
+        syncUploadPickerLabels();
+      }
+
+      // Render 3-Level Folder Explorer (Level 1: Exams -> Level 2: Subjects -> Level 3: Subject PDFs)
+      function renderSubjects() {
+        ensureExamsAndSubjectLinks();
+        populateExamSelectDropdowns();
+
+        const examsGrid = document.getElementById('examsGrid');
+        const subjectsGrid = document.getElementById('subjectsGrid');
+        const breadcrumbBar = document.getElementById('folderBreadcrumbBar');
+        const breadcrumbTrail = document.getElementById('folderBreadcrumbTrail');
+        const backLabel = document.getElementById('folderBackLabel');
+        const headingEl = document.getElementById('folderSectionHeading');
+        const headerRow = document.getElementById('folderHeaderRow');
+        const select = document.getElementById('pdfSubjectInput');
+        const prevSelectedUploadSubject = select ? select.value : '';
+
+        // Populate Upload PDF modal subject dropdown with Exam prefix (e.g. "SSC — Math")
+        if (select) {
+          select.innerHTML = '';
+          state.exams.forEach(function (ex) {
+            const exSubjs = state.subjects.filter(function (s) { return s.examId === ex.id; });
+            exSubjs.forEach(function (subj) {
+              const opt = document.createElement('option');
+              opt.value = subj.id;
+              opt.textContent = ex.name + ' — ' + subj.name;
+              select.appendChild(opt);
+            });
+          });
+          if (prevSelectedUploadSubject && state.subjects.some(function (x) { return x.id === prevSelectedUploadSubject; })) {
+            select.value = prevSelectedUploadSubject;
+          } else if (state.selectedSubject !== 'ALL' && state.subjects.some(function (x) { return x.id === state.selectedSubject; })) {
+            select.value = state.selectedSubject;
+          }
+        }
+
+        const activeExam = state.selectedExam
+          ? state.exams.find(function (e) { return e.id === state.selectedExam; })
+          : null;
+        if (state.selectedExam && !activeExam) state.selectedExam = null;
+
+        const activeSubj = state.selectedSubject !== 'ALL'
+          ? state.subjects.find(function (s) { return s.id === state.selectedSubject; })
+          : null;
+        if (state.selectedSubject !== 'ALL' && !activeSubj) state.selectedSubject = 'ALL';
+
+        // LEVEL 3: Inside a Subject Folder -> hide folder grids, show clean breadcrumb + PDFs right at the top!
+        if (activeSubj) {
+          const parentExam = state.exams.find(function (e) { return e.id === activeSubj.examId; }) || activeExam;
+          if (examsGrid) examsGrid.classList.add('hidden');
+          if (subjectsGrid) subjectsGrid.classList.add('hidden');
+          if (headerRow) headerRow.classList.add('hidden');
+          if (breadcrumbBar) breadcrumbBar.classList.remove('hidden');
+          if (backLabel) backLabel.textContent = parentExam ? parentExam.name : 'Back';
+          if (breadcrumbTrail) {
+            breadcrumbTrail.innerHTML =
+              '<span class="text-slate-400 font-semibold">' + escapeHtml(parentExam ? parentExam.name : 'Exam') + '</span>' +
+              '<span class="text-slate-300">/</span>' +
+              '<span class="inline-flex items-center gap-1 text-indigo-700">' +
+                '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>' +
+                escapeHtml(activeSubj.name) +
+              '</span>';
+          }
+        }
+        // LEVEL 2: Inside an Exam Folder -> show Breadcrumb + Subject Folder Cards for this Exam
+        else if (activeExam) {
+          if (examsGrid) examsGrid.classList.add('hidden');
+          if (subjectsGrid) subjectsGrid.classList.remove('hidden');
+          if (headerRow) headerRow.classList.remove('hidden');
+          if (breadcrumbBar) breadcrumbBar.classList.remove('hidden');
+          if (backLabel) backLabel.textContent = 'Exams';
+          if (headingEl) headingEl.textContent = activeExam.name + ' — Subjects (Tap Folder to Open)';
+          if (breadcrumbTrail) {
+            breadcrumbTrail.innerHTML =
+              '<span class="inline-flex items-center gap-1.5 text-indigo-700">' +
+                '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>' +
+                escapeHtml(activeExam.name) +
+              '</span>' +
+              '<span class="text-xs font-medium text-slate-400">(' + escapeHtml(activeExam.tagline || 'Exam Folder') + ')</span>';
+          }
+
+          subjectsGrid.innerHTML = '';
+          const examSubjects = state.subjects.filter(function (s) { return s.examId === activeExam.id; });
+          if (examSubjects.length === 0) {
+            subjectsGrid.innerHTML =
+              '<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-6 text-center space-y-1.5">' +
+                '<p class="text-sm font-bold text-slate-700">No subjects inside ' + escapeHtml(activeExam.name) + ' yet</p>' +
+                '<p class="text-xs text-slate-500">' + (state.isAdmin ? 'Tap <strong>Add Subject</strong> above to create subjects inside this exam.' : 'Admin will add subjects here soon.') + '</p>' +
+              '</div>';
+          } else {
+            examSubjects.forEach(function (subj) {
+              const count = state.pdfs.filter(function (p) { return pdfBelongsToSubject(p, subj.id); }).length;
+              const badgeCls = getColorClasses(subj.color);
+              const card = document.createElement('div');
+              card.className = 'bg-white hover:border-indigo-400 border border-slate-200 text-slate-800 shadow-sm hover:shadow-md rounded-2xl p-3.5 transition flex flex-col justify-between gap-2.5 cursor-pointer';
+              card.innerHTML =
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ' + badgeCls + '">' +
+                    '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>' +
+                  '</div>' +
+                  '<div class="flex items-center gap-1 shrink-0">' +
+                    '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">' + count + (count === 1 ? ' PDF' : ' PDFs') + '</span>' +
+                    (state.isAdmin
+                      ? '<button type="button" data-edit-subj="' + escapeHtml(subj.id) + '" title="Edit / Delete Subject" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">' +
+                          '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>' +
+                        '</button>'
+                      : '') +
+                  '</div>' +
+                '</div>' +
+                '<div class="space-y-0.5">' +
+                  '<h4 class="text-sm font-extrabold text-slate-900 leading-snug break-words">' + escapeHtml(subj.name) + '</h4>' +
+                  '<p class="text-[11px] text-slate-500 leading-snug line-clamp-2">' + escapeHtml(subj.tagline || 'Exam Notes') + '</p>' +
+                '</div>' +
+                '<div class="pt-1.5 border-t border-slate-100 flex items-center justify-end">' +
+                  '<span class="text-[11px] text-indigo-600 font-bold">Open Folder &rarr;</span>' +
+                '</div>';
+
+              let lpTimer = null;
+              let lpFired = false;
+              function startLP() {
+                if (!state.isAdmin) return;
+                lpFired = false;
+                clearTimeout(lpTimer);
+                lpTimer = setTimeout(function () { lpFired = true; openEditSubjectModal(subj); }, 500);
+              }
+              function cancelLP() { clearTimeout(lpTimer); }
+              card.addEventListener('touchstart', startLP, { passive: true });
+              card.addEventListener('touchend', cancelLP);
+              card.addEventListener('touchmove', cancelLP, { passive: true });
+              card.addEventListener('touchcancel', cancelLP);
+              card.addEventListener('contextmenu', function (e) {
+                if (!state.isAdmin) return;
+                e.preventDefault();
+                openEditSubjectModal(subj);
+              });
+              card.addEventListener('click', function (e) {
+                if (e.target.closest('[data-edit-subj]')) {
+                  e.stopPropagation();
+                  openEditSubjectModal(subj);
+                  return;
+                }
+                if (lpFired) { lpFired = false; return; }
+                state.viewAllPdfsMode = false;
+                state.selectedSubject = subj.id;
+                if (typeof pushAppNavHistory === 'function') pushAppNavHistory('subject');
+                renderAll();
+              });
+              subjectsGrid.appendChild(card);
+            });
+          }
+        }
+        // LEVEL 1: Main Exams Home Screen (SSC, HSSC, RAILWAY, etc.)
+        else {
+          if (examsGrid) examsGrid.classList.remove('hidden');
+          if (subjectsGrid) subjectsGrid.classList.add('hidden');
+          if (headerRow) headerRow.classList.remove('hidden');
+          if (breadcrumbBar) breadcrumbBar.classList.add('hidden');
+          if (headingEl) headingEl.textContent = 'Exams — Tap Folder to Open Subjects';
+
+          examsGrid.innerHTML = '';
+          state.exams.forEach(function (ex) {
+            const exSubjs = state.subjects.filter(function (s) { return s.examId === ex.id; });
+            const exPdfCount = state.pdfs.filter(function (p) { return pdfBelongsToExam(p, ex.id); }).length;
+            const badgeCls = getColorClasses(ex.color);
+
+            const card = document.createElement('div');
+            card.className = 'bg-white hover:border-indigo-400 border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3 cursor-pointer';
+            card.innerHTML =
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="flex items-center gap-3 min-w-0">' +
+                  '<div class="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ' + badgeCls + '">' +
+                    '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>' +
+                  '</div>' +
+                  '<div class="min-w-0">' +
+                    '<h4 class="text-base font-extrabold text-slate-900 leading-snug break-words">' + escapeHtml(ex.name) + '</h4>' +
+                    '<p class="text-xs text-slate-500 truncate">' + escapeHtml(ex.tagline || 'Exam Study Material') + '</p>' +
+                  '</div>' +
+                '</div>' +
+                (state.isAdmin
+                  ? '<button type="button" data-edit-exam="' + escapeHtml(ex.id) + '" title="Edit / Delete Exam" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition shrink-0">' +
+                      '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>' +
+                    '</button>'
+                  : '') +
+              '</div>' +
+              '<div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">' + exSubjs.length + (exSubjs.length === 1 ? ' Subject' : ' Subjects') + '</span>' +
+                  '<span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-semibold">' + exPdfCount + (exPdfCount === 1 ? ' PDF' : ' PDFs') + '</span>' +
+                '</div>' +
+                '<span class="font-bold text-indigo-600">Open &rarr;</span>' +
+              '</div>';
+
+            let lpTimer = null;
+            let lpFired = false;
+            function startExamLP() {
+              if (!state.isAdmin) return;
+              lpFired = false;
+              clearTimeout(lpTimer);
+              lpTimer = setTimeout(function () { lpFired = true; openExamModal(ex); }, 500);
+            }
+            function cancelExamLP() { clearTimeout(lpTimer); }
+            card.addEventListener('touchstart', startExamLP, { passive: true });
+            card.addEventListener('touchend', cancelExamLP);
+            card.addEventListener('touchmove', cancelExamLP, { passive: true });
+            card.addEventListener('touchcancel', cancelExamLP);
+            card.addEventListener('contextmenu', function (e) {
+              if (!state.isAdmin) return;
+              e.preventDefault();
+              openExamModal(ex);
+            });
+            card.addEventListener('click', function (e) {
+              if (e.target.closest('[data-edit-exam]')) {
+                e.stopPropagation();
+                openExamModal(ex);
+                return;
+              }
+              if (lpFired) { lpFired = false; return; }
+              state.viewAllPdfsMode = false;
+              state.selectedExam = ex.id;
+              state.selectedSubject = 'ALL';
+              if (typeof pushAppNavHistory === 'function') pushAppNavHistory('exam');
+              renderAll();
+            });
+            examsGrid.appendChild(card);
+          });
+        }
+
+        syncUploadPickerLabels();
+        renderCommonExamCheckboxes();
         document.getElementById('statSubjects').textContent = state.subjects.length;
         document.getElementById('statPdfs').textContent = state.pdfs.length;
       }
@@ -2125,10 +2658,19 @@
         const heading = document.getElementById('libraryHeading');
         const countLabel = document.getElementById('pdfCountLabel');
 
+        const pdfLibSec = document.getElementById('pdfLibrarySection');
         const q = state.searchQuery.trim().toLowerCase();
+        const shouldShowPdfList = state.selectedSubject !== 'ALL' || !!q || state.examFilter !== 'ALL' || state.viewAllPdfsMode;
+        if (pdfLibSec) {
+          pdfLibSec.classList.toggle('hidden', !shouldShowPdfList);
+        }
+
         let filtered = state.pdfs.filter(function (p) {
-          if (state.selectedSubject !== 'ALL' && p.subjectId !== state.selectedSubject) return false;
-          if (state.examFilter !== 'ALL' && p.exam !== state.examFilter) return false;
+          if (state.selectedSubject !== 'ALL' && !pdfBelongsToSubject(p, state.selectedSubject)) return false;
+          if (state.selectedSubject === 'ALL' && state.selectedExam && !state.viewAllPdfsMode) {
+            if (!pdfBelongsToExam(p, state.selectedExam)) return false;
+          }
+          if (state.examFilter !== 'ALL' && !pdfBelongsToExam(p, state.examFilter) && p.exam !== state.examFilter) return false;
           if (q) {
             const hay = (p.title + ' ' + p.description + ' ' + p.exam + ' ' + p.fileName).toLowerCase();
             if (!hay.includes(q)) return false;
@@ -2264,6 +2806,9 @@
           : ((pdf.exam || 'General') + ' • Read-Only Mode • R. Education');
 
         const wrapper = document.getElementById('pdfCanvasWrapper');
+        if (modal.classList.contains('hidden') && typeof pushAppNavHistory === 'function') {
+          pushAppNavHistory('reader');
+        }
         modal.classList.remove('hidden');
         if (wrapper) wrapper.classList.add('hidden');
         fallback.classList.add('hidden');
@@ -2908,10 +3453,7 @@
       });
 
       // Event Listeners
-      document.getElementById('btnShowAllSubjects').addEventListener('click', function () {
-        state.selectedSubject = 'ALL';
-        renderAll();
-      });
+
 
       document.getElementById('searchInput').addEventListener('input', function (e) {
         state.searchQuery = e.target.value;
@@ -3171,6 +3713,11 @@
         if (state.selectedSubject !== 'ALL') {
           document.getElementById('pdfSubjectInput').value = state.selectedSubject;
         }
+        const cWrap = document.getElementById('commonExamsCheckboxes');
+        if (cWrap) cWrap.innerHTML = '';
+        populateExamSelectDropdowns();
+        syncUploadPickerLabels();
+        renderCommonExamCheckboxes();
         document.getElementById('uploadModal').classList.remove('hidden');
       }
 
@@ -3293,9 +3840,42 @@
           const customPass = (document.getElementById('pdfDownloadPassInput').value || '').trim();
           const uniquePass = customPass;
 
+          // Link this single uploaded PDF to the same subject across all checked Exams (zero duplicate Firebase storage!)
+          const linkedSubjectIds = [subjIdVal];
+          const commonWrap = document.getElementById('commonExamsCheckboxes');
+          if (commonWrap && subjObjForLog) {
+            const checkedExamIds = [];
+            commonWrap.querySelectorAll('input[type="checkbox"]:checked').forEach(function (cb) {
+              if (cb.value && checkedExamIds.indexOf(cb.value) === -1) checkedExamIds.push(cb.value);
+            });
+            const normSubjName = (subjObjForLog.name || '').trim().toLowerCase();
+            checkedExamIds.forEach(function (exId) {
+              if (exId === subjObjForLog.examId) return;
+              let matchingSubj = state.subjects.find(function (s) {
+                return s.examId === exId && (s.name || '').trim().toLowerCase() === normSubjName;
+              });
+              if (!matchingSubj) {
+                const newSubjId = (subjObjForLog.name || 'subj').toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + exId + '_' + Date.now().toString(36).slice(-3);
+                matchingSubj = {
+                  id: newSubjId,
+                  examId: exId,
+                  name: subjObjForLog.name,
+                  tagline: subjObjForLog.tagline || 'Exam Preparation',
+                  color: subjObjForLog.color || 'indigo'
+                };
+                state.subjects.push(matchingSubj);
+              }
+              if (linkedSubjectIds.indexOf(matchingSubj.id) === -1) {
+                linkedSubjectIds.push(matchingSubj.id);
+              }
+            });
+            safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
+          }
+
           const newItem = {
             id: id,
             subjectId: subjIdVal,
+            subjectIds: linkedSubjectIds,
             title: titleVal,
             exam: document.getElementById('pdfExamInput').value,
             description: document.getElementById('pdfDescInput').value.trim(),
@@ -3350,6 +3930,120 @@
         document.getElementById('addSubjectModal').classList.add('hidden');
       });
 
+      document.getElementById('pdfSubjectInput').addEventListener('change', function () {
+        renderCommonExamCheckboxes();
+      });
+
+      document.getElementById('btnSelectAllCommonExams').addEventListener('click', function () {
+        const wrap = document.getElementById('commonExamsCheckboxes');
+        if (!wrap) return;
+        const boxes = Array.from(wrap.querySelectorAll('input[type="checkbox"]:not(:disabled)'));
+        const allChecked = boxes.length > 0 && boxes.every(function (b) { return b.checked; });
+        boxes.forEach(function (b) { b.checked = !allChecked; });
+        this.textContent = allChecked ? 'Select All' : 'Unselect Extra';
+      });
+
+      // === Searchable Picker Modal for Upload PDF (Exam & Subject with Live Search Bar) ===
+      let activePickerMode = null; // 'exam' | 'subject'
+
+      function renderSearchablePickerItems(query) {
+        const listEl = document.getElementById('searchablePickerList');
+        if (!listEl) return;
+        const q = (query || '').trim().toLowerCase();
+        listEl.innerHTML = '';
+
+        let items = [];
+        let currentVal = '';
+        if (activePickerMode === 'exam') {
+          const examSel = document.getElementById('pdfExamInput');
+          currentVal = examSel ? examSel.value : '';
+          items = state.exams.map(function (ex) {
+            return { value: ex.name, examId: ex.id, label: ex.name, sub: ex.tagline || 'Exam Folder' };
+          });
+        } else if (activePickerMode === 'subject') {
+          const subjSel = document.getElementById('pdfSubjectInput');
+          currentVal = subjSel ? subjSel.value : '';
+          state.exams.forEach(function (ex) {
+            state.subjects.filter(function (s) { return s.examId === ex.id; }).forEach(function (s) {
+              items.push({ value: s.id, examId: ex.id, examName: ex.name, label: ex.name + ' — ' + s.name, sub: s.tagline || '' });
+            });
+          });
+        }
+
+        const filtered = q
+          ? items.filter(function (it) { return (it.label + ' ' + it.sub).toLowerCase().includes(q); })
+          : items;
+
+        if (!filtered.length) {
+          listEl.innerHTML = '<div class="p-4 text-center text-xs text-slate-500">No matching results found.</div>';
+          return;
+        }
+
+        filtered.forEach(function (it) {
+          const isSel = it.value === currentVal;
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full px-3.5 py-3 text-left flex items-center justify-between gap-2 transition ' +
+            (isSel ? 'bg-indigo-50 text-indigo-800' : 'bg-white hover:bg-slate-50 text-slate-800');
+          row.innerHTML =
+            '<div class="min-w-0">' +
+              '<div class="text-sm font-bold break-words">' + escapeHtml(it.label) + '</div>' +
+              (it.sub ? '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(it.sub) + '</div>' : '') +
+            '</div>' +
+            '<span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ' + (isSel ? 'border-indigo-600 bg-indigo-600' : 'border-slate-300') + '">' +
+              (isSel ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : '') +
+            '</span>';
+
+          row.addEventListener('click', function () {
+            if (activePickerMode === 'exam') {
+              const examSel = document.getElementById('pdfExamInput');
+              if (examSel) examSel.value = it.value;
+              // Auto-select first subject inside chosen Exam if current subject is from another Exam
+              const subjSel = document.getElementById('pdfSubjectInput');
+              if (subjSel && it.examId) {
+                const curS = state.subjects.find(function (s) { return s.id === subjSel.value; });
+                if (!curS || curS.examId !== it.examId) {
+                  const firstInExam = state.subjects.find(function (s) { return s.examId === it.examId; });
+                  if (firstInExam) subjSel.value = firstInExam.id;
+                }
+              }
+            } else if (activePickerMode === 'subject') {
+              const subjSel = document.getElementById('pdfSubjectInput');
+              if (subjSel) subjSel.value = it.value;
+              const examSel = document.getElementById('pdfExamInput');
+              if (examSel && it.examName) examSel.value = it.examName;
+            }
+            syncUploadPickerLabels();
+            renderCommonExamCheckboxes();
+            document.getElementById('searchablePickerModal').classList.add('hidden');
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      function openSearchablePicker(mode) {
+        activePickerMode = mode;
+        const titleEl = document.getElementById('searchablePickerTitle');
+        const inp = document.getElementById('searchablePickerInput');
+        if (titleEl) titleEl.textContent = mode === 'exam' ? 'Select Target Exam' : 'Select Subject';
+        if (inp) {
+          inp.value = '';
+          inp.placeholder = mode === 'exam' ? 'Search exam (e.g. SSC, HSSC, RAILWAY)...' : 'Search subject (e.g. Math, Computer, GS)...';
+        }
+        renderSearchablePickerItems('');
+        document.getElementById('searchablePickerModal').classList.remove('hidden');
+        setTimeout(function () { if (inp) inp.focus(); }, 60);
+      }
+
+      document.getElementById('btnPickUploadExam').addEventListener('click', function () { openSearchablePicker('exam'); });
+      document.getElementById('btnPickUploadSubject').addEventListener('click', function () { openSearchablePicker('subject'); });
+      document.getElementById('closeSearchablePicker').addEventListener('click', function () {
+        document.getElementById('searchablePickerModal').classList.add('hidden');
+      });
+      document.getElementById('searchablePickerInput').addEventListener('input', function (e) {
+        renderSearchablePickerItems(e.target.value);
+      });
+
       document.getElementById('addSubjectForm').addEventListener('submit', function (e) {
         e.preventDefault();
         if (!state.isAdmin) return;
@@ -3357,12 +4051,16 @@
         const tagline = document.getElementById('newSubjectTagline').value.trim() || 'Exam Preparation';
         if (!name) return;
         const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString().slice(-3);
+        const examSel = document.getElementById('newSubjectExam');
+        const examId = (examSel && examSel.value) || state.selectedExam || (state.exams[0] && state.exams[0].id) || 'ssc';
         const colors = ['indigo', 'sky', 'emerald', 'amber', 'violet', 'rose', 'teal'];
         const color = colors[state.subjects.length % colors.length];
-        state.subjects.push({ id: id, name: name, tagline: tagline, color: color });
+        state.subjects.push({ id: id, examId: examId, name: name, tagline: tagline, color: color });
         safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
         pushCatalogToCloud();
         document.getElementById('addSubjectModal').classList.add('hidden');
+        state.selectedExam = examId;
+        state.selectedSubject = 'ALL';
         renderAll();
         showToast('Subject "' + name + '" added');
       });
@@ -3373,6 +4071,9 @@
       function openEditSubjectModal(subj) {
         if (!state.isAdmin || !subj) return;
         editingSubjectId = subj.id;
+        populateExamSelectDropdowns();
+        const examSel = document.getElementById('editSubjectExam');
+        if (examSel && subj.examId) examSel.value = subj.examId;
         document.getElementById('editSubjectName').value = subj.name || '';
         document.getElementById('editSubjectTagline').value = subj.tagline || '';
         document.getElementById('deleteSubjectConfirmBox').classList.add('hidden');
@@ -3391,10 +4092,12 @@
         const newTag = document.getElementById('editSubjectTagline').value.trim() || 'Exam Preparation';
         if (!newName) return;
 
+        const newExamId = (document.getElementById('editSubjectExam') && document.getElementById('editSubjectExam').value) || null;
         const target = state.subjects.find(function (x) { return x.id === editingSubjectId; });
         if (target) {
           target.name = newName;
           target.tagline = newTag;
+          if (newExamId) target.examId = newExamId;
           safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
           await pushCatalogToCloud();
           renderAll();
@@ -3422,10 +4125,26 @@
       document.getElementById('btnConfirmDeleteSubject').addEventListener('click', async function () {
         if (!state.isAdmin || !editingSubjectId) return;
         const delId = editingSubjectId;
-        const removedPdfs = state.pdfs.filter(function (p) { return p.subjectId === delId; });
+        const removedPdfs = [];
+        const remainingPdfs = [];
+        state.pdfs.forEach(function (p) {
+          const linked = getPdfSubjectIds(p);
+          if (linked.indexOf(delId) === -1) {
+            remainingPdfs.push(p);
+          } else {
+            const left = linked.filter(function (sid) { return sid !== delId; });
+            if (left.length > 0) {
+              p.subjectId = left[0];
+              p.subjectIds = left;
+              remainingPdfs.push(p);
+            } else {
+              removedPdfs.push(p);
+            }
+          }
+        });
 
         state.subjects = state.subjects.filter(function (x) { return x.id !== delId; });
-        state.pdfs = state.pdfs.filter(function (p) { return p.subjectId !== delId; });
+        state.pdfs = remainingPdfs;
         if (state.selectedSubject === delId) state.selectedSubject = 'ALL';
 
         safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
@@ -3451,6 +4170,125 @@
         document.getElementById('editSubjectModal').classList.add('hidden');
         renderAll();
         showToast('Subject deleted from all student devices');
+      });
+
+      // Folder Back / Home / View All PDFs Handlers
+      document.getElementById('btnFolderBack').addEventListener('click', function () {
+        state.viewAllPdfsMode = false;
+        if (state.selectedSubject !== 'ALL') {
+          const curSubj = state.subjects.find(function (s) { return s.id === state.selectedSubject; });
+          state.selectedExam = (curSubj && curSubj.examId) || state.selectedExam;
+          state.selectedSubject = 'ALL';
+        } else {
+          state.selectedExam = null;
+        }
+        renderAll();
+      });
+
+      document.getElementById('btnFolderHome').addEventListener('click', function () {
+        state.viewAllPdfsMode = false;
+        state.selectedExam = null;
+        state.selectedSubject = 'ALL';
+        renderAll();
+      });
+
+      document.getElementById('btnShowAllSubjects').addEventListener('click', function () {
+        state.viewAllPdfsMode = !state.viewAllPdfsMode;
+        if (state.viewAllPdfsMode) {
+          state.selectedSubject = 'ALL';
+        }
+        document.getElementById('btnShowAllSubjects').textContent = state.viewAllPdfsMode ? 'Hide All PDFs' : 'View All PDFs';
+        renderAll();
+      });
+
+      // Add / Edit / Delete Exam Category Modal Handlers (Admin Only)
+      let editingExamId = null;
+
+      function openExamModal(examObj) {
+        if (!state.isAdmin) return;
+        editingExamId = examObj ? examObj.id : null;
+        document.getElementById('examModalTitle').textContent = examObj ? 'Edit / Delete Exam' : 'Add New Exam';
+        document.getElementById('examNameInput').value = examObj ? (examObj.name || '') : '';
+        document.getElementById('examTaglineInput').value = examObj ? (examObj.tagline || '') : '';
+        document.getElementById('deleteExamConfirmBox').classList.add('hidden');
+        const delBtn = document.getElementById('btnDeleteExam');
+        if (delBtn) delBtn.classList.toggle('hidden', !examObj);
+        document.getElementById('examCategoryModal').classList.remove('hidden');
+      }
+
+      document.getElementById('btnOpenAddExamModal').addEventListener('click', function () {
+        openExamModal(null);
+      });
+
+      document.getElementById('closeExamModal').addEventListener('click', function () {
+        editingExamId = null;
+        document.getElementById('examCategoryModal').classList.add('hidden');
+      });
+
+      document.getElementById('examCategoryForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!state.isAdmin) return;
+        const name = document.getElementById('examNameInput').value.trim();
+        const tagline = document.getElementById('examTaglineInput').value.trim() || 'Exam Preparation';
+        if (!name) return;
+
+        if (editingExamId) {
+          const ex = state.exams.find(function (x) { return x.id === editingExamId; });
+          if (ex) {
+            ex.name = name;
+            ex.tagline = tagline;
+            showToast('Exam updated to "' + name + '"');
+          }
+        } else {
+          const newId = 'exam_' + name.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + Date.now().toString(36).slice(-3);
+          const colors = ['indigo', 'emerald', 'amber', 'sky', 'violet', 'rose'];
+          state.exams.push({ id: newId, name: name, tagline: tagline, color: colors[state.exams.length % colors.length] });
+          showToast('Exam "' + name + '" added');
+        }
+        safeSet(STORAGE_KEY_EXAMS, state.exams);
+        await pushCatalogToCloud();
+        editingExamId = null;
+        document.getElementById('examCategoryModal').classList.add('hidden');
+        renderAll();
+      });
+
+      document.getElementById('btnDeleteExam').addEventListener('click', function () {
+        if (!state.isAdmin || !editingExamId) return;
+        if (state.exams.length <= 1) {
+          showToast('At least 1 main Exam category is required');
+          return;
+        }
+        const ex = state.exams.find(function (x) { return x.id === editingExamId; });
+        const subjCnt = state.subjects.filter(function (s) { return s.examId === editingExamId; }).length;
+        document.getElementById('deleteExamConfirmMsg').textContent =
+          'Delete "' + (ex ? ex.name : 'Exam') + '"?' +
+          (subjCnt > 0 ? (' Its ' + subjCnt + ' subject(s) will safely move to the first remaining Exam.') : '');
+        document.getElementById('deleteExamConfirmBox').classList.remove('hidden');
+      });
+
+      document.getElementById('btnCancelDeleteExam').addEventListener('click', function () {
+        document.getElementById('deleteExamConfirmBox').classList.add('hidden');
+      });
+
+      document.getElementById('btnConfirmDeleteExam').addEventListener('click', async function () {
+        if (!state.isAdmin || !editingExamId || state.exams.length <= 1) return;
+        const delId = editingExamId;
+        state.exams = state.exams.filter(function (x) { return x.id !== delId; });
+        const fallbackId = state.exams[0].id;
+        state.subjects.forEach(function (s) {
+          if (s.examId === delId) s.examId = fallbackId;
+        });
+        if (state.selectedExam === delId) {
+          state.selectedExam = null;
+          state.selectedSubject = 'ALL';
+        }
+        safeSet(STORAGE_KEY_EXAMS, state.exams);
+        safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
+        await pushCatalogToCloud();
+        editingExamId = null;
+        document.getElementById('examCategoryModal').classList.add('hidden');
+        renderAll();
+        showToast('Exam category deleted');
       });
 
       // Delete Confirmation
@@ -4772,6 +5610,9 @@
           chatState.messages = arr.slice(-150);
 
           const badge = document.getElementById('chatUnreadBadge');
+          if (typeof handleNewChatNotification === 'function') {
+            handleNewChatNotification(chatState.messages);
+          }
           if (!chatState.isOpen && chatState.messages.length > chatState.lastSeenCount && chatState.lastSeenCount > 0) {
             if (badge) badge.classList.remove('hidden');
           } else if (chatState.isOpen) {
@@ -5725,6 +6566,7 @@
         setStudentViewTab('online');
       });
       document.getElementById('tabPersonalOffline').addEventListener('click', function () {
+        if (typeof pushAppNavHistory === 'function') pushAppNavHistory('personal_tab');
         setStudentViewTab('personal');
       });
       document.getElementById('btnPersonalAddPdf').addEventListener('click', openPersonalUploadModal);
@@ -5904,6 +6746,240 @@
         document.getElementById('personalDeleteModal').classList.add('hidden');
         renderPersonalOrganizer();
       });
+
+      // === Real-Time Heads-Up Notification System (In-App Popup + Sound + Android Native Notification Bar Bridge) ===
+      let hasCompletedInitialCatalogSync = false;
+      let lastNotifiedChatTs = 0;
+      let hasCompletedInitialChatSync = false;
+      let inAppNotifTimer = null;
+      let currentInAppNotifType = 'pdf';
+
+      function playNotifChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(1174.66, ctx.currentTime + 0.12);
+          gain.gain.setValueAtTime(0.08, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.26);
+        } catch (e) {}
+      }
+
+      function triggerREduNotification(title, body, type) {
+        currentInAppNotifType = type || 'pdf';
+        // 1. Fire native Android Heads-Up Notification Bar if running inside R. Education APK
+        try {
+          if (window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function') {
+            window.REducationAndroid.showNotification(String(title || 'R. Education'), String(body || ''), String(currentInAppNotifType));
+          }
+        } catch (e) {}
+
+        // 2. Show WhatsApp-style top heads-up banner inside app
+        const banner = document.getElementById('inAppNotifBanner');
+        const titleEl = document.getElementById('inAppNotifTitle');
+        const bodyEl = document.getElementById('inAppNotifBody');
+        const iconWrap = document.getElementById('inAppNotifIconWrap');
+        if (banner && titleEl && bodyEl) {
+          titleEl.textContent = title || 'R. Education';
+          bodyEl.textContent = body || '';
+          if (iconWrap) {
+            iconWrap.className = 'w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm ' +
+              (currentInAppNotifType === 'chat' ? 'bg-emerald-600' : 'bg-indigo-600');
+          }
+          banner.classList.remove('hidden');
+          playNotifChime();
+          if (inAppNotifTimer) clearTimeout(inAppNotifTimer);
+          inAppNotifTimer = setTimeout(function () {
+            banner.classList.add('hidden');
+          }, 5500);
+        }
+      }
+
+      function handleNewPdfNotifications(newlyAddedPdfs) {
+        if (!hasCompletedInitialCatalogSync) {
+          hasCompletedInitialCatalogSync = true;
+          return;
+        }
+        if (newlyAddedPdfs && newlyAddedPdfs.length > 0) {
+          const latest = newlyAddedPdfs[0];
+          const subj = state.subjects.find(function (s) { return s.id === latest.subjectId; });
+          const subjName = subj ? subj.name : 'Study Notes';
+          triggerREduNotification(
+            'New PDF Uploaded (' + subjName + ')',
+            latest.title || latest.fileName || 'New study PDF is now available!',
+            'pdf'
+          );
+        }
+      }
+
+      function handleNewChatNotification(messages) {
+        if (!Array.isArray(messages) || !messages.length) {
+          hasCompletedInitialChatSync = true;
+          return;
+        }
+        const latest = messages[messages.length - 1];
+        const ts = Number(latest && latest.ts) || 0;
+        if (!hasCompletedInitialChatSync) {
+          hasCompletedInitialChatSync = true;
+          lastNotifiedChatTs = ts;
+          return;
+        }
+        if (ts > lastNotifiedChatTs) {
+          lastNotifiedChatTs = ts;
+          const myName = (chatState.profile && chatState.profile.name) ? chatState.profile.name.trim().toLowerCase() : '';
+          const senderName = String(latest.sender || 'Student').trim();
+          const isMine = myName && senderName.toLowerCase() === myName;
+          if (!isMine && !chatState.isOpen) {
+            triggerREduNotification(
+              'Doubt Chat • ' + senderName,
+              latest.text ? latest.text : 'Sent a photo in Doubt Chat',
+              'chat'
+            );
+          }
+        }
+      }
+
+      const closeNotifBtn = document.getElementById('closeInAppNotifBtn');
+      if (closeNotifBtn) {
+        closeNotifBtn.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          const b = document.getElementById('inAppNotifBanner');
+          if (b) b.classList.add('hidden');
+        });
+      }
+      const notifBannerEl = document.getElementById('inAppNotifBanner');
+      if (notifBannerEl) {
+        notifBannerEl.addEventListener('click', function () {
+          notifBannerEl.classList.add('hidden');
+          if (currentInAppNotifType === 'chat') {
+            const chatBtn = document.getElementById('btnOpenChat');
+            if (chatBtn) chatBtn.click();
+          } else {
+            if (typeof setStudentViewTab === 'function' && !state.isAdmin) setStudentViewTab('online');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }
+        });
+      }
+
+      // === Native Phone Back Button & Edge-Swipe Back Gesture Support (Android WebView + Mobile Browsers) ===
+      function pushAppNavHistory(viewTag) {
+        try {
+          window.history.pushState({ rEduNav: viewTag || 'view', ts: Date.now() }, '');
+        } catch (e) {}
+      }
+
+      function handlePhoneBackAction() {
+        // 1. Close Tool Settings Popover first if open
+        const toolPop = document.getElementById('toolSettingsPopover');
+        if (toolPop && !toolPop.classList.contains('hidden')) {
+          toggleToolSettingsPopover(false);
+          return true;
+        }
+        // 2. Close PDF Reader if open
+        const readerModal = document.getElementById('pdfReaderModal');
+        if (readerModal && !readerModal.classList.contains('hidden')) {
+          const closeReaderBtn = document.getElementById('closeReaderModal');
+          if (closeReaderBtn) closeReaderBtn.click();
+          else readerModal.classList.add('hidden');
+          return true;
+        }
+        // 3. Close Doubt Chat modal if open
+        const chatModal = document.getElementById('chatDrawerModal');
+        if (chatModal && !chatModal.classList.contains('hidden')) {
+          const closeChatBtn = document.getElementById('closeChatModal');
+          if (closeChatBtn) closeChatBtn.click();
+          else chatModal.classList.add('hidden');
+          return true;
+        }
+        // 4. Close any open dialog/modal cleanly
+        const modalClosePairs = [
+          ['searchablePickerModal', 'closeSearchablePicker'],
+          ['fileSizeLimitModal', 'btnCloseSizeLimitModal'],
+          ['uploadModal', 'closeUploadModal'],
+          ['examCategoryModal', 'closeExamModal'],
+          ['addSubjectModal', 'closeAddSubjectModal'],
+          ['editSubjectModal', 'closeEditSubjectModal'],
+          ['adminReportModal', 'closeAdminReportModal'],
+          ['deleteConfirmModal', 'cancelDeleteBtn'],
+          ['downloadPasswordModal', 'closeDownloadPasswordModal'],
+          ['adminLoginModal', 'closeAdminLoginModal'],
+          ['personalUploadModal', 'closePersonalUploadModal'],
+          ['personalSubjectModal', 'closePersonalSubjectModal'],
+          ['personalDeleteModal', 'cancelPersonalDeleteBtn']
+        ];
+        for (let i = 0; i < modalClosePairs.length; i++) {
+          const mEl = document.getElementById(modalClosePairs[i][0]);
+          if (mEl && !mEl.classList.contains('hidden')) {
+            const cBtn = document.getElementById(modalClosePairs[i][1]);
+            if (cBtn) cBtn.click();
+            else mEl.classList.add('hidden');
+            return true;
+          }
+        }
+        // 5. Navigate back inside My Offline PDFs tab
+        if (typeof personalState !== 'undefined' && personalState.activeTab === 'personal') {
+          if (personalState.selectedSubject !== 'ALL') {
+            personalState.selectedSubject = 'ALL';
+            renderPersonalOrganizer();
+            return true;
+          }
+          setStudentViewTab('online');
+          return true;
+        }
+        // 6. Navigate back inside Online Notes Folder Explorer (Subject -> Exam -> All Exams)
+        if (state.selectedSubject !== 'ALL') {
+          const curSubj = state.subjects.find(function (s) { return s.id === state.selectedSubject; });
+          state.selectedExam = (curSubj && curSubj.examId) || state.selectedExam;
+          state.selectedSubject = 'ALL';
+          state.viewAllPdfsMode = false;
+          renderAll();
+          return true;
+        }
+        if (state.selectedExam) {
+          state.selectedExam = null;
+          state.viewAllPdfsMode = false;
+          renderAll();
+          return true;
+        }
+        if (state.viewAllPdfsMode) {
+          state.viewAllPdfsMode = false;
+          const vBtn = document.getElementById('btnShowAllSubjects');
+          if (vBtn) vBtn.textContent = 'View All PDFs';
+          renderAll();
+          return true;
+        }
+        return false;
+      }
+
+      window.addEventListener('popstate', function () {
+        const handled = handlePhoneBackAction();
+        if (handled) {
+          // Keep a base history state while inside deeper levels so consecutive Back presses keep working
+          const stillDeep =
+            state.selectedSubject !== 'ALL' ||
+            !!state.selectedExam ||
+            (typeof personalState !== 'undefined' && personalState.activeTab === 'personal');
+          if (stillDeep) {
+            pushAppNavHistory('level');
+          }
+        }
+      });
+
+      // Push history when opening Doubt Chat so Phone Back closes chat smoothly
+      const btnChatOpenEl = document.getElementById('btnOpenChat');
+      if (btnChatOpenEl) {
+        btnChatOpenEl.addEventListener('click', function () {
+          pushAppNavHistory('chat');
+        });
+      }
 
       // Boot
       initData();
