@@ -324,6 +324,81 @@
       </div>
     </section>
 
+    <!-- === TESTBOOK-STYLE MOCK TEST SERIES WORKSPACE (Admin Open Now; Students Locked with Coming Soon until Admin Unlocks) === -->
+    <div id="testSeriesWorkspace" class="hidden space-y-5 animate-fade-in">
+      <!-- Clean Back to Home Bar -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="btnBackFromTestsToHome" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>Back to Home</span>
+        </button>
+        <span class="text-xs font-bold text-slate-500">Mock Test Series</span>
+      </div>
+
+      <!-- Left-Aligned Greeting ABOVE the Blue Hero Box -->
+      <div class="text-left px-1">
+        <h2 id="testsGreetingLine" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Good Morning, Admin!</h2>
+      </div>
+
+      <!-- Test Series Hero Banner -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-emerald-950 text-white p-5 sm:p-6 shadow-md">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="space-y-1.5 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-emerald-200">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              DR.Education CBT Mock Tests
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Online Exam Test Series</h2>
+            <p class="text-xs sm:text-sm text-indigo-100/90 leading-relaxed">Real exam timer, question palette, negative marking, instant scorecard, solutions &amp; live leaderboard.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 shrink-0">
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3 text-center">
+              <div id="statTotalTests" class="text-lg sm:text-xl font-bold">0</div>
+              <div class="text-[11px] text-indigo-200">Tests</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3 text-center">
+              <div id="statAttemptedTests" class="text-lg sm:text-xl font-bold text-emerald-300">0</div>
+              <div class="text-[11px] text-indigo-200">Attempted</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3 text-center">
+              <div id="statTestMode" class="text-lg sm:text-xl font-bold text-amber-300">CBT</div>
+              <div class="text-[11px] text-indigo-200">Exam UI</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Admin-Only Test Controls & Coming Soon Status Notice -->
+      <section id="adminTestControls" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 sm:p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-bold" id="adminTestLockBanner">Students: Coming Soon (Locked)</span>
+          </div>
+          <button id="btnOpenCreateTestModal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>Create New Test</span>
+          </button>
+        </div>
+        <p class="text-[11px] text-indigo-900/80">You can create, edit, bulk-import &amp; preview tests right now. When ready for students, tap the pencil icon on the <strong>Test</strong> box on Home Page and uncheck <strong>Coming Soon</strong>.</p>
+      </section>
+
+      <!-- Exam Filter Pills + Search Bar -->
+      <div class="space-y-3">
+        <div id="testExamFilterPills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input id="testSearchInput" type="search" placeholder="Search mock tests by title, exam, or subject..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
+
+      <!-- Tests Grid -->
+      <div id="testsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="testsEmptyState" class="hidden rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-2">
+        <div class="text-base font-bold text-slate-800">No Mock Tests Added Yet</div>
+        <p class="text-xs sm:text-sm text-slate-500">Tap <strong>Create New Test</strong> above to add questions manually or bulk-paste 50–100 questions in seconds.</p>
+      </div>
+    </div>
+
     <!-- === PDF NOTES WORKSPACE (Opens when tapping "PDF Notes" box on Home Page) === -->
     <div id="pdfNotesWorkspace" class="hidden space-y-6 animate-fade-in">
       <!-- Clean Back to Home Bar -->
@@ -1649,6 +1724,217 @@
           </button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Admin Test Creator / Editor Modal (Manual + 1-Click Bulk Paste/CSV) -->
+  <div id="testEditorModal" class="hidden fixed inset-0 z-[77] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] flex flex-col animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
+        <div>
+          <h3 id="testEditorModalTitle" class="text-base sm:text-lg font-extrabold text-slate-900">Create New Mock Test</h3>
+          <p class="text-[11px] text-slate-500">Testbook-style CBT exam with timer, negative marking &amp; solutions</p>
+        </div>
+        <button id="closeTestEditorModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto space-y-4 pr-1">
+        <!-- Test Details -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="sm:col-span-2">
+            <label for="testTitleInput" class="block text-xs font-bold text-slate-700 mb-1">Test Title *</label>
+            <input id="testTitleInput" type="text" placeholder="e.g., HSSC Group D Full Mock Test #1" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="testExamSelect" class="block text-xs font-bold text-slate-700 mb-1">Target Exam *</label>
+            <select id="testExamSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label for="testSubjectTagInput" class="block text-xs font-bold text-slate-700 mb-1">Subject / Tag</label>
+            <input id="testSubjectTagInput" type="text" placeholder="e.g., Full Syllabus / Math / GS" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="grid grid-cols-3 gap-2 sm:col-span-2">
+            <div>
+              <label for="testDurationInput" class="block text-[11px] font-bold text-slate-700 mb-1">Minutes *</label>
+              <input id="testDurationInput" type="number" min="1" max="300" value="20" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-sm text-center font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="testPosMarksInput" class="block text-[11px] font-bold text-emerald-700 mb-1">+ Marks</label>
+              <input id="testPosMarksInput" type="number" step="0.25" min="0.25" value="1" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-sm text-center font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="testNegMarksInput" class="block text-[11px] font-bold text-rose-700 mb-1">&minus; Negative</label>
+              <input id="testNegMarksInput" type="number" step="0.05" min="0" value="0.25" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 text-sm text-center font-bold focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Question Input Mode Tabs: Manual vs 1-Click Bulk Paste -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/80">
+            <button id="tabManualQuestion" type="button" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition">Manual Add</button>
+            <button id="tabBulkQuestion" type="button" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Bulk Paste / CSV</button>
+          </div>
+
+          <!-- Manual Question Builder -->
+          <div id="manualQuestionPanel" class="space-y-2.5">
+            <textarea id="qTextInput" rows="2" placeholder="Enter question text (Hindi or English)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="qOptAInput" type="text" placeholder="Option A *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+              <input id="qOptBInput" type="text" placeholder="Option B *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+              <input id="qOptCInput" type="text" placeholder="Option C *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+              <input id="qOptDInput" type="text" placeholder="Option D *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div>
+                <label for="qCorrectSelect" class="block text-[11px] font-bold text-slate-600 mb-1">Correct Answer *</label>
+                <select id="qCorrectSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-emerald-700">
+                  <option value="0">Option A</option>
+                  <option value="1">Option B</option>
+                  <option value="2">Option C</option>
+                  <option value="3">Option D</option>
+                </select>
+              </div>
+              <div>
+                <label for="qSolInput" class="block text-[11px] font-bold text-slate-600 mb-1">Solution / Explanation (Optional)</label>
+                <input id="qSolInput" type="text" placeholder="Short explanation shown after submit..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm" />
+              </div>
+            </div>
+            <button id="btnAddQuestionToDraft" type="button" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              + Add Question to Test
+            </button>
+          </div>
+
+          <!-- 1-Click Bulk Paste / CSV Importer -->
+          <div id="bulkQuestionPanel" class="hidden space-y-2.5">
+            <div class="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-xl p-2.5 leading-relaxed">
+              <strong>Easy Format (Paste 50–100 Questions at once):</strong><br/>
+              <code>Q: Capital of Haryana?</code><br/>
+              <code>A) Hisar | B) Chandigarh | C) Rohtak | D) Panipat</code> (ya alag lines me <code>A) ...</code>)<br/>
+              <code>Ans: B</code> &nbsp;|&nbsp; <code>Sol: Chandigarh is the capital.</code> (optional)
+            </div>
+            <textarea id="bulkQuestionsTextarea" rows="6" placeholder="Paste your questions here..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <button id="btnParseBulkQuestions" type="button" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+              Parse &amp; Add All Questions
+            </button>
+          </div>
+        </div>
+
+        <!-- Draft Questions List -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span id="draftQuestionsCountBadge" class="text-xs font-extrabold text-slate-800">Questions Added: 0</span>
+            <button id="btnClearDraftQuestions" type="button" class="text-[11px] font-bold text-rose-600 hover:underline">Clear All</button>
+          </div>
+          <div id="draftQuestionsList" class="space-y-2 max-h-52 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+        <button id="btnCancelTestEditor" type="button" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">Cancel</button>
+        <button id="btnSavePublishTest" type="button" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">Save &amp; Publish Test</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Real Testbook-Style Full-Screen CBT Exam Interface -->
+  <div id="cbtExamModal" class="hidden fixed inset-0 z-[85] bg-slate-100 flex flex-col">
+    <!-- Top CBT Bar -->
+    <div class="bg-slate-900 text-white px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0 shadow">
+      <div class="min-w-0">
+        <h3 id="cbtTestTitle" class="text-sm sm:text-base font-extrabold truncate">Mock Test</h3>
+        <div id="cbtMarksSubtitle" class="text-[11px] text-slate-300">+1 / -0.25</div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <div id="cbtTimerBadge" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-emerald-300 font-mono text-xs sm:text-sm font-extrabold">20:00</div>
+        <button id="btnToggleCbtPalette" type="button" title="Question Palette" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center gap-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h4v4H4V6zm6 0h4v4h-4V6zm6 0h4v4h-4V6zM4 12h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/></svg>
+          <span class="hidden sm:inline">Palette</span>
+        </button>
+        <button id="btnOpenCbtSubmitConfirm" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold shadow-sm">Submit</button>
+      </div>
+    </div>
+
+    <!-- CBT Body + Slide-Over Question Palette -->
+    <div class="flex-1 min-h-0 flex relative overflow-hidden">
+      <div class="flex-1 overflow-y-auto p-3 sm:p-6">
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <span id="cbtQNumberBadge" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-extrabold">Question 1 of 1</span>
+            <span id="cbtQStatusBadge" class="text-[11px] font-bold text-slate-500">Not Answered</span>
+          </div>
+          <div id="cbtQuestionText" class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed whitespace-pre-wrap"></div>
+          <div id="cbtOptionsWrap" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Slide-Over Question Palette -->
+      <aside id="cbtPaletteDrawer" class="hidden absolute sm:static right-0 top-0 bottom-0 w-64 sm:w-72 bg-white border-l border-slate-200 shadow-2xl sm:shadow-none flex flex-col z-30">
+        <div class="p-3 border-b border-slate-200 flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-800">Question Palette</span>
+          <button id="closeCbtPalette" type="button" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 sm:hidden">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="p-3 border-b border-slate-100 grid grid-cols-2 gap-1.5 text-[11px] font-bold">
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span><span id="palCntAnswered">Answered: 0</span></div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span><span id="palCntSkipped">Skipped: 0</span></div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-purple-600 inline-block"></span><span id="palCntMarked">Marked: 0</span></div>
+          <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-slate-300 inline-block"></span><span id="palCntUnvisited">Left: 0</span></div>
+        </div>
+        <div id="cbtPaletteGrid" class="flex-1 overflow-y-auto p-3 grid grid-cols-5 gap-2 content-start"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom CBT Action Bar -->
+    <div class="bg-white border-t border-slate-200 px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-1.5">
+        <button id="btnCbtClear" type="button" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Clear</button>
+        <button id="btnCbtMarkReview" type="button" class="px-2.5 sm:px-3 py-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-800 text-xs font-bold">Mark Review</button>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="btnCbtPrev" type="button" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold disabled:opacity-40">&larr; Prev</button>
+        <button id="btnCbtSaveNext" type="button" class="px-3.5 sm:px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm">Save &amp; Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CBT Submit Confirmation Modal -->
+  <div id="cbtSubmitConfirmModal" class="hidden fixed inset-0 z-[90] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 text-center animate-fade-in">
+      <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Submit Mock Test?</h3>
+      <p id="cbtSubmitSummaryText" class="text-xs sm:text-sm text-slate-600"></p>
+      <div class="flex items-center gap-2">
+        <button id="btnCancelCbtSubmit" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold">Resume Test</button>
+        <button id="btnConfirmCbtSubmit" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm">Yes, Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Testbook Result, Solutions & Live Leaderboard Modal -->
+  <div id="testResultModal" class="hidden fixed inset-0 z-[86] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl space-y-4 max-h-[92vh] flex flex-col animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3 shrink-0">
+        <div class="min-w-0">
+          <h3 id="resultTestTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Test Result</h3>
+          <p id="resultTestSub" class="text-[11px] text-slate-500">Scorecard, Solutions &amp; Live Rank</p>
+        </div>
+        <button id="closeTestResultModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
+        <button id="tabResScorecard" type="button" class="py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm">Scorecard</button>
+        <button id="tabResSolutions" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-white">Solutions</button>
+        <button id="tabResLeaderboard" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-white">Leaderboard</button>
+      </div>
+
+      <div id="resScorecardPanel" class="flex-1 overflow-y-auto space-y-4"></div>
+      <div id="resSolutionsPanel" class="hidden flex-1 overflow-y-auto space-y-3"></div>
+      <div id="resLeaderboardPanel" class="hidden flex-1 overflow-y-auto space-y-2"></div>
     </div>
   </div>
 
@@ -7633,7 +7919,7 @@
           return true;
         }
         // 7. Return from PDF Notes Workspace to Branded Home Dashboard
-        if (state.activePage === 'pdf_notes') {
+        if (state.activePage === 'pdf_notes' || state.activePage === 'test_series') {
           state.activePage = 'home';
           renderAll();
           return true;
@@ -8410,6 +8696,7 @@
       function renderHomeDashboard() {
         const homeSec = document.getElementById('homeDashboardSection');
         const notesSec = document.getElementById('pdfNotesWorkspace');
+        const testSec = document.getElementById('testSeriesWorkspace');
         const greetEl = document.getElementById('homeGreetingLine');
         const adminHomeCtrls = document.getElementById('adminHomeControls');
         const grid = document.getElementById('homeBoxesGrid');
@@ -8417,9 +8704,15 @@
         if (state.activePage === 'pdf_notes') {
           if (homeSec) homeSec.classList.add('hidden');
           if (notesSec) notesSec.classList.remove('hidden');
+          if (testSec) testSec.classList.add('hidden');
+        } else if (state.activePage === 'test_series') {
+          if (homeSec) homeSec.classList.add('hidden');
+          if (notesSec) notesSec.classList.add('hidden');
+          if (testSec) testSec.classList.remove('hidden');
         } else {
           if (homeSec) homeSec.classList.remove('hidden');
           if (notesSec) notesSec.classList.add('hidden');
+          if (testSec) testSec.classList.add('hidden');
         }
 
         const displayName = (state.activeUser && state.activeUser.name)
@@ -8433,6 +8726,10 @@
         if (notesGreetEl) {
           notesGreetEl.textContent = fullGreet;
         }
+        const testsGreetEl = document.getElementById('testsGreetingLine');
+        if (testsGreetEl) {
+          testsGreetEl.textContent = fullGreet;
+        }
         if (adminHomeCtrls) {
           adminHomeCtrls.classList.toggle('hidden', !state.isAdmin);
         }
@@ -8445,6 +8742,7 @@
 
         state.homeBoxes.forEach(function (box) {
           const isPdfNotes = box.type === 'pdf_notes' || box.id === 'box_pdf_notes';
+          const isTestBox = box.type === 'test' || box.id === 'box_test';
           const isLocked = !!box.comingSoon;
           const card = document.createElement('div');
           card.className = 'relative bg-white/10 hover:bg-white/15 backdrop-blur border border-white/15 rounded-2xl p-4 sm:p-5 text-center flex flex-col items-center justify-center gap-2 transition shadow-md ' +
@@ -8454,6 +8752,12 @@
             ? '<svg class="w-7 h-7 text-indigo-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>'
             : '<svg class="w-7 h-7 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>';
 
+          const badgeOrSubHtml = isLocked
+            ? (state.isAdmin && isTestBox
+                ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-bold">Coming Soon &bull; Admin Open</span>'
+                : '<span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[11px] font-bold">Coming Soon</span>')
+            : '<div class="text-[11px] text-indigo-200 font-medium">' + escapeHtml(box.subtitle || (isPdfNotes ? (state.pdfs.length + ' PDFs Available') : 'Open')) + '</div>';
+
           card.innerHTML =
             (state.isAdmin
               ? '<button type="button" data-edit-homebox="' + escapeHtml(box.id) + '" title="Edit / Remove Box" class="absolute top-2 right-2 p-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white transition">' +
@@ -8462,14 +8766,24 @@
               : '') +
             '<div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">' + iconSvg + '</div>' +
             '<div class="text-base sm:text-lg font-extrabold text-white leading-tight break-words">' + escapeHtml(box.title) + '</div>' +
-            (isLocked
-              ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[11px] font-bold">Coming Soon</span>'
-              : '<div class="text-[11px] text-indigo-200 font-medium">' + escapeHtml(box.subtitle || (isPdfNotes ? (state.pdfs.length + ' PDFs Available') : 'Open')) + '</div>');
+            badgeOrSubHtml;
 
           card.addEventListener('click', function (ev) {
             if (ev.target.closest('[data-edit-homebox]')) {
               ev.stopPropagation();
               openHomeBoxModal(box);
+              return;
+            }
+            if (isTestBox) {
+              if (isLocked && !state.isAdmin) {
+                showToast(box.title + ' — Coming Soon!');
+                return;
+              }
+              state.activePage = 'test_series';
+              if (typeof pushAppNavHistory === 'function') pushAppNavHistory('test_series');
+              renderAll();
+              if (typeof openTestSeriesWorkspace === 'function') openTestSeriesWorkspace();
+              window.scrollTo({ top: 0, behavior: 'smooth' });
               return;
             }
             if (isLocked) {
@@ -8856,6 +9170,700 @@
 
       document.getElementById('btnStudentUpdateLater').addEventListener('click', function () {
         document.getElementById('studentAppUpdateModal').classList.add('hidden');
+      });
+
+      // === TESTBOOK-STYLE MOCK TEST SERIES ENGINE (Admin Creator + Bulk Paste + CBT Exam + Scorecard + Solutions + Leaderboard) ===
+      const STORAGE_KEY_TESTS = 'r_edu_tests_v1';
+      const STORAGE_KEY_MY_TEST_ATTEMPTS = 'r_edu_my_test_attempts_v1';
+      let mockTestsList = safeGet(STORAGE_KEY_TESTS, []);
+      let myTestAttempts = safeGet(STORAGE_KEY_MY_TEST_ATTEMPTS, {});
+      let selectedTestExamFilter = 'ALL';
+      let editingTestId = null;
+      let draftQuestions = [];
+
+      let cbtState = {
+        test: null,
+        qIndex: 0,
+        answers: {},
+        marked: {},
+        visited: {},
+        remainingSec: 0,
+        startedAt: 0,
+        timerId: null
+      };
+      let activeResultObj = null;
+
+      function getTestsApiUrl() {
+        const cfg = getCloudConfig();
+        return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_tests.json';
+      }
+
+      function getTestResultsApiBase() {
+        const cfg = getCloudConfig();
+        return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_test_results';
+      }
+
+      async function fetchTestsFromCloud() {
+        try {
+          const r = await fetch(getTestsApiUrl() + '?t=' + Date.now(), { cache: 'no-store' });
+          if (r.ok) {
+            const data = await r.json();
+            if (Array.isArray(data)) {
+              mockTestsList = data.filter(Boolean);
+            } else if (data && typeof data === 'object') {
+              mockTestsList = Object.keys(data).map(function (k) { return data[k]; }).filter(Boolean);
+            } else {
+              mockTestsList = [];
+            }
+            mockTestsList.sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+            safeSet(STORAGE_KEY_TESTS, mockTestsList);
+          }
+        } catch (e) {}
+      }
+
+      async function pushTestsToCloud() {
+        safeSet(STORAGE_KEY_TESTS, mockTestsList);
+        try {
+          await fetch(getTestsApiUrl(), {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(mockTestsList)
+          });
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function renderTestSeriesUI() {
+        const admCtrl = document.getElementById('adminTestControls');
+        const lockBanner = document.getElementById('adminTestLockBanner');
+        const pillsWrap = document.getElementById('testExamFilterPills');
+        const grid = document.getElementById('testsGrid');
+        const emptyEl = document.getElementById('testsEmptyState');
+        const statTotal = document.getElementById('statTotalTests');
+        const statAtt = document.getElementById('statAttemptedTests');
+
+        if (admCtrl) admCtrl.classList.toggle('hidden', !state.isAdmin);
+        if (lockBanner) {
+          const testBox = (state.homeBoxes || []).find(function (b) { return b.type === 'test' || b.id === 'box_test'; });
+          const isComing = testBox ? !!testBox.comingSoon : true;
+          lockBanner.textContent = isComing ? 'Students: Coming Soon (Locked)' : 'Students: Live & Unlocked';
+          lockBanner.className = 'px-2.5 py-1 rounded-lg border text-[11px] font-bold ' +
+            (isComing ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300');
+        }
+        if (statTotal) statTotal.textContent = String(mockTestsList.length);
+        if (statAtt) statAtt.textContent = String(Object.keys(myTestAttempts || {}).length);
+
+        if (pillsWrap) {
+          pillsWrap.innerHTML = '';
+          const examOpts = [{ id: 'ALL', name: 'All Exams' }].concat(state.exams || []);
+          examOpts.forEach(function (ex) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const active = selectedTestExamFilter === ex.name || (ex.id === 'ALL' && selectedTestExamFilter === 'ALL');
+            btn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap shrink-0 transition border ' +
+              (active ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:bg-indigo-50');
+            btn.textContent = ex.name;
+            btn.addEventListener('click', function () {
+              selectedTestExamFilter = ex.id === 'ALL' ? 'ALL' : ex.name;
+              renderTestSeriesUI();
+            });
+            pillsWrap.appendChild(btn);
+          });
+        }
+
+        if (!grid) return;
+        const searchEl = document.getElementById('testSearchInput');
+        const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        const filtered = mockTestsList.filter(function (t) {
+          if (selectedTestExamFilter !== 'ALL' && String(t.exam || '').toLowerCase() !== selectedTestExamFilter.toLowerCase()) return false;
+          if (q) {
+            const hay = (String(t.title || '') + ' ' + String(t.exam || '') + ' ' + String(t.subjectTag || '')).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        grid.innerHTML = '';
+        if (!filtered.length) {
+          if (emptyEl) emptyEl.classList.remove('hidden');
+          return;
+        }
+        if (emptyEl) emptyEl.classList.add('hidden');
+
+        filtered.forEach(function (t) {
+          const qCount = Array.isArray(t.questions) ? t.questions.length : 0;
+          const prevAttempt = myTestAttempts && myTestAttempts[t.id] ? myTestAttempts[t.id] : null;
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3.5';
+          card.innerHTML =
+            '<div class="space-y-2">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">' + escapeHtml(t.exam || 'General') + '</span>' +
+                '<span class="text-[11px] font-semibold text-slate-500">' + escapeHtml(t.subjectTag || 'Mock Test') + '</span>' +
+              '</div>' +
+              '<h4 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">' + escapeHtml(t.title) + '</h4>' +
+              '<div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600">' +
+                '<span class="px-2 py-0.5 rounded-md bg-slate-100">' + qCount + ' Qs</span>' +
+                '<span class="px-2 py-0.5 rounded-md bg-slate-100">' + (t.durationMin || 20) + ' Mins</span>' +
+                '<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">+' + (t.posMarks || 1) + ' / &minus;' + (t.negMarks || 0) + '</span>' +
+              '</div>' +
+              (prevAttempt
+                ? '<div class="px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-bold text-emerald-800 flex items-center justify-between">' +
+                    '<span>Last Score: ' + prevAttempt.score + ' / ' + prevAttempt.maxMarks + '</span>' +
+                    '<span>Acc: ' + prevAttempt.accuracy + '%</span>' +
+                  '</div>'
+                : '') +
+            '</div>' +
+            '<div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">' +
+              '<div class="flex items-center gap-1.5">' +
+                (state.isAdmin
+                  ? '<button type="button" data-test-edit="' + escapeHtml(t.id) + '" title="Edit Test" class="p-2 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 border border-slate-200 transition">' +
+                      '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>' +
+                    '</button>' +
+                    '<button type="button" data-test-del="' + escapeHtml(t.id) + '" title="Delete Test" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition">' +
+                      '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+                    '</button>'
+                  : '') +
+                (prevAttempt
+                  ? '<button type="button" data-test-result="' + escapeHtml(t.id) + '" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition">Result</button>'
+                  : '') +
+              '</div>' +
+              '<button type="button" data-test-start="' + escapeHtml(t.id) + '" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">' +
+                (prevAttempt ? 'Re-Attempt' : 'Start Test &rarr;') +
+              '</button>' +
+            '</div>';
+
+          card.querySelector('[data-test-start]').addEventListener('click', function () {
+            startCbtExam(t);
+          });
+          const resBtn = card.querySelector('[data-test-result]');
+          if (resBtn) {
+            resBtn.addEventListener('click', function () {
+              openTestResultModal(t, prevAttempt);
+            });
+          }
+          const editBtn = card.querySelector('[data-test-edit]');
+          if (editBtn) {
+            editBtn.addEventListener('click', function () {
+              openTestEditorModal(t);
+            });
+          }
+          const delBtn = card.querySelector('[data-test-del]');
+          if (delBtn) {
+            delBtn.addEventListener('click', async function () {
+              mockTestsList = mockTestsList.filter(function (x) { return x.id !== t.id; });
+              await pushTestsToCloud();
+              renderTestSeriesUI();
+              showToast('Test deleted');
+            });
+          }
+          grid.appendChild(card);
+        });
+      }
+
+      async function openTestSeriesWorkspace() {
+        renderTestSeriesUI();
+        await fetchTestsFromCloud();
+        renderTestSeriesUI();
+      }
+
+      document.getElementById('btnBackFromTestsToHome').addEventListener('click', function () {
+        state.activePage = 'home';
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+      document.getElementById('testSearchInput').addEventListener('input', renderTestSeriesUI);
+
+      // --- Admin Test Editor & Bulk Paste Parser ---
+      function renderDraftQuestionsList() {
+        const list = document.getElementById('draftQuestionsList');
+        const badge = document.getElementById('draftQuestionsCountBadge');
+        if (badge) badge.textContent = 'Questions Added: ' + draftQuestions.length;
+        if (!list) return;
+        list.innerHTML = '';
+        if (!draftQuestions.length) {
+          list.innerHTML = '<div class="text-xs text-slate-400 text-center py-4 border border-dashed border-slate-200 rounded-xl">No questions added yet.</div>';
+          return;
+        }
+        const letters = ['A', 'B', 'C', 'D'];
+        draftQuestions.forEach(function (q, idx) {
+          const row = document.createElement('div');
+          row.className = 'p-2.5 rounded-xl bg-white border border-slate-200 flex items-start justify-between gap-2 text-xs';
+          row.innerHTML =
+            '<div class="min-w-0">' +
+              '<div class="font-bold text-slate-900">Q' + (idx + 1) + '. ' + escapeHtml(q.text) + '</div>' +
+              '<div class="text-[11px] text-emerald-700 font-semibold mt-0.5">Ans: ' + (letters[q.correct] || 'A') + ') ' + escapeHtml((q.options && q.options[q.correct]) || '') + '</div>' +
+            '</div>' +
+            '<button type="button" data-rm-draft-q="' + idx + '" class="p-1 text-rose-500 hover:bg-rose-50 rounded-lg shrink-0 font-bold">&times;</button>';
+          row.querySelector('[data-rm-draft-q]').addEventListener('click', function () {
+            draftQuestions.splice(idx, 1);
+            renderDraftQuestionsList();
+          });
+          list.appendChild(row);
+        });
+      }
+
+      function openTestEditorModal(testObj) {
+        if (!state.isAdmin) return;
+        editingTestId = testObj ? testObj.id : null;
+        document.getElementById('testEditorModalTitle').textContent = testObj ? 'Edit Mock Test' : 'Create New Mock Test';
+        const exSel = document.getElementById('testExamSelect');
+        if (exSel) {
+          exSel.innerHTML = '';
+          (state.exams || []).forEach(function (ex) {
+            const opt = document.createElement('option');
+            opt.value = ex.name;
+            opt.textContent = ex.name;
+            exSel.appendChild(opt);
+          });
+        }
+        document.getElementById('testTitleInput').value = testObj ? (testObj.title || '') : '';
+        if (exSel && testObj && testObj.exam) exSel.value = testObj.exam;
+        document.getElementById('testSubjectTagInput').value = testObj ? (testObj.subjectTag || '') : '';
+        document.getElementById('testDurationInput').value = testObj ? (testObj.durationMin || 20) : 20;
+        document.getElementById('testPosMarksInput').value = testObj ? (testObj.posMarks || 1) : 1;
+        document.getElementById('testNegMarksInput').value = testObj ? (typeof testObj.negMarks === 'number' ? testObj.negMarks : 0.25) : 0.25;
+        draftQuestions = testObj && Array.isArray(testObj.questions) ? testObj.questions.map(function (q) { return Object.assign({}, q, { options: (q.options || []).slice() }); }) : [];
+        renderDraftQuestionsList();
+        document.getElementById('testEditorModal').classList.remove('hidden');
+      }
+
+      document.getElementById('btnOpenCreateTestModal').addEventListener('click', function () { openTestEditorModal(null); });
+      document.getElementById('closeTestEditorModal').addEventListener('click', function () { document.getElementById('testEditorModal').classList.add('hidden'); });
+      document.getElementById('btnCancelTestEditor').addEventListener('click', function () { document.getElementById('testEditorModal').classList.add('hidden'); });
+
+      document.getElementById('tabManualQuestion').addEventListener('click', function () {
+        document.getElementById('manualQuestionPanel').classList.remove('hidden');
+        document.getElementById('bulkQuestionPanel').classList.add('hidden');
+        this.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition';
+        document.getElementById('tabBulkQuestion').className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition';
+      });
+      document.getElementById('tabBulkQuestion').addEventListener('click', function () {
+        document.getElementById('manualQuestionPanel').classList.add('hidden');
+        document.getElementById('bulkQuestionPanel').classList.remove('hidden');
+        this.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition';
+        document.getElementById('tabManualQuestion').className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition';
+      });
+
+      document.getElementById('btnAddQuestionToDraft').addEventListener('click', function () {
+        const text = document.getElementById('qTextInput').value.trim();
+        const oA = document.getElementById('qOptAInput').value.trim();
+        const oB = document.getElementById('qOptBInput').value.trim();
+        const oC = document.getElementById('qOptCInput').value.trim();
+        const oD = document.getElementById('qOptDInput').value.trim();
+        const cor = parseInt(document.getElementById('qCorrectSelect').value, 10) || 0;
+        const sol = document.getElementById('qSolInput').value.trim();
+        if (!text || !oA || !oB || !oC || !oD) {
+          showToast('Please enter question & all 4 options');
+          return;
+        }
+        draftQuestions.push({ text: text, options: [oA, oB, oC, oD], correct: cor, solution: sol });
+        document.getElementById('qTextInput').value = '';
+        document.getElementById('qOptAInput').value = '';
+        document.getElementById('qOptBInput').value = '';
+        document.getElementById('qOptCInput').value = '';
+        document.getElementById('qOptDInput').value = '';
+        document.getElementById('qSolInput').value = '';
+        renderDraftQuestionsList();
+        showToast('Question #' + draftQuestions.length + ' added!');
+      });
+
+      document.getElementById('btnParseBulkQuestions').addEventListener('click', function () {
+        const raw = document.getElementById('bulkQuestionsTextarea').value.trim();
+        if (!raw) { showToast('Paste questions first'); return; }
+        const blocks = raw.split(/(?:^|\n)(?=Q\s*\d*\s*[:.)]|\d+\s*[.)]\s+)/i).map(function (b) { return b.trim(); }).filter(Boolean);
+        let added = 0;
+        const ansMap = { a: 0, b: 1, c: 2, d: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+        blocks.forEach(function (blk) {
+          const lines = blk.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+          if (!lines.length) return;
+          let qText = lines[0].replace(/^(?:Q\s*\d*\s*[:.)]|\d+\s*[.)])\s*/i, '').trim();
+          const opts = ['', '', '', ''];
+          let cor = 0;
+          let sol = '';
+          const rest = lines.slice(1).join('\n');
+          const mA = rest.match(/(?:^|[\n|])\s*A\s*[).:]\s*([^\n|]+)/i);
+          const mB = rest.match(/(?:^|[\n|])\s*B\s*[).:]\s*([^\n|]+)/i);
+          const mC = rest.match(/(?:^|[\n|])\s*C\s*[).:]\s*([^\n|]+)/i);
+          const mD = rest.match(/(?:^|[\n|])\s*D\s*[).:]\s*([^\n|]+)/i);
+          const mAns = rest.match(/(?:Ans|Answer)\s*[:.-]?\s*([A-D1-4])/i);
+          const mSol = rest.match(/(?:Sol|Solution|Exp|Explanation)\s*[:.-]\s*([\s\S]+)$/i);
+          if (mA) opts[0] = mA[1].trim();
+          if (mB) opts[1] = mB[1].trim();
+          if (mC) opts[2] = mC[1].trim();
+          if (mD) opts[3] = mD[1].trim();
+          if (mAns) cor = ansMap[mAns[1].toLowerCase()] || 0;
+          if (mSol) sol = mSol[1].trim();
+          if (qText && opts[0] && opts[1] && opts[2] && opts[3]) {
+            draftQuestions.push({ text: qText, options: opts, correct: cor, solution: sol });
+            added++;
+          }
+        });
+        if (added > 0) {
+          document.getElementById('bulkQuestionsTextarea').value = '';
+          renderDraftQuestionsList();
+          showToast(added + ' questions imported!');
+        } else {
+          showToast('Could not parse — check Q / A) B) C) D) / Ans format');
+        }
+      });
+
+      document.getElementById('btnClearDraftQuestions').addEventListener('click', function () {
+        draftQuestions = [];
+        renderDraftQuestionsList();
+      });
+
+      document.getElementById('btnSavePublishTest').addEventListener('click', async function () {
+        if (!state.isAdmin) return;
+        const title = document.getElementById('testTitleInput').value.trim();
+        const exam = document.getElementById('testExamSelect').value || 'SSC';
+        const subjectTag = document.getElementById('testSubjectTagInput').value.trim() || 'Full Mock';
+        const durationMin = Math.max(1, parseInt(document.getElementById('testDurationInput').value, 10) || 20);
+        const posMarks = Math.max(0.25, parseFloat(document.getElementById('testPosMarksInput').value) || 1);
+        const negMarks = Math.max(0, parseFloat(document.getElementById('testNegMarksInput').value) || 0);
+        if (!title) { showToast('Enter Test Title'); return; }
+        if (!draftQuestions.length) { showToast('Add at least 1 question'); return; }
+
+        const testRec = {
+          id: editingTestId || ('test_' + Date.now().toString(36)),
+          title: title,
+          exam: exam,
+          subjectTag: subjectTag,
+          durationMin: durationMin,
+          posMarks: posMarks,
+          negMarks: negMarks,
+          questions: draftQuestions.slice(),
+          createdAt: Date.now()
+        };
+        if (editingTestId) {
+          mockTestsList = mockTestsList.map(function (x) { return x.id === editingTestId ? testRec : x; });
+        } else {
+          mockTestsList.unshift(testRec);
+        }
+        const ok = await pushTestsToCloud();
+        document.getElementById('testEditorModal').classList.add('hidden');
+        renderTestSeriesUI();
+        showToast(ok ? 'Mock Test published live!' : 'Saved locally (check internet)');
+      });
+
+      // --- Real Testbook CBT Exam Runner ---
+      function formatTimerClock(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+      }
+
+      function renderCbtPalette() {
+        const grid = document.getElementById('cbtPaletteGrid');
+        if (!grid || !cbtState.test) return;
+        const total = cbtState.test.questions.length;
+        let ansCnt = 0, skipCnt = 0, markCnt = 0, unvCnt = 0;
+        grid.innerHTML = '';
+        for (let i = 0; i < total; i++) {
+          const isAns = typeof cbtState.answers[i] === 'number';
+          const isMark = !!cbtState.marked[i];
+          const isVis = !!cbtState.visited[i];
+          if (isMark) markCnt++;
+          else if (isAns) ansCnt++;
+          else if (isVis) skipCnt++;
+          else unvCnt++;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          let cls = 'bg-slate-200 text-slate-700';
+          if (isMark) cls = 'bg-purple-600 text-white';
+          else if (isAns) cls = 'bg-emerald-500 text-white';
+          else if (isVis) cls = 'bg-rose-500 text-white';
+          if (i === cbtState.qIndex) cls += ' ring-2 ring-indigo-600 ring-offset-1';
+          btn.className = 'w-9 h-9 rounded-lg text-xs font-extrabold transition ' + cls;
+          btn.textContent = String(i + 1);
+          (function (idx) {
+            btn.addEventListener('click', function () {
+              cbtState.qIndex = idx;
+              renderCbtQuestion();
+              document.getElementById('cbtPaletteDrawer').classList.add('hidden');
+            });
+          })(i);
+          grid.appendChild(btn);
+        }
+        document.getElementById('palCntAnswered').textContent = 'Answered: ' + ansCnt;
+        document.getElementById('palCntSkipped').textContent = 'Skipped: ' + skipCnt;
+        document.getElementById('palCntMarked').textContent = 'Marked: ' + markCnt;
+        document.getElementById('palCntUnvisited').textContent = 'Left: ' + unvCnt;
+      }
+
+      function renderCbtQuestion() {
+        if (!cbtState.test) return;
+        const qs = cbtState.test.questions;
+        const q = qs[cbtState.qIndex];
+        if (!q) return;
+        cbtState.visited[cbtState.qIndex] = true;
+        document.getElementById('cbtQNumberBadge').textContent = 'Question ' + (cbtState.qIndex + 1) + ' of ' + qs.length;
+        const isMark = !!cbtState.marked[cbtState.qIndex];
+        const isAns = typeof cbtState.answers[cbtState.qIndex] === 'number';
+        document.getElementById('cbtQStatusBadge').textContent = isMark ? 'Marked for Review' : (isAns ? 'Answered' : 'Not Answered');
+        document.getElementById('cbtQuestionText').textContent = q.text;
+        const optsWrap = document.getElementById('cbtOptionsWrap');
+        optsWrap.innerHTML = '';
+        const letters = ['A', 'B', 'C', 'D'];
+        (q.options || []).forEach(function (optText, oIdx) {
+          const selected = cbtState.answers[cbtState.qIndex] === oIdx;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left p-3.5 rounded-xl border-2 transition flex items-center gap-3 ' +
+            (selected ? 'border-indigo-600 bg-indigo-50 text-indigo-950 font-bold' : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-800');
+          btn.innerHTML =
+            '<span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ' +
+              (selected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700') + '">' + letters[oIdx] + '</span>' +
+            '<span class="text-xs sm:text-sm leading-snug">' + escapeHtml(optText) + '</span>';
+          btn.addEventListener('click', function () {
+            cbtState.answers[cbtState.qIndex] = oIdx;
+            renderCbtQuestion();
+          });
+          optsWrap.appendChild(btn);
+        });
+        document.getElementById('btnCbtPrev').disabled = cbtState.qIndex <= 0;
+        document.getElementById('btnCbtSaveNext').textContent = (cbtState.qIndex >= qs.length - 1) ? 'Save' : 'Save & Next →';
+        renderCbtPalette();
+      }
+
+      function startCbtExam(testObj) {
+        if (!testObj || !Array.isArray(testObj.questions) || !testObj.questions.length) {
+          showToast('This test has no questions yet');
+          return;
+        }
+        if (cbtState.timerId) clearInterval(cbtState.timerId);
+        cbtState = {
+          test: testObj,
+          qIndex: 0,
+          answers: {},
+          marked: {},
+          visited: { 0: true },
+          remainingSec: (testObj.durationMin || 20) * 60,
+          startedAt: Date.now(),
+          timerId: null
+        };
+        document.getElementById('cbtTestTitle').textContent = testObj.title;
+        document.getElementById('cbtMarksSubtitle').textContent = '+' + (testObj.posMarks || 1) + ' / -' + (testObj.negMarks || 0) + ' • ' + testObj.questions.length + ' Qs';
+        document.getElementById('cbtTimerBadge').textContent = formatTimerClock(cbtState.remainingSec);
+        document.getElementById('cbtExamModal').classList.remove('hidden');
+        renderCbtQuestion();
+
+        cbtState.timerId = setInterval(function () {
+          cbtState.remainingSec--;
+          const tb = document.getElementById('cbtTimerBadge');
+          if (tb) {
+            tb.textContent = formatTimerClock(cbtState.remainingSec);
+            tb.classList.toggle('text-rose-400', cbtState.remainingSec <= 120);
+            tb.classList.toggle('text-emerald-300', cbtState.remainingSec > 120);
+          }
+          if (cbtState.remainingSec <= 0) {
+            finalizeCbtExamSubmit();
+          }
+        }, 1000);
+      }
+
+      async function finalizeCbtExamSubmit() {
+        if (cbtState.timerId) { clearInterval(cbtState.timerId); cbtState.timerId = null; }
+        document.getElementById('cbtSubmitConfirmModal').classList.add('hidden');
+        document.getElementById('cbtExamModal').classList.add('hidden');
+        const t = cbtState.test;
+        if (!t) return;
+        let correct = 0, wrong = 0, skipped = 0;
+        const pos = Number(t.posMarks || 1);
+        const neg = Number(t.negMarks || 0);
+        t.questions.forEach(function (q, idx) {
+          const ans = cbtState.answers[idx];
+          if (typeof ans !== 'number') skipped++;
+          else if (ans === q.correct) correct++;
+          else wrong++;
+        });
+        const rawScore = Math.round(((correct * pos) - (wrong * neg)) * 100) / 100;
+        const maxMarks = Math.round((t.questions.length * pos) * 100) / 100;
+        const attempted = correct + wrong;
+        const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+        const timeTakenSec = Math.max(1, Math.round((Date.now() - cbtState.startedAt) / 1000));
+        const uName = (state.activeUser && state.activeUser.name) ? state.activeUser.name : 'Student';
+        const resObj = {
+          testId: t.id,
+          userName: uName,
+          score: rawScore,
+          maxMarks: maxMarks,
+          correct: correct,
+          wrong: wrong,
+          skipped: skipped,
+          accuracy: accuracy,
+          timeTakenSec: timeTakenSec,
+          answers: Object.assign({}, cbtState.answers),
+          submittedAt: Date.now()
+        };
+        myTestAttempts[t.id] = resObj;
+        safeSet(STORAGE_KEY_MY_TEST_ATTEMPTS, myTestAttempts);
+        renderTestSeriesUI();
+
+        // Save compact leaderboard entry to Firebase (zero duplicate per user!)
+        try {
+          const uKey = normalizeUserKey(uName);
+          await fetch(getTestResultsApiBase() + '/' + encodeURIComponent(t.id) + '/' + encodeURIComponent(uKey) + '.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              userName: uName,
+              score: rawScore,
+              maxMarks: maxMarks,
+              accuracy: accuracy,
+              timeTakenSec: timeTakenSec,
+              submittedAt: resObj.submittedAt
+            })
+          });
+        } catch (e) {}
+
+        openTestResultModal(t, resObj);
+      }
+
+      document.getElementById('btnToggleCbtPalette').addEventListener('click', function () {
+        document.getElementById('cbtPaletteDrawer').classList.toggle('hidden');
+      });
+      document.getElementById('closeCbtPalette').addEventListener('click', function () {
+        document.getElementById('cbtPaletteDrawer').classList.add('hidden');
+      });
+      document.getElementById('btnCbtClear').addEventListener('click', function () {
+        delete cbtState.answers[cbtState.qIndex];
+        renderCbtQuestion();
+      });
+      document.getElementById('btnCbtMarkReview').addEventListener('click', function () {
+        cbtState.marked[cbtState.qIndex] = !cbtState.marked[cbtState.qIndex];
+        renderCbtQuestion();
+      });
+      document.getElementById('btnCbtPrev').addEventListener('click', function () {
+        if (cbtState.qIndex > 0) { cbtState.qIndex--; renderCbtQuestion(); }
+      });
+      document.getElementById('btnCbtSaveNext').addEventListener('click', function () {
+        if (cbtState.test && cbtState.qIndex < cbtState.test.questions.length - 1) {
+          cbtState.qIndex++;
+          renderCbtQuestion();
+        } else {
+          renderCbtPalette();
+          showToast('Saved! Tap Submit when ready.');
+        }
+      });
+      document.getElementById('btnOpenCbtSubmitConfirm').addEventListener('click', function () {
+        if (!cbtState.test) return;
+        const total = cbtState.test.questions.length;
+        const ans = Object.keys(cbtState.answers).length;
+        const marked = Object.keys(cbtState.marked).filter(function (k) { return cbtState.marked[k]; }).length;
+        document.getElementById('cbtSubmitSummaryText').textContent =
+          'Answered: ' + ans + ' / ' + total + '  |  Unanswered: ' + (total - ans) + '  |  Marked: ' + marked;
+        document.getElementById('cbtSubmitConfirmModal').classList.remove('hidden');
+      });
+      document.getElementById('btnCancelCbtSubmit').addEventListener('click', function () {
+        document.getElementById('cbtSubmitConfirmModal').classList.add('hidden');
+      });
+      document.getElementById('btnConfirmCbtSubmit').addEventListener('click', finalizeCbtExamSubmit);
+
+      // --- Scorecard, Detailed Solutions & Live Leaderboard ---
+      function switchResultTab(tabName) {
+        const tabs = { scorecard: 'tabResScorecard', solutions: 'tabResSolutions', leaderboard: 'tabResLeaderboard' };
+        const panels = { scorecard: 'resScorecardPanel', solutions: 'resSolutionsPanel', leaderboard: 'resLeaderboardPanel' };
+        Object.keys(tabs).forEach(function (k) {
+          const b = document.getElementById(tabs[k]);
+          const p = document.getElementById(panels[k]);
+          if (b) b.className = 'py-2 rounded-lg text-xs font-bold transition ' + (k === tabName ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white');
+          if (p) p.classList.toggle('hidden', k !== tabName);
+        });
+      }
+
+      async function openTestResultModal(testObj, resObj) {
+        activeResultObj = { test: testObj, res: resObj };
+        document.getElementById('resultTestTitle').textContent = testObj.title;
+        document.getElementById('resultTestSub').textContent = (testObj.exam || 'Exam') + ' • Submitted ' + formatDateTime(resObj.submittedAt);
+
+        // 1. Scorecard Panel
+        const scPanel = document.getElementById('resScorecardPanel');
+        scPanel.innerHTML =
+          '<div class="rounded-2xl bg-gradient-to-br from-indigo-600 to-slate-900 text-white p-5 text-center space-y-1">' +
+            '<div class="text-xs font-semibold text-indigo-200">Your Score</div>' +
+            '<div class="text-3xl sm:text-4xl font-extrabold">' + resObj.score + ' <span class="text-lg text-indigo-200">/ ' + resObj.maxMarks + '</span></div>' +
+            '<div class="text-xs text-emerald-300 font-bold">Accuracy: ' + resObj.accuracy + '% &bull; Time: ' + formatDurationShort(resObj.timeTakenSec) + '</div>' +
+          '</div>' +
+          '<div class="grid grid-cols-3 gap-2.5 text-center">' +
+            '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-xl font-extrabold text-emerald-700">' + resObj.correct + '</div><div class="text-[11px] font-bold text-emerald-800">Correct</div></div>' +
+            '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><div class="text-xl font-extrabold text-rose-700">' + resObj.wrong + '</div><div class="text-[11px] font-bold text-rose-800">Wrong</div></div>' +
+            '<div class="p-3 rounded-xl bg-slate-100 border border-slate-200"><div class="text-xl font-extrabold text-slate-700">' + resObj.skipped + '</div><div class="text-[11px] font-bold text-slate-600">Skipped</div></div>' +
+          '</div>';
+
+        // 2. Solutions Panel
+        const solPanel = document.getElementById('resSolutionsPanel');
+        const letters = ['A', 'B', 'C', 'D'];
+        solPanel.innerHTML = testObj.questions.map(function (q, idx) {
+          const userAns = resObj.answers ? resObj.answers[idx] : undefined;
+          const isCorrect = userAns === q.correct;
+          const statusPill = typeof userAns !== 'number'
+            ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">Skipped</span>'
+            : (isCorrect
+                ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Correct</span>'
+                : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Wrong</span>');
+          return '<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">' +
+            '<div class="flex items-center justify-between gap-2"><span class="font-extrabold text-indigo-700">Q' + (idx + 1) + '</span>' + statusPill + '</div>' +
+            '<div class="font-bold text-slate-900 whitespace-pre-wrap">' + escapeHtml(q.text) + '</div>' +
+            '<div class="space-y-1">' +
+              (q.options || []).map(function (o, oi) {
+                let oc = 'bg-white border-slate-200 text-slate-700';
+                if (oi === q.correct) oc = 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold';
+                else if (oi === userAns && !isCorrect) oc = 'bg-rose-50 border-rose-400 text-rose-900 font-bold';
+                return '<div class="px-2.5 py-1.5 rounded-lg border ' + oc + '">' + letters[oi] + ') ' + escapeHtml(o) + '</div>';
+              }).join('') +
+            '</div>' +
+            (q.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px]"><strong>Solution:</strong> ' + escapeHtml(q.solution) + '</div>' : '') +
+          '</div>';
+        }).join('');
+
+        // 3. Leaderboard Panel (Live from Firebase)
+        const lbPanel = document.getElementById('resLeaderboardPanel');
+        lbPanel.innerHTML = '<div class="text-xs text-slate-500 text-center py-6">Loading live leaderboard...</div>';
+        switchResultTab('scorecard');
+        document.getElementById('testResultModal').classList.remove('hidden');
+
+        try {
+          const r = await fetch(getTestResultsApiBase() + '/' + encodeURIComponent(testObj.id) + '.json?t=' + Date.now(), { cache: 'no-store' });
+          let rows = [];
+          if (r.ok) {
+            const d = await r.json();
+            if (d && typeof d === 'object') {
+              rows = Object.keys(d).map(function (k) { return d[k]; }).filter(Boolean);
+            }
+          }
+          rows.sort(function (a, b) {
+            if ((b.score || 0) !== (a.score || 0)) return (b.score || 0) - (a.score || 0);
+            return (a.timeTakenSec || 99999) - (b.timeTakenSec || 99999);
+          });
+          if (!rows.length) {
+            lbPanel.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">No leaderboard entries yet.</div>';
+          } else {
+            lbPanel.innerHTML = rows.map(function (row, rIdx) {
+              const medal = rIdx === 0 ? 'bg-amber-100 text-amber-800 border-amber-300' : (rIdx === 1 ? 'bg-slate-200 text-slate-800 border-slate-300' : (rIdx === 2 ? 'bg-orange-100 text-orange-800 border-orange-300' : 'bg-white text-slate-600 border-slate-200'));
+              return '<div class="p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between gap-2 text-xs">' +
+                '<div class="flex items-center gap-2.5 min-w-0">' +
+                  '<span class="w-7 h-7 rounded-lg border flex items-center justify-center font-extrabold shrink-0 ' + medal + '">#' + (rIdx + 1) + '</span>' +
+                  '<div class="min-w-0"><div class="font-bold text-slate-900 truncate">' + escapeHtml(row.userName || 'Student') + '</div><div class="text-[10px] text-slate-500">Acc: ' + (row.accuracy || 0) + '% &bull; ' + formatDurationShort(row.timeTakenSec || 0) + '</div></div>' +
+                '</div>' +
+                '<span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-extrabold shrink-0">' + row.score + ' / ' + row.maxMarks + '</span>' +
+              '</div>';
+            }).join('');
+          }
+        } catch (e) {
+          lbPanel.innerHTML = '<div class="text-xs text-slate-400 text-center py-6">Unable to load leaderboard (check internet).</div>';
+        }
+      }
+
+      document.getElementById('tabResScorecard').addEventListener('click', function () { switchResultTab('scorecard'); });
+      document.getElementById('tabResSolutions').addEventListener('click', function () { switchResultTab('solutions'); });
+      document.getElementById('tabResLeaderboard').addEventListener('click', function () { switchResultTab('leaderboard'); });
+      document.getElementById('closeTestResultModal').addEventListener('click', function () {
+        document.getElementById('testResultModal').classList.add('hidden');
       });
 
       // Boot
