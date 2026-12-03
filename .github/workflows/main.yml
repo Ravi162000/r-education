@@ -66,7 +66,7 @@ jobs:
               <?xml version="1.0" encoding="utf-8"?>
               <inset xmlns:android="http://schemas.android.com/apk/res/android"
                   android:drawable="@drawable/ic_launcher_fg_raw"
-                  android:inset="16%" />
+                  android:inset="16dp" />
               """)
               adaptive_xml = """
               <?xml version="1.0" encoding="utf-8"?>
@@ -637,7 +637,7 @@ jobs:
       - name: Generate Release Signing Keystore
         working-directory: android/app
         run: |
-          keytool -genkey -v -keystore dr_education_release.jks -alias dreducation -keyalg RSA -keysize 2048 -validity 10000 -storepass "DREducation@2026" -keypass "DREducation@2026" -dname "CN=DR.Education, OU=Education, O=DR.Education, L=Fatehabad, S=Haryana, C=IN"
+          rm -f dr_education_release.jks && keytool -genkeypair -v -keystore dr_education_release.jks -alias dreducation -keyalg RSA -keysize 2048 -validity 10000 -storepass "DREducation@2026" -keypass "DREducation@2026" -dname "CN=DR.Education, OU=Education, O=DR.Education, L=Fatehabad, S=Haryana, C=IN"
 
       - name: Build Signed Release APK
         working-directory: android
