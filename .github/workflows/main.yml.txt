@@ -1,0 +1,625 @@
+name: Build R. Education APK (with Push Notifications)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate Android Project with Notification Bar System
+        run: |
+          python3 - << 'PY'
+          import base64, os, re, textwrap
+
+          def write_file(path, content):
+              os.makedirs(os.path.dirname(path), exist_ok=True)
+              with open(path, 'w', encoding='utf-8') as f:
+                  f.write(textwrap.dedent(content).lstrip())
+
+          # Extract 192x192 / 512x512 launcher icon from index.html if present
+          icon_bytes = None
+          if os.path.exists('index.html'):
+              html = open('index.html', 'r', encoding='utf-8', errors='ignore').read()
+              m = re.search(r'rel="icon"[^>]+href="data:image/png;base64,([A-Za-z0-9+/=]+)"', html)
+              if not m:
+                  m = re.search(r'href="data:image/png;base64,([A-Za-z0-9+/=]+)"', html)
+              if m:
+                  icon_bytes = base64.b64decode(m.group(1))
+
+          if icon_bytes:
+              for d in ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi']:
+                  p = f'android/app/src/main/res/{d}/ic_launcher.png'
+                  os.makedirs(os.path.dirname(p), exist_ok=True)
+                  with open(p, 'wb') as f:
+                      f.write(icon_bytes)
+                  p2 = f'android/app/src/main/res/{d}/ic_launcher_round.png'
+                  with open(p2, 'wb') as f:
+                      f.write(icon_bytes)
+
+          write_file('android/settings.gradle', """
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "REducation"
+          include ':app'
+          """)
+
+          write_file('android/gradle.properties', """
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.enableJetifier=true
+          """)
+
+          write_file('android/build.gradle', """
+          plugins {
+              id 'com.android.application' version '8.5.2' apply false
+          }
+          """)
+
+          write_file('android/app/build.gradle', """
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.reducation.app'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.reducation.app"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 3
+                  versionName "2.1"
+              }
+
+              signingConfigs {
+                  release {
+                      storeFile file("dr_education_release.jks")
+                      storePassword "DREducation@2026"
+                      keyAlias "dreducation"
+                      keyPassword "DREducation@2026"
+                  }
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                      debuggable false
+                      signingConfig signingConfigs.release
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.7.0'
+          }
+          """)
+
+          write_file('android/app/src/main/res/values/strings.xml', """
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">DR.Education</string>
+          </resources>
+          """)
+
+          write_file('android/app/src/main/res/values/styles.xml', """
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+                  <item name="android:statusBarColor">#0f172a</item>
+                  <item name="android:windowBackground">#ffffff</item>
+              </style>
+          </resources>
+          """)
+
+          icon_attr = 'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"' if icon_bytes else ''
+
+          write_file('android/app/src/main/AndroidManifest.xml', f"""
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+
+              <application
+                  android:allowBackup="true"
+                  android:label="@string/app_name"
+                  {icon_attr}
+                  android:supportsRtl="true"
+                  android:usesCleartextTraffic="false"
+                  android:theme="@style/AppTheme">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:launchMode="singleTop"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <service
+                      android:name=".NotificationJobService"
+                      android:permission="android.permission.BIND_JOB_SERVICE"
+                      android:exported="true" />
+              </application>
+          </manifest>
+          """)
+
+          write_file('android/app/src/main/java/com/reducation/app/NotificationHelper.java', """
+          package com.reducation.app;
+
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.media.RingtoneManager;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+
+          public class NotificationHelper {
+              public static final String CHANNEL_PDF = "r_edu_pdf_alerts";
+              public static final String CHANNEL_CHAT = "r_edu_chat_alerts";
+
+              public static void ensureChannels(Context ctx) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+
+                      NotificationChannel pdfCh = new NotificationChannel(
+                          CHANNEL_PDF, "New Study PDFs", NotificationManager.IMPORTANCE_HIGH
+                      );
+                      pdfCh.setDescription("Alerts when a new PDF is uploaded on R. Education");
+                      pdfCh.enableVibration(true);
+                      nm.createNotificationChannel(pdfCh);
+
+                      NotificationChannel chatCh = new NotificationChannel(
+                          CHANNEL_CHAT, "Doubt Chat Messages", NotificationManager.IMPORTANCE_HIGH
+                      );
+                      chatCh.setDescription("Alerts when a new message arrives in Student Doubt Chat");
+                      chatCh.enableVibration(true);
+                      nm.createNotificationChannel(chatCh);
+                  }
+              }
+
+              public static void showHeadsUp(Context ctx, String title, String body, String type) {
+                  ensureChannels(ctx);
+                  NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm == null) return;
+
+                  String channelId = "chat".equalsIgnoreCase(type) ? CHANNEL_CHAT : CHANNEL_PDF;
+                  Intent intent = new Intent(ctx, MainActivity.class);
+                  intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                  int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      flags |= PendingIntent.FLAG_IMMUTABLE;
+                  }
+                  PendingIntent pi = PendingIntent.getActivity(ctx, (int) (System.currentTimeMillis() & 0xffff), intent, flags);
+
+                  int smallIcon = ctx.getApplicationInfo().icon;
+                  if (smallIcon == 0) smallIcon = android.R.drawable.ic_dialog_info;
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, channelId)
+                      .setSmallIcon(smallIcon)
+                      .setContentTitle(title != null && !title.isEmpty() ? title : "R. Education")
+                      .setContentText(body != null ? body : "")
+                      .setStyle(new NotificationCompat.BigTextStyle().bigText(body != null ? body : ""))
+                      .setPriority(NotificationCompat.PRIORITY_HIGH)
+                      .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                      .setDefaults(NotificationCompat.DEFAULT_ALL)
+                      .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+                      .setAutoCancel(true)
+                      .setContentIntent(pi);
+
+                  int notifId = (int) (System.currentTimeMillis() % 100000);
+                  nm.notify(notifId, builder.build());
+              }
+          }
+          """)
+
+          write_file('android/app/src/main/java/com/reducation/app/NotificationJobService.java', """
+          package com.reducation.app;
+
+          import android.app.job.JobInfo;
+          import android.app.job.JobParameters;
+          import android.app.job.JobScheduler;
+          import android.app.job.JobService;
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.util.Iterator;
+
+          public class NotificationJobService extends JobService {
+              private static final int JOB_ID = 4091;
+              private static final String PREFS = "r_edu_bg_notif_prefs";
+              private static final String FIREBASE_BASE = "https://r-education-b05e0-default-rtdb.firebaseio.com";
+
+              public static void schedule(Context ctx) {
+                  JobScheduler scheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+                  if (scheduler == null) return;
+                  ComponentName comp = new ComponentName(ctx, NotificationJobService.class);
+                  JobInfo info = new JobInfo.Builder(JOB_ID, comp)
+                      .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                      .setPeriodic(15 * 60 * 1000L)
+                      .setPersisted(true)
+                      .build();
+                  scheduler.schedule(info);
+              }
+
+              private String httpGet(String urlStr) throws Exception {
+                  HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                  conn.setConnectTimeout(10000);
+                  conn.setReadTimeout(10000);
+                  conn.setRequestMethod("GET");
+                  if (conn.getResponseCode() != 200) return null;
+                  BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                  StringBuilder sb = new StringBuilder();
+                  String line;
+                  while ((line = br.readLine()) != null) sb.append(line);
+                  br.close();
+                  return sb.toString();
+              }
+
+              @Override
+              public boolean onStartJob(final JobParameters params) {
+                  new Thread(() -> {
+                      try {
+                          SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                          // 1. Check for New Online PDFs
+                          String catRaw = httpGet(FIREBASE_BASE + "/r_edu_catalog/r_education_global_2026.json");
+                          if (catRaw != null && catRaw.startsWith("{")) {
+                              JSONObject cat = new JSONObject(catRaw);
+                              JSONArray pdfs = cat.optJSONArray("pdfs");
+                              if (pdfs != null && pdfs.length() > 0) {
+                                  long maxTs = 0;
+                                  String newestTitle = "";
+                                  for (int i = 0; i < pdfs.length(); i++) {
+                                      JSONObject p = pdfs.optJSONObject(i);
+                                      if (p == null) continue;
+                                      String pid = p.optString("id", "");
+                                      if (pid.startsWith("sample_")) continue;
+                                      long ts = p.optLong("uploadedAt", 0);
+                                      if (ts > maxTs) {
+                                          maxTs = ts;
+                                          newestTitle = p.optString("title", "New Study PDF");
+                                      }
+                                  }
+                                  long prevPdfTs = sp.getLong("last_pdf_ts", 0);
+                                  if (prevPdfTs > 0 && maxTs > prevPdfTs) {
+                                      NotificationHelper.showHeadsUp(
+                                          getApplicationContext(),
+                                          "New PDF Uploaded",
+                                          newestTitle + " is now available on R. Education!",
+                                          "pdf"
+                                      );
+                                  }
+                                  if (maxTs > prevPdfTs) {
+                                      sp.edit().putLong("last_pdf_ts", maxTs).apply();
+                                  }
+                              }
+                          }
+
+                          // 2. Check for New Doubt Chat Messages
+                          String chatRaw = httpGet(FIREBASE_BASE + "/r_edu_chat/messages.json");
+                          if (chatRaw != null && chatRaw.startsWith("{")) {
+                              JSONObject msgs = new JSONObject(chatRaw);
+                              long maxChatTs = 0;
+                              String sender = "Student";
+                              String text = "New message in Doubt Chat";
+                              Iterator<String> keys = msgs.keys();
+                              while (keys.hasNext()) {
+                                  JSONObject m = msgs.optJSONObject(keys.next());
+                                  if (m == null) continue;
+                                  long ts = m.optLong("ts", 0);
+                                  if (ts > maxChatTs) {
+                                      maxChatTs = ts;
+                                      sender = m.optString("sender", "Student");
+                                      String t = m.optString("text", "");
+                                      text = !t.isEmpty() ? t : "Sent a photo in Doubt Chat";
+                                  }
+                              }
+                              long prevChatTs = sp.getLong("last_chat_ts", 0);
+                              if (prevChatTs > 0 && maxChatTs > prevChatTs) {
+                                  NotificationHelper.showHeadsUp(
+                                      getApplicationContext(),
+                                      "Doubt Chat: " + sender,
+                                      text,
+                                      "chat"
+                                  );
+                              }
+                              if (maxChatTs > prevChatTs) {
+                                  sp.edit().putLong("last_chat_ts", maxChatTs).apply();
+                              }
+                          }
+                      } catch (Exception ignored) {
+                      } finally {
+                          jobFinished(params, false);
+                      }
+                  }).start();
+                  return true;
+              }
+
+              @Override
+              public boolean onStopJob(JobParameters params) {
+                  return true;
+              }
+          }
+          """)
+
+          write_file('android/app/src/main/java/com/reducation/app/MainActivity.java', """
+          package com.reducation.app;
+
+          import android.Manifest;
+          import android.app.DownloadManager;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.content.ContentValues;
+          import android.media.MediaScannerConnection;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.OutputStream;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.PermissionRequest;
+          import android.webkit.URLUtil;
+          import android.webkit.ValueCallback;
+          import android.webkit.WebChromeClient;
+          import android.webkit.WebResourceRequest;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.widget.Toast;
+          import androidx.appcompat.app.AppCompatActivity;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class MainActivity extends AppCompatActivity {
+              private static final String LIVE_URL = "https://ravi162000.github.io/r-education/";
+              private static final int FILE_CHOOSER_REQ = 1001;
+              private static final int PERM_REQ = 1002;
+              private WebView webView;
+              private ValueCallback<Uri[]> filePathCallback;
+
+              public class AndroidBridge {
+                  @JavascriptInterface
+                  public void showNotification(String title, String body, String type) {
+                      NotificationHelper.showHeadsUp(getApplicationContext(), title, body, type);
+                  }
+
+                  @JavascriptInterface
+                  public void savePdfBase64(String base64Data, String fileName) {
+                      try {
+                          byte[] pdfBytes = Base64.decode(base64Data, Base64.DEFAULT);
+                          String safeName = (fileName != null && !fileName.trim().isEmpty()) ? fileName.trim() : "DR_Education_Notes.pdf";
+                          if (!safeName.toLowerCase().endsWith(".pdf")) safeName = safeName + ".pdf";
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                              ContentValues values = new ContentValues();
+                              values.put(MediaStore.Downloads.DISPLAY_NAME, safeName);
+                              values.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                              values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DR.Education");
+                              Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                              if (uri != null) {
+                                  OutputStream os = getContentResolver().openOutputStream(uri);
+                                  if (os != null) {
+                                      os.write(pdfBytes);
+                                      os.flush();
+                                      os.close();
+                                  }
+                              }
+                          } else {
+                              File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "DR.Education");
+                              if (!dir.exists()) dir.mkdirs();
+                              File outFile = new File(dir, safeName);
+                              FileOutputStream fos = new FileOutputStream(outFile);
+                              fos.write(pdfBytes);
+                              fos.flush();
+                              fos.close();
+                              MediaScannerConnection.scanFile(getApplicationContext(), new String[]{outFile.getAbsolutePath()}, new String[]{"application/pdf"}, null);
+                          }
+                          final String savedTitle = safeName;
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Saved to Downloads/DR.Education: " + savedTitle, Toast.LENGTH_LONG).show());
+                      } catch (Exception e) {
+                          runOnUiThread(() -> Toast.makeText(MainActivity.this, "Download failed: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                      }
+                  }
+              }
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  NotificationHelper.ensureChannels(this);
+                  NotificationJobService.schedule(this);
+                  requestRuntimePermissions();
+
+                  webView = new WebView(this);
+                  setContentView(webView);
+
+                  WebSettings s = webView.getSettings();
+                  s.setJavaScriptEnabled(true);
+                  s.setDomStorageEnabled(true);
+                  s.setDatabaseEnabled(true);
+                  s.setAllowFileAccess(true);
+                  s.setAllowContentAccess(true);
+                  s.setMediaPlaybackRequiresUserGesture(false);
+                  s.setCacheMode(WebSettings.LOAD_DEFAULT);
+
+                  webView.addJavascriptInterface(new AndroidBridge(), "REducationAndroid");
+
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          String url = request.getUrl().toString();
+                          if (url.startsWith("https://ravi162000.github.io") || url.startsWith("https://drive.google.com/file/") && url.contains("/preview")) {
+                              return false;
+                          }
+                          if (url.contains("export=download") || url.endsWith(".pdf")) {
+                              startExternalDownload(url);
+                              return true;
+                          }
+                          try {
+                              startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                              return true;
+                          } catch (Exception e) {
+                              return false;
+                          }
+                      }
+                  });
+
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public void onPermissionRequest(final PermissionRequest request) {
+                          runOnUiThread(() -> request.grant(request.getResources()));
+                      }
+
+                      @Override
+                      public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+                          if (MainActivity.this.filePathCallback != null) {
+                              MainActivity.this.filePathCallback.onReceiveValue(null);
+                          }
+                          MainActivity.this.filePathCallback = filePathCallback;
+                          try {
+                              Intent intent = fileChooserParams.createIntent();
+                              startActivityForResult(intent, FILE_CHOOSER_REQ);
+                          } catch (Exception e) {
+                              MainActivity.this.filePathCallback = null;
+                              return false;
+                          }
+                          return true;
+                      }
+                  });
+
+                  webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+                      startExternalDownload(url);
+                  });
+
+                  webView.loadUrl(LIVE_URL);
+              }
+
+              private void requestRuntimePermissions() {
+                  List<String> needed = new ArrayList<>();
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                          needed.add(Manifest.permission.POST_NOTIFICATIONS);
+                      }
+                  }
+                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                      needed.add(Manifest.permission.CAMERA);
+                  }
+                  if (!needed.isEmpty()) {
+                      ActivityCompat.requestPermissions(this, needed.toArray(new String[0]), PERM_REQ);
+                  }
+              }
+
+              private void startExternalDownload(String url) {
+                  try {
+                      DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
+                      String filename = URLUtil.guessFileName(url, null, "application/pdf");
+                      req.setTitle(filename);
+                      req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                      req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
+                      DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                      if (dm != null) {
+                          dm.enqueue(req);
+                          Toast.makeText(this, "Downloading " + filename, Toast.LENGTH_SHORT).show();
+                      }
+                  } catch (Exception e) {
+                      try {
+                          startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                      } catch (Exception ignored) {}
+                  }
+              }
+
+              @Override
+              protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+                  if (requestCode == FILE_CHOOSER_REQ) {
+                      if (filePathCallback != null) {
+                          Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                          filePathCallback.onReceiveValue(results);
+                          filePathCallback = null;
+                      }
+                  } else {
+                      super.onActivityResult(requestCode, resultCode, data);
+                  }
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+          }
+          """)
+          print("Generated Android project with Notification Bar system successfully!")
+          PY
+
+      - name: Generate Release Signing Keystore
+        working-directory: android/app
+        run: |
+          keytool -genkey -v -keystore dr_education_release.jks -alias dreducation -keyalg RSA -keysize 2048 -validity 10000 -storepass "DREducation@2026" -keypass "DREducation@2026" -dname "CN=DR.Education, OU=Education, O=DR.Education, L=Fatehabad, S=Haryana, C=IN"
+
+      - name: Build Signed Release APK
+        working-directory: android
+        run: gradle assembleRelease
+
+      - name: Upload DR_Education.apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: DR_Education_APK
+          path: android/app/build/outputs/apk/release/app-release.apk
