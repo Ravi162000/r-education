@@ -4811,6 +4811,14 @@
         if (typeof deleteAdminReportRowsByPdfIds === 'function') {
           await deleteAdminReportRowsByPdfIds([id]);
         }
+        try {
+          if (state.pdfStats && state.pdfStats[id]) {
+            delete state.pdfStats[id];
+            safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
+          }
+          const cfgDel = getCloudConfig();
+          await fetch(cfgDel.firebaseUrl.replace(/\/+$/, '') + '/r_edu_pdf_stats/' + encodeURIComponent(id) + '.json', { method: 'DELETE' });
+        } catch (e) {}
         const syncedDel = await pushCatalogToCloud();
         state.pendingDeleteId = null;
         document.getElementById('deleteConfirmModal').classList.add('hidden');
@@ -6527,7 +6535,7 @@
         c.height = h;
         const ctx = c.getContext('2d');
         ctx.drawImage(vid, 0, 0, w, h);
-        const compressed = c.toDataURL('image/jpeg', 0.75);
+        const compressed = c.toDataURL('image/jpeg', 0.58);
         stopLiveCamera();
         chatState.pendingPhotoDataUrl = compressed;
         document.getElementById('chatPhotoPreviewImg').src = compressed;
@@ -6580,7 +6588,7 @@
             c.height = h;
             const ctx = c.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
-            const compressed = c.toDataURL('image/jpeg', 0.72);
+            const compressed = c.toDataURL('image/jpeg', 0.58);
             chatState.pendingPhotoDataUrl = compressed;
             document.getElementById('chatPhotoPreviewImg').src = compressed;
             document.getElementById('chatPhotoPreviewBar').classList.remove('hidden');
@@ -7916,6 +7924,10 @@
             totalSec,
             Object.keys(dailyUsage).reduce(function (acc, dk) { return acc + (Number(dailyUsage[dk]) || 0); }, 0)
           );
+          const todayKeyForPrune = getLocalDateKey(now);
+          const compactTodaySessions = sessions.filter(function (s) {
+            return getLocalDateKey(s.startAt) === todayKeyForPrune;
+          });
           const payload = {
             key: snap.userKey,
             name: snap.name,
@@ -7925,8 +7937,8 @@
             loginCount: (existing && Number(existing.loginCount)) ? Number(existing.loginCount) : 1,
             totalUsageSec: mergedTotalSec,
             dailyUsage: dailyUsage,
-            sessions: sessions,
-            pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : [])
+            sessions: compactTodaySessions,
+            pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : []).slice(0, 25)
           };
           // Update local cache copy immediately
           const idx = registeredUsersList.findIndex(function (u) { return normalizeUserKey(u.name) === snap.userKey; });
@@ -7969,7 +7981,7 @@
           if (document.visibilityState === 'visible' && activeUsageSession) {
             flushUsageSession(false);
           }
-        }, 30000);
+        }, 120000);
       }
 
       document.addEventListener('visibilitychange', function () {
@@ -8246,10 +8258,9 @@
           tr.className = idx % 2 === 0 ? 'bg-white align-top' : 'bg-slate-50 align-top';
 
           const dailySummary = buildDailyUsageSummary(u);
-          const totalSec = Math.max(
-            computeTotalUsageSec(u),
-            dailySummary.reduce(function (acc, d) { return acc + (Number(d.totalSec) || 0); }, 0)
-          );
+          const todayDateKey = getLocalDateKey(Date.now());
+          const todayUsageObj = dailySummary.find(function (d) { return d.dateKey === todayDateKey; });
+          const todaySec = todayUsageObj ? Number(todayUsageObj.totalSec || 0) : 0;
 
           let sessionsHtml = '';
           if (dailySummary.length) {
@@ -8296,6 +8307,46 @@
           let activityHtml = '<span class="text-[11px] text-slate-400">No PDF activity yet</span>';
           if (logs.length) {
             const pdfPanelId = 'pdfActPanel_' + idx;
+            // Group PDF activity by date: Today shown cleanly; every previous date collapses into its own compact date box!
+            const logsByDate = {};
+            logs.forEach(function (lg) {
+              const dk = getLocalDateKey(lg.at || Date.now());
+              if (!logsByDate[dk]) logsByDate[dk] = [];
+              logsByDate[dk].push(lg);
+            });
+            const sortedLogDates = Object.keys(logsByDate).sort(function (a, b) { return b.localeCompare(a); });
+            const renderLogLine = function (lg, lIdx) {
+              const isGal = String(lg.action || '').indexOf('Gallery') !== -1 || String(lg.action || '').indexOf('Download') !== -1;
+              const tagCls = isGal ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800';
+              const tagTxt = isGal ? 'Gallery/DL' : 'Opened';
+              return '<div class="text-[11px] leading-snug ' + (lIdx > 0 ? 'pt-1 border-t border-slate-200/70' : '') + '">' +
+                '<span class="inline-block px-1.5 py-0.2 rounded font-bold mr-1 ' + tagCls + '">' + tagTxt + '</span>' +
+                '<span class="font-semibold text-slate-800 break-words">' + escapeHtml(lg.title || 'PDF') + '</span>' +
+                '<span class="block text-[10px] text-slate-400 mt-0.5">' + formatTimeOnly(lg.at) + '</span>' +
+              '</div>';
+            };
+            const groupedLogsHtml = sortedLogDates.map(function (dk, dIdx) {
+              const dayLogs = logsByDate[dk];
+              const isTodayLog = dk === todayDateKey;
+              const borderCls = dIdx > 0 ? 'pt-1.5 mt-1.5 border-t border-slate-200' : '';
+              if (isTodayLog) {
+                return '<div class="' + borderCls + ' space-y-1">' +
+                  '<div class="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wide">' + formatDateKeyLabel(dk) + ' (Today)</div>' +
+                  dayLogs.map(renderLogLine).join('') +
+                '</div>';
+              }
+              const dayBoxId = 'pdfDayBox_' + idx + '_' + dIdx;
+              return '<div class="' + borderCls + '">' +
+                '<button type="button" data-toggle-pdfday="' + dayBoxId + '" class="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 transition">' +
+                  '<span>' + formatDateKeyLabel(dk) + '</span>' +
+                  '<span class="text-emerald-700">' + dayLogs.length + (dayLogs.length === 1 ? ' PDF' : ' PDFs') + ' &#9662;</span>' +
+                '</button>' +
+                '<div id="' + dayBoxId + '" class="hidden mt-1 pl-1.5 space-y-1">' +
+                  dayLogs.map(renderLogLine).join('') +
+                '</div>' +
+              '</div>';
+            }).join('');
+
             activityHtml =
               '<div>' +
                 '<button type="button" data-toggle-pdfact="' + pdfPanelId + '" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition whitespace-nowrap">' +
@@ -8303,17 +8354,8 @@
                   '<span>PDF Activity</span>' +
                   '<svg data-pdfchev="' + pdfPanelId + '" class="w-3 h-3 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>' +
                 '</button>' +
-                '<div id="' + pdfPanelId + '" class="hidden mt-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5 max-h-44 overflow-y-auto max-w-[230px]">' +
-                  logs.map(function (lg, lIdx) {
-                    const isGal = String(lg.action || '').indexOf('Gallery') !== -1 || String(lg.action || '').indexOf('Download') !== -1;
-                    const tagCls = isGal ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800';
-                    const tagTxt = isGal ? 'Gallery/DL' : 'Opened';
-                    return '<div class="text-[11px] leading-snug ' + (lIdx > 0 ? 'pt-1.5 border-t border-slate-200/70' : '') + '">' +
-                      '<span class="inline-block px-1.5 py-0.2 rounded font-bold mr-1 ' + tagCls + '">' + tagTxt + '</span>' +
-                      '<span class="font-semibold text-slate-800 break-words">' + escapeHtml(lg.title || 'PDF') + '</span>' +
-                      '<span class="block text-[10px] text-slate-400 mt-0.5">' + formatDateTime(lg.at) + '</span>' +
-                    '</div>';
-                  }).join('') +
+                '<div id="' + pdfPanelId + '" class="hidden mt-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200 max-h-48 overflow-y-auto max-w-[230px]">' +
+                  groupedLogsHtml +
                 '</div>' +
               '</div>';
           }
@@ -8323,7 +8365,7 @@
             '<td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">' + escapeHtml(u.name) + '</td>' +
             '<td class="px-3 py-2.5 text-slate-600 text-[11px]">' +
               '<div class="flex items-center gap-1.5 flex-wrap">' +
-                '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-bold text-[10px]">Used: ' + formatDurationShort(totalSec) + '</span>' +
+                '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-bold text-[10px]">Today: ' + formatDurationShort(todaySec) + '</span>' +
                 '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[10px]">Logins: ' + (u.loginCount || 1) + '</span>' +
               '</div>' +
               '<div class="font-semibold text-slate-800 mt-1 whitespace-nowrap">Last: ' + (u.lastActiveAt ? formatDateTime(u.lastActiveAt) : '-') + '</div>' +
@@ -8354,6 +8396,13 @@
               }
             });
           }
+          tr.querySelectorAll('[data-toggle-pdfday]').forEach(function (dayBtn) {
+            dayBtn.addEventListener('click', function () {
+              const dId = dayBtn.getAttribute('data-toggle-pdfday');
+              const dBox = tr.querySelector('#' + dId);
+              if (dBox) dBox.classList.toggle('hidden');
+            });
+          });
           tbody.appendChild(tr);
         });
       }
@@ -8828,7 +8877,7 @@
         if (uploadModalEl && !uploadModalEl.classList.contains('hidden')) return;
         pullCatalogFromCloud(true);
         if (!chatState.isOpen) fetchChatMessages(false);
-      }, 15000);
+      }, 30000);
     })();
   </script>
 </body>
