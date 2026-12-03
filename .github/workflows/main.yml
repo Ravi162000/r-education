@@ -1,4 +1,4 @@
-name: Build R. Education APK (with Push Notifications)
+name: Build DR.Education APK (Release)
 
 on:
   push:
@@ -52,6 +52,31 @@ jobs:
                   p2 = f'android/app/src/main/res/{d}/ic_launcher_round.png'
                   with open(p2, 'wb') as f:
                       f.write(icon_bytes)
+              # Adaptive Icon for Android 8-15 (crisp white background + centered DR.Education logo)
+              os.makedirs('android/app/src/main/res/drawable-nodpi', exist_ok=True)
+              with open('android/app/src/main/res/drawable-nodpi/ic_launcher_fg_raw.png', 'wb') as f:
+                  f.write(icon_bytes)
+              write_file('android/app/src/main/res/values/ic_launcher_background.xml', """
+              <?xml version="1.0" encoding="utf-8"?>
+              <resources>
+                  <color name="ic_launcher_background">#FFFFFF</color>
+              </resources>
+              """)
+              write_file('android/app/src/main/res/drawable/ic_launcher_foreground.xml', """
+              <?xml version="1.0" encoding="utf-8"?>
+              <inset xmlns:android="http://schemas.android.com/apk/res/android"
+                  android:drawable="@drawable/ic_launcher_fg_raw"
+                  android:inset="16%" />
+              """)
+              adaptive_xml = """
+              <?xml version="1.0" encoding="utf-8"?>
+              <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+                  <background android:drawable="@color/ic_launcher_background" />
+                  <foreground android:drawable="@drawable/ic_launcher_foreground" />
+              </adaptive-icon>
+              """
+              write_file('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml', adaptive_xml)
+              write_file('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml', adaptive_xml)
 
           write_file('android/settings.gradle', """
           pluginManagement {
