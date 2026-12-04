@@ -7812,7 +7812,68 @@
 
       document.getElementById('reportAdminFilter').addEventListener('change', renderAdminReportSheet);
 
-      document.getElementById('btnExportReportCsv').addEventListener('click', function () {
+      function getTodayFileDateStamp() {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return dd + '-' + mm + '-' + yyyy;
+      }
+
+      async function saveGeneratedPdfToDevice(bytesOrBlob, rawFileName) {
+        const safeName = (String(rawFileName || 'DR_Education_Report').replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'DR_Education_Report') + '.pdf';
+        let u8 = null;
+        if (bytesOrBlob instanceof Uint8Array) {
+          u8 = bytesOrBlob;
+        } else if (bytesOrBlob instanceof ArrayBuffer) {
+          u8 = new Uint8Array(bytesOrBlob);
+        } else if (bytesOrBlob && typeof bytesOrBlob.arrayBuffer === 'function') {
+          u8 = new Uint8Array(await bytesOrBlob.arrayBuffer());
+        }
+        if (!u8 || !u8.byteLength) {
+          showToast('Unable to save PDF file');
+          return false;
+        }
+
+        // 1. Native Android APK Bridge (writes directly to Downloads/DR.Education/ in Phone & Tablet File Manager!)
+        if (window.REducationAndroid && typeof window.REducationAndroid.savePdfBase64 === 'function') {
+          try {
+            const b64 = uint8ToBase64(u8);
+            window.REducationAndroid.savePdfBase64(b64, safeName);
+            showToast('Saved to Downloads: ' + safeName);
+            return true;
+          } catch (e) {}
+        }
+
+        const blob = new Blob([u8], { type: 'application/pdf' });
+
+        // 2. Android WebView fallback via Web Share Files API
+        const isWebView = /;\s*wv\)/i.test(navigator.userAgent || '') || (typeof window.REducationAndroid !== 'undefined');
+        if (isWebView && navigator.share && navigator.canShare) {
+          try {
+            const fileObj = new File([blob], safeName, { type: 'application/pdf' });
+            if (navigator.canShare({ files: [fileObj] })) {
+              await navigator.share({ files: [fileObj], title: safeName });
+              showToast('Saved: ' + safeName);
+              return true;
+            }
+          } catch (e) {}
+        }
+
+        // 3. Standard Browser / Desktop Download
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = safeName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+        showToast('Saved to Downloads: ' + safeName);
+        return true;
+      }
+
+      document.getElementById('btnExportReportCsv').addEventListener('click', async function () {
         const filterEl = document.getElementById('reportAdminFilter');
         const activeFilter = filterEl ? filterEl.value : 'ALL';
         const allRows = getCombinedAdminReportRows();
@@ -7824,7 +7885,9 @@
           return String(v || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim() || '-';
         };
 
-        const fileName = 'DR_Education_Admin_Report.pdf';
+        const dateStamp = getTodayFileDateStamp();
+        const filterTag = activeFilter === 'ALL' ? '' : (' - ' + cleanStr(activeFilter));
+        const fileName = 'Admin Uploaded PDF Report' + filterTag + ' (' + dateStamp + ').pdf';
 
         // Prefer jsPDF + AutoTable for a crisp Excel-style grid PDF
         if (window.jspdf && window.jspdf.jsPDF) {
@@ -7875,16 +7938,8 @@
               });
             }
 
-            const pdfBlob = doc.output('blob');
-            const url = URL.createObjectURL(pdfBlob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-            showToast('Admin Report PDF downloaded!');
+            const pdfArrBuf = doc.output('arraybuffer');
+            await saveGeneratedPdfToDevice(pdfArrBuf, fileName);
             return;
           } catch (err) {
             console.warn('jsPDF export fallback:', err);
@@ -7898,16 +7953,7 @@
             })
           : ['No uploads recorded yet.'];
         const bytes = createSamplePdfBytes('Admin Upload Report', 'Total PDFs: ' + rows.length + ' | ' + formatDate(Date.now()), fallbackLines);
-        const blob = new Blob([bytes], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-        showToast('Admin Report PDF downloaded!');
+        await saveGeneratedPdfToDevice(bytes, fileName);
       });
 
       // Dismiss Branded Splash Screen smoothly once app is ready
@@ -9687,11 +9733,12 @@
       });
       document.getElementById('usersReportSearchInput').addEventListener('input', renderUsersReportTable);
 
-      document.getElementById('btnDownloadUsersReportPdf').addEventListener('click', function () {
+      document.getElementById('btnDownloadUsersReportPdf').addEventListener('click', async function () {
         const isAdminTab = activeUsersReportTab === 'Admin';
         const rows = getFilteredUsersReportRows();
         const cleanStr = function (v) { return String(v || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim() || '-'; };
-        const fileName = isAdminTab ? 'DR_Education_Admin_Users_Report.pdf' : 'DR_Education_Student_Users_Report.pdf';
+        const dateStamp = getTodayFileDateStamp();
+        const fileName = (isAdminTab ? 'Admin Users Report' : 'Student Users Report') + ' (' + dateStamp + ').pdf';
         if (window.jspdf && window.jspdf.jsPDF) {
           try {
             const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
@@ -9729,16 +9776,8 @@
                 margin: { left: 32, right: 32 }
               });
             }
-            const blob = doc.output('blob');
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = fileName;
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-            showToast('Users Report PDF downloaded!');
+            const pdfArrBuf = doc.output('arraybuffer');
+            await saveGeneratedPdfToDevice(pdfArrBuf, fileName);
             return;
           } catch (e) {}
         }
