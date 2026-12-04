@@ -794,6 +794,7 @@
             </button>
           </div>
           <div id="commonExamsCheckboxes" class="flex flex-wrap items-center gap-2 pt-0.5"></div>
+          <div id="commonExamSubjectsContainer" class="hidden space-y-2 pt-2 border-t border-emerald-200/80"></div>
         </div>
 
         <div>
@@ -1027,10 +1028,145 @@
         <h3 class="text-lg font-bold text-slate-900">Delete This PDF?</h3>
         <p id="deleteConfirmText" class="text-xs sm:text-sm text-slate-600 leading-relaxed">Are you sure you want to delete this PDF from all students' phones?</p>
       </div>
-      <div class="flex items-center gap-2.5 pt-1">
-        <button id="cancelDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold transition">No</button>
-        <button id="confirmDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-sm transition">Yes, Delete</button>
+      <div class="space-y-2 pt-1">
+        <button id="unlinkOnlyDeleteBtn" type="button" class="hidden w-full py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs sm:text-sm font-bold transition">Remove from This Subject Only (Keep in Other Exams)</button>
+        <div class="flex items-center gap-2.5">
+          <button id="cancelDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-bold transition">No</button>
+          <button id="confirmDeleteBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-sm transition">Yes, Delete</button>
+        </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Transfer / Send Entire Subject to Another Exam Modal (Common Storage 1x) -->
+  <div id="transferSubjectModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 inline-flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            </span>
+            Send Subject to Another Exam
+          </h3>
+          <p id="transferSubjectSubtitle" class="text-xs text-slate-500 mt-1">Transfer entire subject &amp; all its PDFs</p>
+        </div>
+        <button id="closeTransferSubjectModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 flex items-center gap-2">
+        <svg class="w-4 h-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span>Common Storage (1&times;): Dubara upload nahi hoga, zero double storage use hoga.</span>
+      </div>
+
+      <form id="transferSubjectForm" class="space-y-4">
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700">Select Target Exam(s) *</label>
+          <div id="transferSubjectExamsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-slate-700">Transfer Type</label>
+          <div class="grid grid-cols-1 gap-2">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 cursor-pointer">
+              <input type="radio" name="transferSubjectMode" value="link" checked class="mt-0.5 text-indigo-600 focus:ring-indigo-500" />
+              <div>
+                <p class="text-xs font-bold text-slate-900">Share in Both Exams (Recommended)</p>
+                <p class="text-[11px] text-slate-500">Current exam me bhi rahega aur selected exam me bhi link ho jayega (1&times; storage).</p>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="radio" name="transferSubjectMode" value="move" class="mt-0.5 text-indigo-600 focus:ring-indigo-500" />
+              <div>
+                <p class="text-xs font-bold text-slate-900">Move Subject Only</p>
+                <p class="text-[11px] text-slate-500">Current exam se hat kar seedha selected target exam me shift ho jayega.</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 pt-1">
+          <button id="cancelTransferSubjectBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition">Cancel</button>
+          <button id="btnConfirmTransferSubject" type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Transfer Subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Transfer / Send Individual PDF to Another Exam's Subject Modal (Common Storage 1x) -->
+  <div id="transferPdfModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 inline-flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+            </span>
+            Send PDF to Another Exam
+          </h3>
+          <p id="transferPdfSubtitle" class="text-xs text-slate-500 mt-1 truncate">Select target exam &amp; subject</p>
+        </div>
+        <button id="closeTransferPdfModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800 flex items-center gap-2">
+        <svg class="w-4 h-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span>Common Storage (1&times;): Same cloud file link hogi, double storage use nahi hoga.</span>
+      </div>
+
+      <form id="transferPdfForm" class="space-y-4">
+        <div class="space-y-1.5">
+          <label for="transferPdfExamSelect" class="block text-xs font-bold text-slate-700">Target Exam *</label>
+          <select id="transferPdfExamSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700">Target Subject *</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btnTransferPdfExistingTab" type="button" class="py-2 px-3 rounded-xl text-xs font-bold border border-indigo-500 bg-indigo-50 text-indigo-700 transition">Existing Subject</button>
+            <button id="btnTransferPdfNewTab" type="button" class="py-2 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">+ New Subject</button>
+          </div>
+
+          <div id="transferPdfExistingWrap">
+            <select id="transferPdfSubjectSelect" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            <p id="transferPdfNoSubjHint" class="hidden text-[11px] text-amber-700 mt-1 font-medium">Is exam me abhi koi subject nahi hai — upar "+ New Subject" par tap karke naya subject bana sakte hain.</p>
+          </div>
+
+          <div id="transferPdfNewWrap" class="hidden space-y-2">
+            <input id="transferPdfNewSubjectName" type="text" placeholder="Enter New Subject Name (e.g., Haryana GK, GS)" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="transferPdfNewSubjectTagline" type="text" placeholder="Short Tagline (Optional, e.g., Complete Notes)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-slate-700">Transfer Type</label>
+          <div class="grid grid-cols-1 gap-2">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-indigo-200 bg-indigo-50/50 cursor-pointer">
+              <input type="radio" name="transferPdfMode" value="link" checked class="mt-0.5 text-indigo-600 focus:ring-indigo-500" />
+              <div>
+                <p class="text-xs font-bold text-slate-900">Keep in Both Exams (Recommended)</p>
+                <p class="text-[11px] text-slate-500">Yahan bhi rahegi aur target exam ke subject me bhi show hogi (1&times; storage).</p>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer">
+              <input type="radio" name="transferPdfMode" value="move" class="mt-0.5 text-indigo-600 focus:ring-indigo-500" />
+              <div>
+                <p class="text-xs font-bold text-slate-900">Move PDF Only</p>
+                <p class="text-[11px] text-slate-500">Is subject se hat kar target exam ke subject me chali jayegi.</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 pt-1">
+          <button id="cancelTransferPdfBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition">Cancel</button>
+          <button id="btnConfirmTransferPdf" type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Transfer PDF</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -2718,22 +2854,89 @@
         throw lastErr || new Error('Cloud upload failed');
       }
 
-      // Download chunked or single-blob PDF from Firebase Realtime Database
-      async function downloadPdfFromRemoteUrl(remoteUrl, onStatus) {
+      function parseSizeLabelToBytes(label) {
+        const m = String(label || '').match(/([0-9.]+)\s*(KB|MB|GB|B)/i);
+        if (!m) return 0;
+        const val = parseFloat(m[1]) || 0;
+        const unit = m[2].toUpperCase();
+        if (unit === 'GB') return Math.round(val * 1024 * 1024 * 1024);
+        if (unit === 'MB') return Math.round(val * 1024 * 1024);
+        if (unit === 'KB') return Math.round(val * 1024);
+        return Math.round(val);
+      }
+
+      function renderPlayStoreDownloadCard(containerEl, opts) {
+        if (!containerEl) return;
+        const label = (opts && opts.label) ? opts.label : 'Downloading PDF...';
+        const received = Math.max(0, Number(opts && opts.receivedBytes ? opts.receivedBytes : 0));
+        const total = Math.max(0, Number(opts && opts.totalBytes ? opts.totalBytes : 0));
+        const pct = (opts && typeof opts.percent === 'number')
+          ? Math.max(0, Math.min(100, Math.round(opts.percent)))
+          : (total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0);
+        const pending = total > received ? (total - received) : 0;
+        const fmtMb = function (b) {
+          if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(2) + ' MB';
+          if (b >= 1024) return (b / 1024).toFixed(0) + ' KB';
+          return b + ' B';
+        };
+        const circ = 2 * Math.PI * 26;
+        const dashOff = (circ * (1 - pct / 100)).toFixed(1);
+        const detailLine = total > 0
+          ? '<span class="text-emerald-300 font-bold">' + fmtMb(received) + ' downloaded</span> &bull; <span class="text-amber-300 font-bold">' + fmtMb(pending) + ' pending</span> <span class="text-slate-400">(' + fmtMb(total) + ')</span>'
+          : (received > 0 ? '<span class="text-emerald-300 font-bold">' + fmtMb(received) + ' downloaded...</span>' : '<span class="text-slate-400">Connecting to server...</span>');
+
+        containerEl.innerHTML =
+          '<div class="max-w-sm mx-auto my-10 p-5 rounded-2xl bg-slate-800/95 border border-slate-700 shadow-2xl space-y-4 text-center">' +
+            '<div class="relative w-16 h-16 mx-auto flex items-center justify-center">' +
+              '<svg class="w-16 h-16 -rotate-90" viewBox="0 0 60 60">' +
+                '<circle cx="30" cy="30" r="26" fill="none" stroke="#334155" stroke-width="5"></circle>' +
+                '<circle cx="30" cy="30" r="26" fill="none" stroke="#10b981" stroke-width="5" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + dashOff + '" style="transition:stroke-dashoffset 0.18s ease;"></circle>' +
+              '</svg>' +
+              '<span class="absolute text-sm font-extrabold text-white">' + pct + '%</span>' +
+            '</div>' +
+            '<div class="space-y-1.5">' +
+              '<div class="text-sm font-bold text-white">' + escapeHtml(label) + '</div>' +
+              '<div class="w-full h-2 rounded-full bg-slate-700 overflow-hidden">' +
+                '<div class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full" style="width:' + pct + '%;transition:width 0.18s ease;"></div>' +
+              '</div>' +
+              '<div class="text-xs leading-relaxed pt-0.5">' + detailLine + '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      // Download chunked or single-blob PDF from Firebase Realtime Database (with Play Store MB & % progress!)
+      async function downloadPdfFromRemoteUrl(remoteUrl, onStatus, expectedBytes) {
         if (!remoteUrl) return null;
         if (remoteUrl.indexOf('firebase_chunks=') !== -1) {
           const base = remoteUrl.split('.json?firebase_chunks=')[0];
           const count = parseInt(remoteUrl.split('firebase_chunks=')[1], 10) || 1;
           let fullB64 = '';
+          let downloadedBytes = 0;
+          let estTotal = expectedBytes || 0;
+          if (typeof onStatus === 'function') {
+            onStatus({ label: 'Downloading PDF from DR.Education Cloud...', receivedBytes: 0, totalBytes: estTotal, percent: 2 });
+          }
           for (let i = 0; i < count; i++) {
-            if (typeof onStatus === 'function') {
-              const pct = Math.round(((i + 1) / count) * 100);
-              onStatus('Downloading PDF from Cloud (' + pct + '%)...');
-            }
             const r = await fetch(base + '/chunks/' + i + '.json');
             if (!r.ok) throw new Error('Chunk fetch failed');
             const part = await r.json();
-            if (typeof part === 'string') fullB64 += part;
+            if (typeof part === 'string') {
+              fullB64 += part;
+              downloadedBytes += Math.floor(part.length * 0.75);
+              if (!estTotal) estTotal = Math.round((downloadedBytes / (i + 1)) * count);
+            }
+            if (typeof onStatus === 'function') {
+              const pct = Math.min(99, Math.round(((i + 1) / count) * 100));
+              onStatus({
+                label: 'Downloading PDF from Cloud...',
+                receivedBytes: downloadedBytes,
+                totalBytes: Math.max(estTotal, downloadedBytes),
+                percent: pct
+              });
+            }
+          }
+          if (typeof onStatus === 'function') {
+            onStatus({ label: 'Opening HD Reader...', receivedBytes: downloadedBytes, totalBytes: downloadedBytes, percent: 100 });
           }
           return base64ToUint8(fullB64);
         }
@@ -2988,6 +3191,80 @@
         return false;
       }
 
+      function renderCommonExamSubjectSelectors() {
+        const wrap = document.getElementById('commonExamsCheckboxes');
+        const box = document.getElementById('commonExamSubjectsContainer');
+        const mainSubjSel = document.getElementById('pdfSubjectInput');
+        if (!wrap || !box) return;
+
+        const prevSelected = {};
+        box.querySelectorAll('select[data-exam-subj-select]').forEach(function (sel) {
+          prevSelected[sel.getAttribute('data-exam-subj-select')] = sel.value;
+        });
+
+        const checkedIds = [];
+        wrap.querySelectorAll('input[type="checkbox"]:checked').forEach(function (cb) {
+          if (cb.value) checkedIds.push(cb.value);
+        });
+
+        box.innerHTML = '';
+        if (!checkedIds.length) {
+          box.classList.add('hidden');
+          return;
+        }
+        box.classList.remove('hidden');
+
+        const mainSubjObj = mainSubjSel ? state.subjects.find(function (s) { return s.id === mainSubjSel.value; }) : null;
+        const mainNormName = mainSubjObj ? String(mainSubjObj.name || '').trim().toLowerCase() : '';
+
+        const hint = document.createElement('div');
+        hint.className = 'text-[11px] font-bold text-emerald-800';
+        hint.textContent = 'Select Subject for each checked Exam:';
+        box.appendChild(hint);
+
+        checkedIds.forEach(function (exId) {
+          const exObj = state.exams.find(function (e) { return e.id === exId; });
+          const exName = exObj ? exObj.name : exId;
+          const exSubjects = state.subjects.filter(function (s) { return s.examId === exId; });
+
+          const row = document.createElement('div');
+          row.className = 'flex items-center gap-2';
+
+          const lbl = document.createElement('span');
+          lbl.className = 'text-xs font-bold text-slate-700 w-24 shrink-0 truncate';
+          lbl.textContent = exName + ' Subject:';
+
+          const sel = document.createElement('select');
+          sel.setAttribute('data-exam-subj-select', exId);
+          sel.className = 'min-w-0 flex-1 px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500';
+
+          let autoMatchId = '';
+          exSubjects.forEach(function (s) {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.name;
+            sel.appendChild(opt);
+            if (mainSubjObj && s.id === mainSubjObj.id) autoMatchId = s.id;
+            else if (!autoMatchId && mainNormName && String(s.name || '').trim().toLowerCase() === mainNormName) autoMatchId = s.id;
+          });
+
+          if (!exSubjects.length) {
+            const opt = document.createElement('option');
+            opt.value = '__AUTO__';
+            opt.textContent = mainSubjObj ? (mainSubjObj.name + ' (Auto-Create)') : 'General (Auto-Create)';
+            sel.appendChild(opt);
+          } else if (prevSelected[exId] && exSubjects.some(function (s) { return s.id === prevSelected[exId]; })) {
+            sel.value = prevSelected[exId];
+          } else if (autoMatchId) {
+            sel.value = autoMatchId;
+          }
+
+          row.appendChild(lbl);
+          row.appendChild(sel);
+          box.appendChild(row);
+        });
+      }
+
       function renderCommonExamCheckboxes(forceUncheckAll) {
         const wrap = document.getElementById('commonExamsCheckboxes');
         if (!wrap) return;
@@ -3009,12 +3286,14 @@
           cb.value = ex.id;
           cb.className = 'rounded accent-emerald-600 w-3.5 h-3.5';
           cb.checked = !forceUncheckAll && !!prevChecked[ex.id];
+          cb.addEventListener('change', renderCommonExamSubjectSelectors);
           const span = document.createElement('span');
           span.textContent = ex.name;
           lbl.appendChild(cb);
           lbl.appendChild(span);
           wrap.appendChild(lbl);
         });
+        renderCommonExamSubjectSelectors();
       }
 
       function syncUploadPickerLabels() {
@@ -3193,7 +3472,10 @@
                   '<div class="flex items-center gap-1 shrink-0">' +
                     '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">' + count + (count === 1 ? ' PDF' : ' PDFs') + '</span>' +
                     (state.isAdmin
-                      ? '<button type="button" data-edit-subj="' + escapeHtml(subj.id) + '" title="Edit / Delete Subject" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">' +
+                      ? '<button type="button" data-transfer-subj="' + escapeHtml(subj.id) + '" title="Send Subject to Another Exam (Common Storage)" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition">' +
+                          '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>' +
+                        '</button>' +
+                        '<button type="button" data-edit-subj="' + escapeHtml(subj.id) + '" title="Edit / Delete Subject" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">' +
                           '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>' +
                         '</button>'
                       : '') +
@@ -3226,6 +3508,11 @@
                 openEditSubjectModal(subj);
               });
               card.addEventListener('click', function (e) {
+                if (e.target.closest('[data-transfer-subj]')) {
+                  e.stopPropagation();
+                  openTransferSubjectModal(subj);
+                  return;
+                }
                 if (e.target.closest('[data-edit-subj]')) {
                   e.stopPropagation();
                   openEditSubjectModal(subj);
@@ -3368,9 +3655,23 @@
         emptyState.classList.add('hidden');
 
         filtered.forEach(function (pdf) {
-          const subj = state.subjects.find(function (s) { return s.id === pdf.subjectId; }) || { name: 'General', color: 'indigo' };
+          const linkedSubjIds = getPdfSubjectIds(pdf);
+          const displaySubjId = (state.selectedSubject !== 'ALL' && linkedSubjIds.indexOf(state.selectedSubject) !== -1)
+            ? state.selectedSubject
+            : pdf.subjectId;
+          const subj = state.subjects.find(function (s) { return s.id === displaySubjId; }) ||
+            state.subjects.find(function (s) { return s.id === pdf.subjectId; }) || { name: 'General', color: 'indigo' };
+          const displayExamObj = subj && subj.examId ? state.exams.find(function (e) { return e.id === subj.examId; }) : null;
+          const displayExamLabel = (displayExamObj ? displayExamObj.name : (pdf.exam || 'All Exams')) +
+            (linkedSubjIds.length > 1 ? ' • Shared (' + linkedSubjIds.length + ')' : '');
           const card = document.createElement('div');
           card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4';
+
+          const transferBtnHtml = state.isAdmin
+            ? '<button data-action="transfer" class="p-2 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition" title="Send PDF to Another Exam / Subject (Common Storage)">' +
+                '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>' +
+              '</button>'
+            : '';
 
           const deleteBtnHtml = state.isAdmin
             ? '<button data-action="delete" class="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition" title="Delete PDF">' +
@@ -3385,7 +3686,7 @@
                   escapeHtml(subj.name) +
                 '</span>' +
                 '<span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">' +
-                  escapeHtml(pdf.exam || 'All Exams') +
+                  escapeHtml(displayExamLabel) +
                 '</span>' +
               '</div>' +
               '<div class="flex items-start gap-3">' +
@@ -3427,6 +3728,7 @@
                              '</span>';
                     })()
                   : '') +
+                transferBtnHtml +
                 deleteBtnHtml +
                 '<button data-action="download" title="' + (pdf.downloadPassword ? 'Save to Phone / Gallery (Password Protected)' : 'Direct Download PDF') + '" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 hover:border-emerald-200 transition">' +
                   '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>' +
@@ -3449,12 +3751,26 @@
             });
           }
 
+          const transferBtn = card.querySelector('[data-action="transfer"]');
+          if (transferBtn) {
+            transferBtn.addEventListener('click', function () {
+              openTransferPdfModal(pdf);
+            });
+          }
+
           const delBtn = card.querySelector('[data-action="delete"]');
           if (delBtn) {
             delBtn.addEventListener('click', function () {
               state.pendingDeleteId = pdf.id;
-              document.getElementById('deleteConfirmText').textContent =
-                'Delete "' + pdf.title + '"? Students will no longer be able to read this PDF.';
+              const linkedIds = getPdfSubjectIds(pdf);
+              const unlinkBtn = document.getElementById('unlinkOnlyDeleteBtn');
+              const isMultiLinkedInSubj = state.selectedSubject !== 'ALL' && linkedIds.length > 1 && linkedIds.indexOf(state.selectedSubject) !== -1;
+              if (unlinkBtn) {
+                unlinkBtn.classList.toggle('hidden', !isMultiLinkedInSubj);
+              }
+              document.getElementById('deleteConfirmText').textContent = isMultiLinkedInSubj
+                ? 'This PDF is shared across ' + linkedIds.length + ' subjects/exams (Common Storage). Remove it only from this subject, or delete it from all exams?'
+                : 'Delete "' + pdf.title + '"? Students will no longer be able to read this PDF.';
               document.getElementById('deleteConfirmModal').classList.remove('hidden');
             });
           }
@@ -3540,29 +3856,51 @@
         }
 
         async function fetchGoogleDrivePdfBytes(fid, onStatus) {
-          // Official Google Drive API v3 direct media stream (CORS-enabled, works for any public Drive PDF!)
+          // Official Google Drive API v3: pre-fetch exact size metadata (80ms) + stream live % / MB downloaded / MB pending!
           const gdriveApiKey = ['AIzaSy', 'B0Ikkd4-', 'UiQGFH6yUN-', 'hJ_9hhBVsZOCpA'].join('');
+          const metaUrl = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid) + '?fields=size&key=' + encodeURIComponent(gdriveApiKey);
           const apiUrl = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid) + '?alt=media&key=' + encodeURIComponent(gdriveApiKey);
           try {
-            if (typeof onStatus === 'function') onStatus('Downloading Google Drive PDF to HD Reader...');
+            let knownTotal = 0;
+            if (typeof onStatus === 'function') {
+              onStatus({ label: 'Connecting to Google Drive...', receivedBytes: 0, totalBytes: 0, percent: 2 });
+            }
+            try {
+              const mr = await fetch(metaUrl);
+              if (mr.ok) {
+                const mj = await mr.json();
+                if (mj && mj.size) knownTotal = parseInt(mj.size, 10) || 0;
+              }
+            } catch (e) {}
+
+            if (typeof onStatus === 'function') {
+              onStatus({ label: 'Downloading Google Drive PDF...', receivedBytes: 0, totalBytes: knownTotal, percent: 4 });
+            }
             const res = await fetch(apiUrl);
             if (res.ok) {
-              const totalLen = parseInt(res.headers.get('content-length') || '0', 10);
-              if (res.body && typeof res.body.getReader === 'function' && totalLen > 0) {
+              const hdrLen = parseInt(res.headers.get('content-length') || '0', 10);
+              const totalLen = knownTotal || hdrLen || 0;
+              if (res.body && typeof res.body.getReader === 'function') {
                 const reader = res.body.getReader();
                 const chunks = [];
                 let received = 0;
+                let lastUiUpdate = 0;
                 while (true) {
                   const step = await reader.read();
                   if (step.done) break;
                   if (step.value) {
                     chunks.push(step.value);
                     received += step.value.byteLength;
-                    if (typeof onStatus === 'function') {
-                      const pct = Math.min(99, Math.round((received / totalLen) * 100));
-                      onStatus('Loading Google Drive PDF (' + pct + '%)...');
+                    const nowTs = Date.now();
+                    if (typeof onStatus === 'function' && (nowTs - lastUiUpdate > 120 || (totalLen > 0 && received >= totalLen))) {
+                      lastUiUpdate = nowTs;
+                      const pct = totalLen > 0 ? Math.min(99, Math.round((received / totalLen) * 100)) : Math.min(95, Math.round(received / 250000));
+                      onStatus({ label: 'Downloading Google Drive PDF...', receivedBytes: received, totalBytes: totalLen, percent: pct });
                     }
                   }
+                }
+                if (typeof onStatus === 'function') {
+                  onStatus({ label: 'Opening HD Reader...', receivedBytes: received, totalBytes: received, percent: 100 });
                 }
                 const merged = new Uint8Array(received);
                 let offset = 0;
@@ -3625,9 +3963,13 @@
           if (gDriveMatch && gDriveMatch[1]) {
             const fid = gDriveMatch[1];
             const embedUrl = 'https://drive.google.com/file/d/' + fid + '/preview';
-            loading.textContent = 'Opening Google Drive PDF in HD Reader...';
-            const driveBytes = await fetchGoogleDrivePdfBytes(fid, function (msg) {
-              loading.textContent = msg;
+            renderPlayStoreDownloadCard(loading, { label: 'Opening Google Drive PDF...', receivedBytes: 0, totalBytes: parseSizeLabelToBytes(pdf.sizeLabel), percent: 2 });
+            const driveBytes = await fetchGoogleDrivePdfBytes(fid, function (prog) {
+              if (typeof prog === 'string') {
+                renderPlayStoreDownloadCard(loading, { label: prog, receivedBytes: 0, totalBytes: 0, percent: 10 });
+              } else {
+                renderPlayStoreDownloadCard(loading, prog);
+              }
             });
             if (driveBytes) {
               bytes = driveBytes;
@@ -3637,14 +3979,19 @@
               mountGoogleDriveIframeFallback(embedUrl);
               return;
             }
-            loading.textContent = 'Loading PDF pages...';
+            loading.textContent = 'Rendering HD PDF pages...';
           }
 
           if (!bytes) try {
-            loading.textContent = 'Downloading PDF from DR.Education Cloud...';
-            bytes = await downloadPdfFromRemoteUrl(pdf.remoteUrl, function (msg) {
-              loading.textContent = msg;
-            });
+            const expBytes = parseSizeLabelToBytes(pdf.sizeLabel);
+            renderPlayStoreDownloadCard(loading, { label: 'Downloading PDF from Cloud...', receivedBytes: 0, totalBytes: expBytes, percent: 2 });
+            bytes = await downloadPdfFromRemoteUrl(pdf.remoteUrl, function (prog) {
+              if (typeof prog === 'string') {
+                renderPlayStoreDownloadCard(loading, { label: prog, receivedBytes: 0, totalBytes: expBytes, percent: 20 });
+              } else {
+                renderPlayStoreDownloadCard(loading, prog);
+              }
+            }, expBytes);
             if (bytes) {
               await savePdfBytes(pdf.id, bytes);
             }
@@ -4626,7 +4973,14 @@
               if (cb.value && checkedExamIds.indexOf(cb.value) === -1) checkedExamIds.push(cb.value);
             });
             const normSubjName = (subjObjForLog.name || '').trim().toLowerCase();
+            const subjBoxWrap = document.getElementById('commonExamSubjectsContainer');
             checkedExamIds.forEach(function (exId) {
+              const chosenSel = subjBoxWrap ? subjBoxWrap.querySelector('select[data-exam-subj-select="' + exId + '"]') : null;
+              const chosenSubjId = chosenSel ? chosenSel.value : '';
+              if (chosenSubjId && chosenSubjId !== '__AUTO__') {
+                if (linkedSubjectIds.indexOf(chosenSubjId) === -1) linkedSubjectIds.push(chosenSubjId);
+                return;
+              }
               if (exId === subjObjForLog.examId) {
                 if (linkedSubjectIds.indexOf(subjIdVal) === -1) linkedSubjectIds.push(subjIdVal);
                 return;
@@ -4725,6 +5079,7 @@
         const allChecked = boxes.length > 0 && boxes.every(function (b) { return b.checked; });
         boxes.forEach(function (b) { b.checked = !allChecked; });
         this.textContent = allChecked ? 'Select All' : 'Unselect All';
+        renderCommonExamSubjectSelectors();
       });
 
       // === Searchable Picker Modal for Upload PDF (Exam & Subject with Live Search Bar) ===
@@ -5113,6 +5468,368 @@
         showToast(syncedDel ? 'PDF deleted from all students\' devices!' : 'PDF deleted locally (check internet)');
       });
 
+      // Unlink PDF from current subject only (preserves Common Storage in other exams!)
+      document.getElementById('unlinkOnlyDeleteBtn').addEventListener('click', async function () {
+        if (!state.isAdmin || !state.pendingDeleteId || state.selectedSubject === 'ALL') return;
+        const id = state.pendingDeleteId;
+        const targetPdf = state.pdfs.find(function (p) { return p.id === id; });
+        if (targetPdf) {
+          const left = getPdfSubjectIds(targetPdf).filter(function (sid) { return sid !== state.selectedSubject; });
+          if (left.length > 0) {
+            targetPdf.subjectIds = left;
+            targetPdf.subjectId = left[0];
+            const firstSubj = state.subjects.find(function (s) { return s.id === left[0]; });
+            const firstExam = firstSubj ? state.exams.find(function (ex) { return ex.id === firstSubj.examId; }) : null;
+            if (firstExam) targetPdf.exam = firstExam.name;
+            safeSet(STORAGE_KEY_META, state.pdfs);
+            const synced = await pushCatalogToCloud();
+            state.pendingDeleteId = null;
+            document.getElementById('deleteConfirmModal').classList.add('hidden');
+            renderAll();
+            showToast(synced ? 'Removed from this subject only (kept in other exams)!' : 'Removed locally (check internet)');
+            return;
+          }
+        }
+        document.getElementById('deleteConfirmModal').classList.add('hidden');
+      });
+
+      // === Transfer / Send Entire Subject to Another Exam (Common Storage 1x) ===
+      let transferSourceSubjectId = null;
+
+      function openTransferSubjectModal(subj) {
+        if (!state.isAdmin || !subj) return;
+        transferSourceSubjectId = subj.id;
+        const sourceExam = state.exams.find(function (e) { return e.id === subj.examId; });
+        const pdfCount = state.pdfs.filter(function (p) { return pdfBelongsToSubject(p, subj.id); }).length;
+        const subEl = document.getElementById('transferSubjectSubtitle');
+        if (subEl) {
+          subEl.textContent = (sourceExam ? sourceExam.name + ' → ' : '') + subj.name + ' (' + pdfCount + (pdfCount === 1 ? ' PDF' : ' PDFs') + ')';
+        }
+
+        const listEl = document.getElementById('transferSubjectExamsList');
+        if (listEl) {
+          listEl.innerHTML = '';
+          const otherExams = state.exams.filter(function (ex) { return ex.id !== subj.examId; });
+          if (otherExams.length === 0) {
+            listEl.innerHTML = '<p class="col-span-full text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-3 font-medium">Koi dusra Exam available nahi hai. Pehle "Add Exam" se naya exam banayein.</p>';
+          } else {
+            otherExams.forEach(function (ex) {
+              const lbl = document.createElement('label');
+              lbl.className = 'flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer transition';
+              lbl.innerHTML =
+                '<input type="checkbox" value="' + escapeHtml(ex.id) + '" class="rounded text-indigo-600 focus:ring-indigo-500" />' +
+                '<div class="min-w-0">' +
+                  '<p class="text-xs font-bold text-slate-900 truncate">' + escapeHtml(ex.name) + '</p>' +
+                  '<p class="text-[10px] text-slate-500 truncate">' + escapeHtml(ex.tagline || 'Exam Folder') + '</p>' +
+                '</div>';
+              listEl.appendChild(lbl);
+            });
+          }
+        }
+        const defaultRadio = document.querySelector('input[name="transferSubjectMode"][value="link"]');
+        if (defaultRadio) defaultRadio.checked = true;
+        document.getElementById('transferSubjectModal').classList.remove('hidden');
+      }
+
+      function closeTransferSubjectModalUI() {
+        transferSourceSubjectId = null;
+        document.getElementById('transferSubjectModal').classList.add('hidden');
+      }
+      document.getElementById('closeTransferSubjectModal').addEventListener('click', closeTransferSubjectModalUI);
+      document.getElementById('cancelTransferSubjectBtn').addEventListener('click', closeTransferSubjectModalUI);
+
+      document.getElementById('transferSubjectForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!state.isAdmin || !transferSourceSubjectId) return;
+        const sourceSubj = state.subjects.find(function (s) { return s.id === transferSourceSubjectId; });
+        if (!sourceSubj) return;
+
+        const checkedExamIds = Array.from(document.querySelectorAll('#transferSubjectExamsList input[type="checkbox"]:checked'))
+          .map(function (cb) { return cb.value; })
+          .filter(Boolean);
+        if (checkedExamIds.length === 0) {
+          showToast('Please select at least 1 target Exam');
+          return;
+        }
+
+        const modeEl = document.querySelector('input[name="transferSubjectMode"]:checked');
+        const mode = modeEl ? modeEl.value : 'link';
+        const btn = document.getElementById('btnConfirmTransferSubject');
+        if (btn) { btn.disabled = true; btn.textContent = 'Transferring...'; }
+
+        try {
+          const sourcePdfs = state.pdfs.filter(function (p) { return pdfBelongsToSubject(p, sourceSubj.id); });
+          const targetExamNames = [];
+
+          if (mode === 'move' && checkedExamIds.length === 1) {
+            const targetExId = checkedExamIds[0];
+            const targetEx = state.exams.find(function (ex) { return ex.id === targetExId; });
+            if (targetEx) targetExamNames.push(targetEx.name);
+
+            const normName = (sourceSubj.name || '').trim().toLowerCase();
+            const existingTargetSubj = state.subjects.find(function (s) {
+              return s.examId === targetExId && s.id !== sourceSubj.id && (s.name || '').trim().toLowerCase() === normName;
+            });
+
+            if (existingTargetSubj) {
+              // Merge all PDFs into existing target subject with 1x common storage & remove old subject folder
+              sourcePdfs.forEach(function (p) {
+                const ids = getPdfSubjectIds(p).filter(function (sid) { return sid !== sourceSubj.id; });
+                if (ids.indexOf(existingTargetSubj.id) === -1) ids.push(existingTargetSubj.id);
+                p.subjectIds = ids;
+                p.subjectId = ids[0];
+                if (targetEx && ids.length === 1) p.exam = targetEx.name;
+              });
+              state.subjects = state.subjects.filter(function (s) { return s.id !== sourceSubj.id; });
+              if (state.selectedSubject === sourceSubj.id) state.selectedSubject = 'ALL';
+            } else {
+              sourceSubj.examId = targetExId;
+              sourcePdfs.forEach(function (p) {
+                const ids = getPdfSubjectIds(p);
+                if (targetEx && ids.length === 1) p.exam = targetEx.name;
+              });
+            }
+          } else {
+            // Link / Share in target exam(s) with 1x Common Storage (and if mode === 'move' with multiple exams, move original to 1st & link rest)
+            const normName = (sourceSubj.name || '').trim().toLowerCase();
+            checkedExamIds.forEach(function (targetExId, idx) {
+              const targetEx = state.exams.find(function (ex) { return ex.id === targetExId; });
+              if (targetEx) targetExamNames.push(targetEx.name);
+
+              if (mode === 'move' && idx === 0) {
+                sourceSubj.examId = targetExId;
+                return;
+              }
+              let targetSubj = state.subjects.find(function (s) {
+                return s.examId === targetExId && (s.name || '').trim().toLowerCase() === normName;
+              });
+              if (!targetSubj) {
+                targetSubj = {
+                  id: (sourceSubj.name || 'subj').toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + targetExId + '_' + Date.now().toString(36).slice(-3) + idx,
+                  examId: targetExId,
+                  name: sourceSubj.name,
+                  tagline: sourceSubj.tagline || 'Exam Preparation',
+                  color: sourceSubj.color || 'indigo'
+                };
+                state.subjects.push(targetSubj);
+              }
+              sourcePdfs.forEach(function (p) {
+                const ids = getPdfSubjectIds(p);
+                if (ids.indexOf(targetSubj.id) === -1) ids.push(targetSubj.id);
+                p.subjectIds = ids;
+                p.subjectId = p.subjectId || ids[0];
+              });
+            });
+          }
+
+          safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
+          safeSet(STORAGE_KEY_META, state.pdfs);
+          const synced = await pushCatalogToCloud();
+          closeTransferSubjectModalUI();
+          renderAll();
+          showToast(
+            synced
+              ? ('"' + sourceSubj.name + '" (' + sourcePdfs.length + ' PDFs) ' + (mode === 'move' ? 'moved' : 'linked') + ' to ' + targetExamNames.join(', ') + ' (Common Storage 1x)!')
+              : 'Transferred locally (check internet)'
+          );
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Transfer Subject'; }
+        }
+      });
+
+      // === Transfer / Send Individual PDF to Another Exam's Subject (Common Storage 1x) ===
+      let transferSourcePdfId = null;
+      let transferPdfTargetMode = 'existing'; // 'existing' | 'new'
+
+      function setTransferPdfSubjectMode(mode) {
+        transferPdfTargetMode = mode === 'new' ? 'new' : 'existing';
+        const existTab = document.getElementById('btnTransferPdfExistingTab');
+        const newTab = document.getElementById('btnTransferPdfNewTab');
+        const existWrap = document.getElementById('transferPdfExistingWrap');
+        const newWrap = document.getElementById('transferPdfNewWrap');
+
+        if (transferPdfTargetMode === 'new') {
+          if (existTab) existTab.className = 'py-2 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+          if (newTab) newTab.className = 'py-2 px-3 rounded-xl text-xs font-bold border border-indigo-500 bg-indigo-50 text-indigo-700 transition';
+          if (existWrap) existWrap.classList.add('hidden');
+          if (newWrap) newWrap.classList.remove('hidden');
+          const inp = document.getElementById('transferPdfNewSubjectName');
+          if (inp) setTimeout(function () { inp.focus(); }, 50);
+        } else {
+          if (existTab) existTab.className = 'py-2 px-3 rounded-xl text-xs font-bold border border-indigo-500 bg-indigo-50 text-indigo-700 transition';
+          if (newTab) newTab.className = 'py-2 px-3 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+          if (existWrap) existWrap.classList.remove('hidden');
+          if (newWrap) newWrap.classList.add('hidden');
+        }
+      }
+
+      function populateTransferPdfSubjects() {
+        const examSel = document.getElementById('transferPdfExamSelect');
+        const subjSel = document.getElementById('transferPdfSubjectSelect');
+        const hintEl = document.getElementById('transferPdfNoSubjHint');
+        if (!examSel || !subjSel) return;
+        const targetExamId = examSel.value;
+        const exSubjs = state.subjects.filter(function (s) { return s.examId === targetExamId; });
+        subjSel.innerHTML = '';
+        if (exSubjs.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'No subjects in this exam yet';
+          subjSel.appendChild(opt);
+          if (hintEl) hintEl.classList.remove('hidden');
+          setTransferPdfSubjectMode('new');
+        } else {
+          if (hintEl) hintEl.classList.add('hidden');
+          exSubjs.forEach(function (s) {
+            const opt = document.createElement('option');
+            opt.value = s.id;
+            opt.textContent = s.name;
+            subjSel.appendChild(opt);
+          });
+        }
+      }
+
+      function openTransferPdfModal(pdf) {
+        if (!state.isAdmin || !pdf) return;
+        transferSourcePdfId = pdf.id;
+        const subEl = document.getElementById('transferPdfSubtitle');
+        if (subEl) subEl.textContent = pdf.title || pdf.fileName || 'Study PDF';
+
+        const examSel = document.getElementById('transferPdfExamSelect');
+        if (examSel) {
+          examSel.innerHTML = '';
+          const curSubjObj = state.subjects.find(function (s) {
+            return s.id === (state.selectedSubject !== 'ALL' ? state.selectedSubject : pdf.subjectId);
+          });
+          const curExamId = curSubjObj ? curSubjObj.examId : state.selectedExam;
+          let firstOtherExamId = '';
+          state.exams.forEach(function (ex) {
+            const opt = document.createElement('option');
+            opt.value = ex.id;
+            opt.textContent = ex.name + (ex.id === curExamId ? ' (Current)' : '');
+            examSel.appendChild(opt);
+            if (!firstOtherExamId && ex.id !== curExamId) firstOtherExamId = ex.id;
+          });
+          if (firstOtherExamId) examSel.value = firstOtherExamId;
+        }
+
+        const newNameInp = document.getElementById('transferPdfNewSubjectName');
+        const newTagInp = document.getElementById('transferPdfNewSubjectTagline');
+        if (newNameInp) newNameInp.value = '';
+        if (newTagInp) newTagInp.value = '';
+
+        setTransferPdfSubjectMode('existing');
+        populateTransferPdfSubjects();
+
+        const defaultRadio = document.querySelector('input[name="transferPdfMode"][value="link"]');
+        if (defaultRadio) defaultRadio.checked = true;
+        document.getElementById('transferPdfModal').classList.remove('hidden');
+      }
+
+      function closeTransferPdfModalUI() {
+        transferSourcePdfId = null;
+        document.getElementById('transferPdfModal').classList.add('hidden');
+      }
+      document.getElementById('closeTransferPdfModal').addEventListener('click', closeTransferPdfModalUI);
+      document.getElementById('cancelTransferPdfBtn').addEventListener('click', closeTransferPdfModalUI);
+      document.getElementById('btnTransferPdfExistingTab').addEventListener('click', function () {
+        setTransferPdfSubjectMode('existing');
+      });
+      document.getElementById('btnTransferPdfNewTab').addEventListener('click', function () {
+        setTransferPdfSubjectMode('new');
+      });
+      document.getElementById('transferPdfExamSelect').addEventListener('change', function () {
+        setTransferPdfSubjectMode('existing');
+        populateTransferPdfSubjects();
+      });
+
+      document.getElementById('transferPdfForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!state.isAdmin || !transferSourcePdfId) return;
+        const pdf = state.pdfs.find(function (p) { return p.id === transferSourcePdfId; });
+        if (!pdf) return;
+
+        const targetExamId = document.getElementById('transferPdfExamSelect').value;
+        const targetExam = state.exams.find(function (ex) { return ex.id === targetExamId; });
+        if (!targetExamId || !targetExam) {
+          showToast('Please select a target Exam');
+          return;
+        }
+
+        let targetSubjId = '';
+        let targetSubjName = '';
+
+        if (transferPdfTargetMode === 'new') {
+          const newName = (document.getElementById('transferPdfNewSubjectName').value || '').trim();
+          const newTag = (document.getElementById('transferPdfNewSubjectTagline').value || '').trim() || 'Exam Preparation';
+          if (!newName) {
+            showToast('Please enter a New Subject Name');
+            return;
+          }
+          const normNew = newName.toLowerCase();
+          let existing = state.subjects.find(function (s) {
+            return s.examId === targetExamId && (s.name || '').trim().toLowerCase() === normNew;
+          });
+          if (!existing) {
+            existing = {
+              id: newName.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + targetExamId + '_' + Date.now().toString(36).slice(-4),
+              examId: targetExamId,
+              name: newName,
+              tagline: newTag,
+              color: 'indigo'
+            };
+            state.subjects.push(existing);
+          }
+          targetSubjId = existing.id;
+          targetSubjName = existing.name;
+        } else {
+          targetSubjId = document.getElementById('transferPdfSubjectSelect').value;
+          const subjObj = state.subjects.find(function (s) { return s.id === targetSubjId; });
+          if (!targetSubjId || !subjObj) {
+            showToast('Please select a Subject or create a New Subject');
+            return;
+          }
+          targetSubjName = subjObj.name;
+        }
+
+        const modeEl = document.querySelector('input[name="transferPdfMode"]:checked');
+        const mode = modeEl ? modeEl.value : 'link';
+        const btn = document.getElementById('btnConfirmTransferPdf');
+        if (btn) { btn.disabled = true; btn.textContent = 'Transferring...'; }
+
+        try {
+          let ids = getPdfSubjectIds(pdf);
+          const currentContextSubjId = (state.selectedSubject !== 'ALL' && ids.indexOf(state.selectedSubject) !== -1)
+            ? state.selectedSubject
+            : pdf.subjectId;
+
+          if (mode === 'move' && currentContextSubjId && currentContextSubjId !== targetSubjId) {
+            ids = ids.filter(function (sid) { return sid !== currentContextSubjId; });
+          }
+          if (ids.indexOf(targetSubjId) === -1) {
+            ids.push(targetSubjId);
+          }
+          pdf.subjectIds = ids;
+          pdf.subjectId = ids[0] || targetSubjId;
+          if (mode === 'move' && ids.length === 1) {
+            pdf.exam = targetExam.name;
+          }
+
+          safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
+          safeSet(STORAGE_KEY_META, state.pdfs);
+          const synced = await pushCatalogToCloud();
+          closeTransferPdfModalUI();
+          renderAll();
+          showToast(
+            synced
+              ? ('PDF ' + (mode === 'move' ? 'moved' : 'linked') + ' to ' + targetExam.name + ' → ' + targetSubjName + ' (Common Storage 1x)!')
+              : 'PDF transferred locally (check internet)'
+          );
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Transfer PDF'; }
+        }
+      });
+
       // Reader Controls
       document.getElementById('closeReaderModal').addEventListener('click', function () {
         if (readerState.renderTask) {
@@ -5125,6 +5842,18 @@
         }
         readerState.isRendering = false;
         readerState.pendingPage = null;
+        if (typeof thumbObserver !== 'undefined' && thumbObserver) {
+          try { thumbObserver.disconnect(); } catch (e) {}
+          thumbObserver = null;
+        }
+        if (typeof pageObserver !== 'undefined' && pageObserver) {
+          try { pageObserver.disconnect(); } catch (e) {}
+          pageObserver = null;
+        }
+        const stackCleanup = document.getElementById('pdfPagesStack');
+        if (stackCleanup) stackCleanup.innerHTML = '';
+        const thumbsCleanup = document.getElementById('readerThumbsList');
+        if (thumbsCleanup) thumbsCleanup.innerHTML = '';
         if (isReaderFullScreen) setReaderFullScreen(false);
         document.getElementById('pdfReaderModal').classList.add('hidden');
       });
@@ -9881,6 +10610,7 @@
       checkAppUpdateFromCloud();
       fetchChatMessages(false);
       setInterval(function () {
+        if (document.visibilityState === 'hidden') return;
         const uploadModalEl = document.getElementById('uploadModal');
         if (uploadModalEl && !uploadModalEl.classList.contains('hidden')) return;
         pullCatalogFromCloud(true);
