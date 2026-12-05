@@ -301,17 +301,12 @@
       </div>
 
       <!-- Daily Motivational Quote Box (Auto-changes daily, exact same width as the card below) -->
-      <div id="homeDailyQuoteBox" class="w-full rounded-2xl bg-gradient-to-r from-amber-50 via-white to-indigo-50 border border-amber-200/80 px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm flex items-start gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+      <div id="homeDailyQuoteBox" class="w-full rounded-2xl bg-gradient-to-r from-amber-50 via-white to-indigo-50 border border-amber-200/80 px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-sm">
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/></svg>
         </div>
-        <div class="min-w-0 flex-1 space-y-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Daily Motivation</span>
-            <span id="homeDailyQuoteDate" class="text-[10px] font-bold text-slate-500 bg-white/80 border border-slate-200 px-2 py-0.5 rounded-full">Today</span>
-          </div>
+        <div class="min-w-0 flex-1">
           <p id="homeDailyQuoteText" class="text-xs sm:text-sm font-bold text-slate-800 leading-snug"></p>
-          <p id="homeDailyQuoteAuthor" class="text-[11px] font-semibold text-indigo-700"></p>
         </div>
       </div>
 
@@ -9602,18 +9597,10 @@
 
       function renderHomeDailyQuote() {
         const textEl = document.getElementById('homeDailyQuoteText');
-        const authorEl = document.getElementById('homeDailyQuoteAuthor');
-        const dateEl = document.getElementById('homeDailyQuoteDate');
         if (!textEl) return;
-        const now = new Date();
         const istDayIndex = Math.floor((Date.now() + 19800000) / 86400000);
         const quote = DAILY_MOTIVATION_QUOTES[istDayIndex % DAILY_MOTIVATION_QUOTES.length];
         textEl.textContent = '"' + quote.text + '"';
-        if (authorEl) authorEl.textContent = '— ' + quote.author;
-        if (dateEl) {
-          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-          dateEl.textContent = String(now.getDate()).padStart(2, '0') + ' ' + months[now.getMonth()];
-        }
       }
 
       function renderHomeDashboard() {
