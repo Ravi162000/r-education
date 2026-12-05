@@ -300,6 +300,21 @@
         <p id="homeGreetingSub" class="text-xs sm:text-sm text-slate-600 font-medium">Welcome to DR.Education &mdash; Choose a section below to start studying.</p>
       </div>
 
+      <!-- Daily Motivational Quote Box (Auto-changes daily, exact same width as the card below) -->
+      <div id="homeDailyQuoteBox" class="w-full rounded-2xl bg-gradient-to-r from-amber-50 via-white to-indigo-50 border border-amber-200/80 px-4 py-3 sm:px-5 sm:py-3.5 shadow-sm flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-sm mt-0.5">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/></svg>
+        </div>
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Daily Motivation</span>
+            <span id="homeDailyQuoteDate" class="text-[10px] font-bold text-slate-500 bg-white/80 border border-slate-200 px-2 py-0.5 rounded-full">Today</span>
+          </div>
+          <p id="homeDailyQuoteText" class="text-xs sm:text-sm font-bold text-slate-800 leading-snug"></p>
+          <p id="homeDailyQuoteAuthor" class="text-[11px] font-semibold text-indigo-700"></p>
+        </div>
+      </div>
+
       <!-- Top Branded Card: Centered DR.Education Logo + Home Boxes -->
       <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-7 shadow-xl space-y-5">
         <div class="flex flex-col items-center justify-center">
@@ -1943,10 +1958,24 @@
             </button>
           </div>
 
-          <!-- 1-Click Bulk Paste / CSV Importer -->
+          <!-- 1-Click Bulk Paste / HTML File Importer -->
           <div id="bulkQuestionPanel" class="hidden space-y-2.5">
+            <!-- Import directly from HTML Quiz / Test File -->
+            <div class="rounded-xl border border-dashed border-indigo-300 bg-indigo-50/70 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-indigo-900">Import Test from HTML File (.html / .htm)</p>
+                <p class="text-[11px] text-indigo-700/90 leading-snug">HTML quiz file, table, ya MCQ page select karein — questions automatically add ho jayenge.</p>
+              </div>
+              <div class="shrink-0">
+                <input id="bulkHtmlFileInput" type="file" accept=".html,.htm,text/html" class="hidden" />
+                <button id="btnImportBulkHtmlFile" type="button" class="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                  Choose HTML File
+                </button>
+              </div>
+            </div>
             <div class="text-[11px] text-slate-600 bg-white border border-slate-200 rounded-xl p-2.5 leading-relaxed">
-              <strong>Easy Format (Paste 50–100 Questions at once):</strong><br/>
+              <strong>Or Paste Text Directly (50–100 Questions at once):</strong><br/>
               <code>Q: Capital of Haryana?</code><br/>
               <code>A) Hisar | B) Chandigarh | C) Rohtak | D) Panipat</code> (ya alag lines me <code>A) ...</code>)<br/>
               <code>Ans: B</code> &nbsp;|&nbsp; <code>Sol: Chandigarh is the capital.</code> (optional)
@@ -8536,21 +8565,85 @@
         }
       }
 
+      const STORAGE_KEY_NOTIFIED_PDF_IDS = 'r_edu_notified_pdf_ids_v1';
+
+      function getNotifiedPdfIdMap() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_NOTIFIED_PDF_IDS);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return (parsed && typeof parsed === 'object') ? parsed : {};
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveNotifiedPdfIdMap(mapObj) {
+        try {
+          const keys = Object.keys(mapObj || {});
+          const trimmed = {};
+          const start = Math.max(0, keys.length - 400);
+          for (let i = start; i < keys.length; i++) trimmed[keys[i]] = true;
+          localStorage.setItem(STORAGE_KEY_NOTIFIED_PDF_IDS, JSON.stringify(trimmed));
+        } catch (e) {}
+      }
+
       function handleNewPdfNotifications(newlyAddedPdfs) {
-        if (!hasCompletedInitialCatalogSync) {
+        let notifiedMap = getNotifiedPdfIdMap();
+        if (!notifiedMap) {
+          notifiedMap = {};
+          (state.pdfs || []).forEach(function (p) { if (p && p.id) notifiedMap[p.id] = true; });
+          saveNotifiedPdfIdMap(notifiedMap);
           hasCompletedInitialCatalogSync = true;
           return;
         }
-        if (newlyAddedPdfs && newlyAddedPdfs.length > 0) {
-          const latest = newlyAddedPdfs[0];
-          const subj = state.subjects.find(function (s) { return s.id === latest.subjectId; });
-          const subjName = subj ? subj.name : 'Study Notes';
-          triggerREduNotification(
-            'New PDF Uploaded (' + subjName + ')',
-            latest.title || latest.fileName || 'New study PDF is now available!',
-            'pdf'
-          );
+
+        const nowMs = Date.now();
+        const recentCutoffMs = nowMs - (48 * 60 * 60 * 1000);
+        const candidates = [];
+        const seenInBatch = {};
+
+        if (Array.isArray(newlyAddedPdfs)) {
+          newlyAddedPdfs.forEach(function (p) {
+            if (p && p.id && !notifiedMap[p.id] && !seenInBatch[p.id] && !String(p.id).startsWith('sample_')) {
+              seenInBatch[p.id] = true;
+              candidates.push(p);
+            }
+          });
         }
+
+        if (!hasCompletedInitialCatalogSync) {
+          (state.pdfs || []).forEach(function (p) {
+            if (p && p.id && !notifiedMap[p.id] && !seenInBatch[p.id] && !String(p.id).startsWith('sample_')) {
+              if ((Number(p.uploadedAt) || 0) >= recentCutoffMs) {
+                seenInBatch[p.id] = true;
+                candidates.push(p);
+              } else {
+                notifiedMap[p.id] = true;
+              }
+            }
+          });
+        }
+        hasCompletedInitialCatalogSync = true;
+
+        if (!candidates.length) {
+          saveNotifiedPdfIdMap(notifiedMap);
+          return;
+        }
+
+        candidates.sort(function (a, b) { return (Number(a.uploadedAt) || 0) - (Number(b.uploadedAt) || 0); });
+        candidates.forEach(function (pdfItem, idx) {
+          notifiedMap[pdfItem.id] = true;
+          const subj = state.subjects.find(function (s) { return s.id === pdfItem.subjectId; });
+          const examObj = subj && subj.examId ? state.exams.find(function (ex) { return ex.id === subj.examId; }) : null;
+          const subjName = subj ? ((examObj ? examObj.name + ' - ' : '') + subj.name) : 'Study Notes';
+          const notifTitle = 'New PDF Uploaded (' + subjName + ')';
+          const notifBody = pdfItem.title || pdfItem.fileName || 'New study PDF is now available!';
+          setTimeout(function () {
+            triggerREduNotification(notifTitle, notifBody, 'pdf');
+          }, idx * 550);
+        });
+        saveNotifiedPdfIdMap(notifiedMap);
       }
 
       function handleNewChatNotification(messages) {
@@ -9468,6 +9561,61 @@
         });
       }
 
+      const DAILY_MOTIVATION_QUOTES = [
+        { text: 'Safalta ek din me nahi milti, lekin roz ki mehnat se ek din zaroor milti hai.', author: 'Keep Studying Daily' },
+        { text: 'Sapne wo nahi jo neend me aaye, sapne wo hain jo aapko sone na dein.', author: 'Dr. A.P.J. Abdul Kalam' },
+        { text: 'Aaj ka har ek ghanta padhai, kal ke sarkari selection ki neev hai.', author: 'DR.Education Motivation' },
+        { text: 'Jab tak todenge nahi, tab tak chhodenge nahi — apna target fix rakho!', author: 'Stay Focused' },
+        { text: 'Chhoti-chhoti roz ki progress hi bade result aur rank lati hai.', author: 'Consistency Wins' },
+        { text: 'Mushkilein unhi ke raaste me aati hain jo kuch bada karne ka hausla rakhte hain.', author: 'Never Give Up' },
+        { text: 'Revision hi selection ki sabse badi chabi hai — aaj jo padha use zaroor dohrayein.', author: 'Smart Study Tip' },
+        { text: 'Kamyabi ka koi shortcut nahi hota, bas lagatar mehnat aur sahi disha chahiye.', author: 'Hard Work Pays Off' },
+        { text: 'Apne maa-baap ke sapno ko yaad rakho, aalas apne aap door bhag jayega.', author: 'Stay Inspired' },
+        { text: 'Success is the sum of small efforts, repeated day in and day out.', author: 'Robert Collier' },
+        { text: 'Jo student roz mock test aur practice karta hai, exam hall me wahi jeetta hai.', author: 'Exam Strategy' },
+        { text: 'Waqt sabko milta hai zindagi badalne ke liye, par zindagi dobara nahi milti waqt badalne ke liye.', author: 'Value Your Time' },
+        { text: 'Himmat mat haaro, kyunki shuruat hamesha sabse mushkil hoti hai.', author: 'Keep Going' },
+        { text: 'Believe you can and you are halfway there.', author: 'Theodore Roosevelt' },
+        { text: 'Aaj ki thakan kal ki khushi aur vardi/selection me badal jayegi.', author: 'Dream Big' },
+        { text: 'Jitna bada sangharsh hoga, jeet utni hi shandaar hogi.', author: 'Swami Vivekananda' },
+        { text: 'Focus on your goal, not on the obstacles — har din apna best do.', author: 'Daily Focus' },
+        { text: 'Padhai ko bojh nahi, apne bhavishya ka sabse bada hathiyar samjho.', author: 'DR.Education' },
+        { text: 'Utho, jaago aur tab tak mat ruko jab tak lakshya prapt na ho jaye.', author: 'Swami Vivekananda' },
+        { text: 'Discipline aapko wahan le jata hai jahan motivation bhi nahi pahuncha pata.', author: 'Build Discipline' },
+        { text: 'Har subah ek naya mauka hai apne sapne ke ek kadam aur kareeb jaane ka.', author: 'Fresh Start' },
+        { text: 'Don’t watch the clock; do what it does — keep going!', author: 'Sam Levenson' },
+        { text: 'Khud par bharosa rakho, tum wo sab kar sakte ho jo tumne socha hai.', author: 'Self Belief' },
+        { text: 'Exam me luck nahi, aapki roz ki practice aur concepts kaam aate hain.', author: 'Concept Is Power' },
+        { text: 'Bade sapne dekhne wale kabhi chhoti rukawaton se nahi darte.', author: 'Think Big' },
+        { text: 'Aaj agar aap 1% bhi behtar bante ho, to saal bhar me aap 365% aage honge.', author: 'Daily Growth' },
+        { text: 'Mehnat itni khamoshi se karo ki tumhari kamyabi shor macha de.', author: 'Work In Silence' },
+        { text: 'Push yourself, because no one else is going to do it for you.', author: 'Self Motivation' },
+        { text: 'Galti karna bura nahi hai, galti se seekh kar aage na badhna bura hai.', author: 'Learn & Improve' },
+        { text: 'Jinke irade mazboot hote hain, unke liye koi bhi exam mushkil nahi hota.', author: 'Strong Willpower' },
+        { text: 'Your future is created by what you do today, not tomorrow.', author: 'Start Today' },
+        { text: 'Roz ke notes aur previous year papers hi topper banate hain.', author: 'Topper Habit' },
+        { text: 'Haar tab hoti hai jab maan liya jata hai, jeet tab hoti hai jab thaan liya jata hai.', author: 'Never Quit' },
+        { text: 'Dream it. Wish it. Do it. Aaj ka study target zaroor poora karein!', author: 'Action First' },
+        { text: 'Kamzor wo nahi jiske number kam aate hain, kamzor wo hai jo koshish chhod deta hai.', author: 'Keep Trying' },
+        { text: 'Hard work beats talent when talent doesn’t work hard.', author: 'Stay Dedicated' }
+      ];
+
+      function renderHomeDailyQuote() {
+        const textEl = document.getElementById('homeDailyQuoteText');
+        const authorEl = document.getElementById('homeDailyQuoteAuthor');
+        const dateEl = document.getElementById('homeDailyQuoteDate');
+        if (!textEl) return;
+        const now = new Date();
+        const istDayIndex = Math.floor((Date.now() + 19800000) / 86400000);
+        const quote = DAILY_MOTIVATION_QUOTES[istDayIndex % DAILY_MOTIVATION_QUOTES.length];
+        textEl.textContent = '"' + quote.text + '"';
+        if (authorEl) authorEl.textContent = '— ' + quote.author;
+        if (dateEl) {
+          const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+          dateEl.textContent = String(now.getDate()).padStart(2, '0') + ' ' + months[now.getMonth()];
+        }
+      }
+
       function renderHomeDashboard() {
         const homeSec = document.getElementById('homeDashboardSection');
         const notesSec = document.getElementById('pdfNotesWorkspace');
@@ -9496,6 +9644,9 @@
         const fullGreet = getTimeGreetingText() + ', ' + displayName + '!';
         if (greetEl) {
           greetEl.textContent = fullGreet;
+        }
+        if (typeof renderHomeDailyQuote === 'function') {
+          renderHomeDailyQuote();
         }
         const notesGreetEl = document.getElementById('notesGreetingLine');
         if (notesGreetEl) {
@@ -10238,41 +10389,201 @@
         showToast('Question #' + draftQuestions.length + ' added!');
       });
 
-      document.getElementById('btnParseBulkQuestions').addEventListener('click', function () {
-        const raw = document.getElementById('bulkQuestionsTextarea').value.trim();
-        if (!raw) { showToast('Paste questions first'); return; }
-        const blocks = raw.split(/(?:^|\n)(?=Q\s*\d*\s*[:.)]|\d+\s*[.)]\s+)/i).map(function (b) { return b.trim(); }).filter(Boolean);
-        let added = 0;
-        const ansMap = { a: 0, b: 1, c: 2, d: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+      function normalizeAnswerIndex(val, opts) {
+        if (typeof val === 'number' && !isNaN(val)) {
+          if (val >= 0 && val <= 3) return val;
+          if (val >= 1 && val <= 4) return val - 1;
+        }
+        const s = String(val || '').trim().toLowerCase();
+        const ansMap = { a: 0, b: 1, c: 2, d: 3, '0': 0, '1': 0, '2': 1, '3': 2, '4': 3 };
+        if (s in ansMap) return ansMap[s];
+        const m = s.match(/([a-d1-4])/);
+        if (m && m[1] in ansMap) return ansMap[m[1]];
+        if (Array.isArray(opts)) {
+          const idx = opts.findIndex(function (o) { return String(o || '').trim().toLowerCase() === s; });
+          if (idx >= 0 && idx <= 3) return idx;
+        }
+        return 0;
+      }
+
+      function parseQuestionsFromBulkText(raw) {
+        const parsed = [];
+        const cleanRaw = String(raw || '').trim();
+        if (!cleanRaw) return parsed;
+        const blocks = cleanRaw.split(/(?:^|\n)(?=(?:Question|Q)\s*\d*\s*[:.)-]|\d+\s*[.)]\s+)/i).map(function (b) { return b.trim(); }).filter(Boolean);
         blocks.forEach(function (blk) {
           const lines = blk.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
           if (!lines.length) return;
-          let qText = lines[0].replace(/^(?:Q\s*\d*\s*[:.)]|\d+\s*[.)])\s*/i, '').trim();
+          let qText = lines[0].replace(/^(?:(?:Question|Q)\s*\d*\s*[:.)-]|\d+\s*[.)])\s*/i, '').trim();
           const opts = ['', '', '', ''];
           let cor = 0;
           let sol = '';
           const rest = lines.slice(1).join('\n');
-          const mA = rest.match(/(?:^|[\n|])\s*A\s*[).:]\s*([^\n|]+)/i);
-          const mB = rest.match(/(?:^|[\n|])\s*B\s*[).:]\s*([^\n|]+)/i);
-          const mC = rest.match(/(?:^|[\n|])\s*C\s*[).:]\s*([^\n|]+)/i);
-          const mD = rest.match(/(?:^|[\n|])\s*D\s*[).:]\s*([^\n|]+)/i);
-          const mAns = rest.match(/(?:Ans|Answer)\s*[:.-]?\s*([A-D1-4])/i);
+          const mA = rest.match(/(?:^|[\n|])\s*\(?A\)?\s*[).:-]\s*([^\n|]+)/i);
+          const mB = rest.match(/(?:^|[\n|])\s*\(?B\)?\s*[).:-]\s*([^\n|]+)/i);
+          const mC = rest.match(/(?:^|[\n|])\s*\(?C\)?\s*[).:-]\s*([^\n|]+)/i);
+          const mD = rest.match(/(?:^|[\n|])\s*\(?D\)?\s*[).:-]\s*([^\n|]+)/i);
+          const mAns = rest.match(/(?:Ans|Answer|Correct(?:\s*Answer)?)\s*[:.-]?\s*\(?([A-D1-4])\)?/i);
           const mSol = rest.match(/(?:Sol|Solution|Exp|Explanation)\s*[:.-]\s*([\s\S]+)$/i);
           if (mA) opts[0] = mA[1].trim();
           if (mB) opts[1] = mB[1].trim();
           if (mC) opts[2] = mC[1].trim();
           if (mD) opts[3] = mD[1].trim();
-          if (mAns) cor = ansMap[mAns[1].toLowerCase()] || 0;
+          if (mAns) cor = normalizeAnswerIndex(mAns[1], opts);
           if (mSol) sol = mSol[1].trim();
           if (qText && opts[0] && opts[1] && opts[2] && opts[3]) {
-            draftQuestions.push({ text: qText, options: opts, correct: cor, solution: sol });
-            added++;
+            parsed.push({ text: qText, options: opts, correct: cor, solution: sol });
           }
         });
-        if (added > 0) {
+        return parsed;
+      }
+
+      function normalizeParsedJsonQuestion(item) {
+        if (!item || typeof item !== 'object') return null;
+        const text = String(item.text || item.question || item.q || item.title || '').trim();
+        let opts = [];
+        if (Array.isArray(item.options) && item.options.length >= 4) {
+          opts = item.options.slice(0, 4).map(function (o) { return String(typeof o === 'object' && o ? (o.text || o.label || '') : (o || '')).trim(); });
+        } else if (Array.isArray(item.opts) && item.opts.length >= 4) {
+          opts = item.opts.slice(0, 4).map(function (o) { return String(o || '').trim(); });
+        } else if (item.a || item.A || item.optionA || item.optA) {
+          opts = [
+            String(item.a || item.A || item.optionA || item.optA || '').trim(),
+            String(item.b || item.B || item.optionB || item.optB || '').trim(),
+            String(item.c || item.C || item.optionC || item.optC || '').trim(),
+            String(item.d || item.D || item.optionD || item.optD || '').trim()
+          ];
+        }
+        if (!text || opts.length < 4 || !opts[0] || !opts[1] || !opts[2] || !opts[3]) return null;
+        const rawAns = (item.correct !== undefined) ? item.correct : (item.answer !== undefined ? item.answer : (item.ans !== undefined ? item.ans : item.correctIndex));
+        const cor = normalizeAnswerIndex(rawAns, opts);
+        const sol = String(item.solution || item.explanation || item.sol || item.exp || '').trim();
+        return { text: text, options: opts, correct: cor, solution: sol };
+      }
+
+      function parseQuestionsFromHtmlString(htmlStr) {
+        const result = { title: '', questions: [], extractedText: '' };
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(String(htmlStr || ''), 'text/html');
+        const titleEl = doc.querySelector('h1, title');
+        if (titleEl && titleEl.textContent) {
+          result.title = titleEl.textContent.replace(/\s+/g, ' ').trim();
+        }
+
+        // Strategy 1: JSON / JS question arrays inside <script> tags
+        const scripts = Array.from(doc.querySelectorAll('script'));
+        for (let i = 0; i < scripts.length; i++) {
+          const scText = (scripts[i].textContent || '').trim();
+          if (!scText) continue;
+          if (scripts[i].type === 'application/json') {
+            try {
+              const j = JSON.parse(scText);
+              const arr = Array.isArray(j) ? j : (Array.isArray(j.questions) ? j.questions : []);
+              arr.forEach(function (it) {
+                const q = normalizeParsedJsonQuestion(it);
+                if (q) result.questions.push(q);
+              });
+              if (result.questions.length) return result;
+            } catch (e) {}
+          }
+          const arrMatch = scText.match(/(?:questions|quizData|mcqs|testData|quiz)\s*=\s*(\[[\s\S]*?\]);/i);
+          if (arrMatch && arrMatch[1]) {
+            try {
+              const parsedArr = (new Function('return ' + arrMatch[1]))();
+              if (Array.isArray(parsedArr)) {
+                parsedArr.forEach(function (it) {
+                  const q = normalizeParsedJsonQuestion(it);
+                  if (q) result.questions.push(q);
+                });
+                if (result.questions.length) return result;
+              }
+            } catch (e) {}
+          }
+        }
+
+        // Strategy 2: HTML <table> rows (Question | A | B | C | D | Answer [| Solution])
+        const tables = Array.from(doc.querySelectorAll('table'));
+        tables.forEach(function (tbl) {
+          const rows = Array.from(tbl.querySelectorAll('tr'));
+          rows.forEach(function (tr, rIdx) {
+            const cells = Array.from(tr.querySelectorAll('td, th')).map(function (c) { return (c.textContent || '').replace(/\s+/g, ' ').trim(); });
+            if (cells.length >= 6) {
+              if (rIdx === 0 && /question|option/i.test(cells[0] + ' ' + cells[1])) return;
+              const offset = (/^\d+[.)]?$/.test(cells[0]) && cells.length >= 7) ? 1 : 0;
+              const qText = cells[offset];
+              const opts = [cells[offset + 1], cells[offset + 2], cells[offset + 3], cells[offset + 4]];
+              const cor = normalizeAnswerIndex(cells[offset + 5], opts);
+              const sol = cells[offset + 6] || '';
+              if (qText && opts[0] && opts[1] && opts[2] && opts[3]) {
+                result.questions.push({ text: qText, options: opts, correct: cor, solution: sol });
+              }
+            }
+          });
+        });
+        if (result.questions.length) return result;
+
+        // Strategy 3: Visible DOM text extraction -> universal bulk parser
+        const bodyClone = doc.body ? doc.body.cloneNode(true) : null;
+        if (bodyClone) {
+          bodyClone.querySelectorAll('script, style, noscript').forEach(function (el) { el.remove(); });
+          bodyClone.querySelectorAll('br').forEach(function (br) { br.replaceWith('\n'); });
+          bodyClone.querySelectorAll('p, div, li, tr, h1, h2, h3, h4, h5, h6, section, article').forEach(function (el) {
+            el.insertAdjacentText('beforebegin', '\n');
+            el.insertAdjacentText('afterend', '\n');
+          });
+          const visibleText = (bodyClone.textContent || '').replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
+          result.extractedText = visibleText;
+          result.questions = parseQuestionsFromBulkText(visibleText);
+        }
+        return result;
+      }
+
+      document.getElementById('btnImportBulkHtmlFile').addEventListener('click', function () {
+        const inp = document.getElementById('bulkHtmlFileInput');
+        if (inp) {
+          inp.value = '';
+          inp.click();
+        }
+      });
+
+      document.getElementById('bulkHtmlFileInput').addEventListener('change', function () {
+        const file = this.files && this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const htmlContent = String(reader.result || '');
+            const parsed = parseQuestionsFromHtmlString(htmlContent);
+            const titleInp = document.getElementById('testTitleInput');
+            if (titleInp && !titleInp.value.trim() && parsed.title) {
+              titleInp.value = parsed.title;
+            }
+            if (parsed.questions && parsed.questions.length > 0) {
+              parsed.questions.forEach(function (q) { draftQuestions.push(q); });
+              renderDraftQuestionsList();
+              showToast(parsed.questions.length + ' questions imported from ' + file.name + '!');
+            } else {
+              if (parsed.extractedText) {
+                document.getElementById('bulkQuestionsTextarea').value = parsed.extractedText.slice(0, 15000);
+              }
+              showToast('Auto-parse nahi hua — HTML ka text box me load kar diya hai, format check karke Parse dabayein.');
+            }
+          } catch (e) {
+            showToast('Unable to read HTML file');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('btnParseBulkQuestions').addEventListener('click', function () {
+        const raw = document.getElementById('bulkQuestionsTextarea').value.trim();
+        if (!raw) { showToast('Paste questions first'); return; }
+        const parsed = parseQuestionsFromBulkText(raw);
+        if (parsed.length > 0) {
+          parsed.forEach(function (q) { draftQuestions.push(q); });
           document.getElementById('bulkQuestionsTextarea').value = '';
           renderDraftQuestionsList();
-          showToast(added + ' questions imported!');
+          showToast(parsed.length + ' questions imported!');
         } else {
           showToast('Could not parse — check Q / A) B) C) D) / Ans format');
         }
