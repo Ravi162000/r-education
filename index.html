@@ -2649,27 +2649,23 @@
           }
         });
 
-        // 2. Ensure core subjects (Math, English, GS, Current Affairs, Reasoning, Computer) exist under SSC, HSSC & RAILWAY
-        ['ssc', 'hssc', 'railway'].forEach(function (exId) {
-          if (examIds.indexOf(exId) === -1) return;
-          CORE_EXAM_SUBJECTS.forEach(function (cs) {
-            const exists = state.subjects.some(function (s) {
-              return s.examId === exId && (s.name || '').trim().toLowerCase() === cs.name.toLowerCase();
-            });
-            if (!exists) {
+        // 2. Seed core subjects ONLY when catalog has zero subjects (never re-create subjects deleted by Admin!)
+        if (!Array.isArray(state.subjects) || state.subjects.length === 0) {
+          state.subjects = [];
+          ['ssc', 'hssc', 'railway'].forEach(function (exId) {
+            if (examIds.indexOf(exId) === -1) return;
+            CORE_EXAM_SUBJECTS.forEach(function (cs) {
               const sid = exId === 'ssc' ? cs.key : (cs.key + '_' + exId);
-              if (!state.subjects.some(function (s) { return s.id === sid; })) {
-                state.subjects.push({
-                  id: sid,
-                  examId: exId,
-                  name: cs.name,
-                  tagline: cs.tagline,
-                  color: cs.color
-                });
-              }
-            }
+              state.subjects.push({
+                id: sid,
+                examId: exId,
+                name: cs.name,
+                tagline: cs.tagline,
+                color: cs.color
+              });
+            });
           });
-        });
+        }
 
         // 3. One-time smart migration for existing legacy PDFs (single Firebase storage, zero duplication!)
         //    Links existing common PDFs (Math, Computer, Reasoning, GS, English, Current Affairs, etc.)
@@ -3557,13 +3553,13 @@
                   '<div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ' + badgeCls + '">' +
                     '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>' +
                   '</div>' +
-                  '<div class="flex items-center gap-1 shrink-0">' +
-                    '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">' + count + (count === 1 ? ' PDF' : ' PDFs') + '</span>' +
+                  '<div class="flex items-center gap-0.5 shrink-0">' +
+                    '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 whitespace-nowrap">' + count + (count === 1 ? ' PDF' : ' PDFs') + '</span>' +
                     (state.isAdmin
-                      ? '<button type="button" data-transfer-subj="' + escapeHtml(subj.id) + '" title="Send Subject to Another Exam (Common Storage)" class="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition">' +
+                      ? '<button type="button" data-transfer-subj="' + escapeHtml(subj.id) + '" title="Send Subject to Another Exam (Common Storage)" class="p-1 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition">' +
                           '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>' +
                         '</button>' +
-                        '<button type="button" data-edit-subj="' + escapeHtml(subj.id) + '" title="Edit / Delete Subject" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">' +
+                        '<button type="button" data-edit-subj="' + escapeHtml(subj.id) + '" title="Edit / Delete Subject" class="p-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">' +
                           '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>' +
                         '</button>'
                       : '') +
@@ -3607,10 +3603,12 @@
                   return;
                 }
                 if (lpFired) { lpFired = false; return; }
+                if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
                 state.viewAllPdfsMode = false;
                 state.selectedSubject = subj.id;
                 if (typeof pushAppNavHistory === 'function') pushAppNavHistory('subject');
                 renderAll();
+                window.scrollTo(0, 0);
               });
               subjectsGrid.appendChild(card);
             });
@@ -3682,11 +3680,13 @@
                 return;
               }
               if (lpFired) { lpFired = false; return; }
+              if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
               state.viewAllPdfsMode = false;
               state.selectedExam = ex.id;
               state.selectedSubject = 'ALL';
               if (typeof pushAppNavHistory === 'function') pushAppNavHistory('exam');
               renderAll();
+              window.scrollTo(0, 0);
             });
             examsGrid.appendChild(card);
           });
@@ -5531,8 +5531,38 @@
         showToast('Subject deleted from all student devices');
       });
 
+      // Universal Scroll Position Memory (restores exact scroll spot on Back across every page!)
+      const appScrollMemory = {};
+
+      function getCurrentAppViewKey() {
+        if (state.activePage === 'home') return 'home';
+        if (state.activePage === 'test_series') return 'test_series';
+        if (typeof personalState !== 'undefined' && personalState.activeTab === 'personal') {
+          return personalState.selectedSubject !== 'ALL' ? ('personal_subj:' + personalState.selectedSubject) : 'personal_all';
+        }
+        if (state.selectedSubject !== 'ALL') return 'pdf_subj:' + state.selectedSubject;
+        if (state.selectedExam) return 'pdf_exam:' + state.selectedExam;
+        return 'pdf_exams_root';
+      }
+
+      function saveCurrentViewScroll() {
+        const key = getCurrentAppViewKey();
+        const y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+        appScrollMemory[key] = y;
+      }
+
+      function restoreCurrentViewScroll() {
+        const key = getCurrentAppViewKey();
+        const targetY = Number(appScrollMemory[key] || 0);
+        requestAnimationFrame(function () {
+          window.scrollTo(0, targetY);
+          setTimeout(function () { window.scrollTo(0, targetY); }, 30);
+        });
+      }
+
       // Folder Back / Home / View All PDFs Handlers
       document.getElementById('btnFolderBack').addEventListener('click', function () {
+        saveCurrentViewScroll();
         state.viewAllPdfsMode = false;
         if (state.selectedSubject !== 'ALL') {
           const curSubj = state.subjects.find(function (s) { return s.id === state.selectedSubject; });
@@ -5542,13 +5572,16 @@
           state.selectedExam = null;
         }
         renderAll();
+        restoreCurrentViewScroll();
       });
 
       document.getElementById('btnFolderHome').addEventListener('click', function () {
+        saveCurrentViewScroll();
         state.viewAllPdfsMode = false;
         state.selectedExam = null;
         state.selectedSubject = 'ALL';
         renderAll();
+        restoreCurrentViewScroll();
       });
 
       document.getElementById('btnShowAllSubjects').addEventListener('click', function () {
@@ -8968,6 +9001,9 @@
         }
         // 4. Close any open dialog/modal cleanly
         const modalClosePairs = [
+          ['renamePdfModal', 'closeRenamePdfModal'],
+          ['transferPdfModal', 'closeTransferPdfModal'],
+          ['transferSubjectModal', 'closeTransferSubjectModal'],
           ['editProfileNameModal', 'closeEditProfileNameModal'],
           ['usersReportModal', 'closeUsersReportModal'],
           ['homeBoxModal', 'closeHomeBoxModal'],
@@ -8997,27 +9033,34 @@
         }
         // 5. Navigate back inside My Offline PDFs tab
         if (typeof personalState !== 'undefined' && personalState.activeTab === 'personal') {
+          if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
           if (personalState.selectedSubject !== 'ALL') {
             personalState.selectedSubject = 'ALL';
             renderPersonalOrganizer();
+            if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
             return true;
           }
           setStudentViewTab('online');
+          if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
           return true;
         }
         // 6. Navigate back inside Online Notes Folder Explorer (Subject -> Exam -> All Exams)
         if (state.selectedSubject !== 'ALL') {
+          if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
           const curSubj = state.subjects.find(function (s) { return s.id === state.selectedSubject; });
           state.selectedExam = (curSubj && curSubj.examId) || state.selectedExam;
           state.selectedSubject = 'ALL';
           state.viewAllPdfsMode = false;
           renderAll();
+          if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
           return true;
         }
         if (state.selectedExam) {
+          if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
           state.selectedExam = null;
           state.viewAllPdfsMode = false;
           renderAll();
+          if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
           return true;
         }
         if (state.viewAllPdfsMode) {
@@ -9025,12 +9068,15 @@
           const vBtn = document.getElementById('btnShowAllSubjects');
           if (vBtn) vBtn.textContent = 'View All PDFs';
           renderAll();
+          if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
           return true;
         }
-        // 7. Return from PDF Notes Workspace to Branded Home Dashboard
+        // 7. Return from PDF Notes / Test Series Workspace to Branded Home Dashboard
         if (state.activePage === 'pdf_notes' || state.activePage === 'test_series') {
+          if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
           state.activePage = 'home';
           renderAll();
+          if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
           return true;
         }
         return false;
@@ -9938,11 +9984,12 @@
                 showToast(box.title + ' — Coming Soon!');
                 return;
               }
+              if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
               state.activePage = 'test_series';
               if (typeof pushAppNavHistory === 'function') pushAppNavHistory('test_series');
               renderAll();
               if (typeof openTestSeriesWorkspace === 'function') openTestSeriesWorkspace();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              window.scrollTo(0, 0);
               return;
             }
             if (isLocked) {
@@ -9954,10 +10001,11 @@
               return;
             }
             if (isPdfNotes) {
+              if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
               state.activePage = 'pdf_notes';
               if (typeof pushAppNavHistory === 'function') pushAppNavHistory('pdf_notes');
               renderAll();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              window.scrollTo(0, 0);
             } else {
               showToast(box.title + ' opened');
             }
@@ -9980,9 +10028,10 @@
 
       // Home Dashboard & Users Report Event Listeners
       document.getElementById('btnBackToHomeDashboard').addEventListener('click', function () {
+        if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
         state.activePage = 'home';
         renderAll();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
       });
 
       document.getElementById('btnAddHomeBox').addEventListener('click', function () {
