@@ -104,6 +104,14 @@
       background-color: #1e293b !important;
       border-color: #334155 !important;
     }
+    html, body {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    #pdfGrid > div, #subjectsGrid > div, #examsGrid > div {
+      content-visibility: auto;
+      contain-intrinsic-size: 150px;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -420,13 +428,14 @@
         <span class="text-xs font-bold text-slate-500">PDF Notes</span>
       </div>
 
-      <!-- Left-Aligned Greeting ABOVE the Blue Hero Box -->
-      <div class="text-left px-1">
-        <h2 id="notesGreetingLine" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Good Morning, Student!</h2>
-      </div>
+      <!-- Greeting + Blue Hero Box (Shown ONLY on Exams Root Page, hidden inside Subjects & PDFs) -->
+      <div id="notesHeroBannerSection" class="space-y-4">
+        <div class="text-left px-1">
+          <h2 id="notesGreetingLine" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Good Morning, Student!</h2>
+        </div>
 
-    <!-- Hero / Section Banner -->
-    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 text-white p-5 sm:p-7 shadow-md">
+      <!-- Hero / Section Banner -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-indigo-900 text-white p-5 sm:p-7 shadow-md">
       <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-5">
         <div class="space-y-2 max-w-2xl">
           <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-indigo-200">
@@ -458,6 +467,7 @@
         </div>
       </div>
     </section>
+      </div>
 
     <!-- Admin Control Strip (Visible only when Admin is logged in) -->
     <section id="adminPanel" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 sm:p-4 animate-fade-in">
@@ -1667,21 +1677,23 @@
     </div>
   </div>
 
-  <!-- WhatsApp-Style Top Heads-Up Notification Popup Banner -->
-  <div id="inAppNotifBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[9999] w-[92%] max-w-md bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-3.5 flex items-start gap-3 cursor-pointer animate-fade-in">
-    <div id="inAppNotifIconWrap" class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-    </div>
-    <div class="min-w-0 flex-1">
-      <div class="flex items-center justify-between gap-2">
-        <span id="inAppNotifTitle" class="text-xs sm:text-sm font-bold text-white truncate">DR.Education</span>
-        <span class="text-[10px] font-semibold text-emerald-400 shrink-0">now</span>
+  <!-- WhatsApp-Style Centered & Swipeable Top Heads-Up Notification Popup Banner -->
+  <div id="inAppNotifBanner" class="hidden fixed top-3 inset-x-0 z-[9999] px-3 flex justify-center pointer-events-none">
+    <div id="inAppNotifCard" class="pointer-events-auto w-full max-w-md bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-3.5 flex items-start gap-3 cursor-pointer select-none animate-fade-in" style="touch-action: none; will-change: transform, opacity;">
+      <div id="inAppNotifIconWrap" class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
       </div>
-      <p id="inAppNotifBody" class="text-xs text-slate-300 line-clamp-2 mt-0.5"></p>
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-2">
+          <span id="inAppNotifTitle" class="text-xs sm:text-sm font-bold text-white truncate">DR.Education</span>
+          <span class="text-[10px] font-semibold text-emerald-400 shrink-0">now</span>
+        </div>
+        <p id="inAppNotifBody" class="text-xs text-slate-300 line-clamp-2 mt-0.5"></p>
+      </div>
+      <button id="closeInAppNotifBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white shrink-0" aria-label="Dismiss">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
     </div>
-    <button id="closeInAppNotifBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white shrink-0" aria-label="Dismiss">
-      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-    </button>
   </div>
 
   <!-- Searchable Exam / Subject Picker Modal (Upload PDF) -->
@@ -3499,8 +3511,11 @@
           : null;
         if (state.selectedSubject !== 'ALL' && !activeSubj) state.selectedSubject = 'ALL';
 
-        // LEVEL 3: Inside a Subject Folder -> hide folder grids, show clean breadcrumb + PDFs right at the top!
+        const notesHeroSec = document.getElementById('notesHeroBannerSection');
+
+        // LEVEL 3: Inside a Subject Folder -> hide hero box & folder grids, show clean breadcrumb + PDFs right at the top!
         if (activeSubj) {
+          if (notesHeroSec) notesHeroSec.classList.add('hidden');
           const parentExam = state.exams.find(function (e) { return e.id === activeSubj.examId; }) || activeExam;
           if (examsGrid) examsGrid.classList.add('hidden');
           if (subjectsGrid) subjectsGrid.classList.add('hidden');
@@ -3517,8 +3532,9 @@
               '</span>';
           }
         }
-        // LEVEL 2: Inside an Exam Folder -> show Breadcrumb + Subject Folder Cards for this Exam
+        // LEVEL 2: Inside an Exam Folder -> hide hero box, show Breadcrumb + Subject Folder Cards for this Exam
         else if (activeExam) {
+          if (notesHeroSec) notesHeroSec.classList.add('hidden');
           if (examsGrid) examsGrid.classList.add('hidden');
           if (subjectsGrid) subjectsGrid.classList.remove('hidden');
           if (headerRow) headerRow.classList.remove('hidden');
@@ -3614,8 +3630,9 @@
             });
           }
         }
-        // LEVEL 1: Main Exams Home Screen (SSC, HSSC, RAILWAY, etc.)
+        // LEVEL 1: Main Exams Home Screen (SSC, HSSC, RAILWAY, etc.) -> show Hero Box here!
         else {
+          if (notesHeroSec) notesHeroSec.classList.remove('hidden');
           if (examsGrid) examsGrid.classList.remove('hidden');
           if (subjectsGrid) subjectsGrid.classList.add('hidden');
           if (headerRow) headerRow.classList.remove('hidden');
@@ -3741,6 +3758,7 @@
           return;
         }
         emptyState.classList.add('hidden');
+        const pdfFrag = document.createDocumentFragment();
 
         filtered.forEach(function (pdf) {
           const linkedSubjIds = getPdfSubjectIds(pdf);
@@ -3866,19 +3884,26 @@
               state.pendingDeleteId = pdf.id;
               const linkedIds = getPdfSubjectIds(pdf);
               const unlinkBtn = document.getElementById('unlinkOnlyDeleteBtn');
-              const isMultiLinkedInSubj = state.selectedSubject !== 'ALL' && linkedIds.length > 1 && linkedIds.indexOf(state.selectedSubject) !== -1;
+              const confirmBtn = document.getElementById('confirmDeleteBtn');
+              const inSubjScope = state.selectedSubject !== 'ALL' && linkedIds.indexOf(state.selectedSubject) !== -1;
+              const isMultiLinkedInSubj = inSubjScope && linkedIds.length > 1;
               if (unlinkBtn) {
+                unlinkBtn.textContent = 'Delete from ALL Exams';
                 unlinkBtn.classList.toggle('hidden', !isMultiLinkedInSubj);
               }
+              if (confirmBtn) {
+                confirmBtn.textContent = isMultiLinkedInSubj ? 'Remove from Here Only' : 'Yes, Delete';
+              }
               document.getElementById('deleteConfirmText').textContent = isMultiLinkedInSubj
-                ? 'This PDF is shared across ' + linkedIds.length + ' subjects/exams (Common Storage). Remove it only from this subject, or delete it from all exams?'
+                ? 'This PDF is shared across ' + linkedIds.length + ' subjects/exams. "Remove from Here Only" will delete it ONLY from this subject and keep it safe in other exams.'
                 : 'Delete "' + pdf.title + '"? Students will no longer be able to read this PDF.';
               document.getElementById('deleteConfirmModal').classList.remove('hidden');
             });
           }
 
-          grid.appendChild(card);
+          pdfFrag.appendChild(card);
         });
+        grid.appendChild(pdfFrag);
       }
 
       function renderAll() {
@@ -5689,9 +5714,7 @@
         document.getElementById('deleteConfirmModal').classList.add('hidden');
       });
 
-      document.getElementById('confirmDeleteBtn').addEventListener('click', async function () {
-        if (!state.isAdmin || !state.pendingDeleteId) return;
-        const id = state.pendingDeleteId;
+      async function executeGlobalPdfDelete(id) {
         const targetPdf = state.pdfs.find(function (p) { return p.id === id; });
         state.pdfs = state.pdfs.filter(function (p) { return p.id !== id; });
         safeSet(STORAGE_KEY_META, state.pdfs);
@@ -5718,17 +5741,17 @@
         document.getElementById('deleteConfirmModal').classList.add('hidden');
         renderAll();
         renderAdminReportSheet();
-        showToast(syncedDel ? 'PDF deleted from all students\' devices!' : 'PDF deleted locally (check internet)');
-      });
+        showToast(syncedDel ? 'PDF deleted from all exams & devices!' : 'PDF deleted locally (check internet)');
+      }
 
-      // Unlink PDF from current subject only (preserves Common Storage in other exams!)
-      document.getElementById('unlinkOnlyDeleteBtn').addEventListener('click', async function () {
-        if (!state.isAdmin || !state.pendingDeleteId || state.selectedSubject === 'ALL') return;
+      document.getElementById('confirmDeleteBtn').addEventListener('click', async function () {
+        if (!state.isAdmin || !state.pendingDeleteId) return;
         const id = state.pendingDeleteId;
         const targetPdf = state.pdfs.find(function (p) { return p.id === id; });
-        if (targetPdf) {
-          const left = getPdfSubjectIds(targetPdf).filter(function (sid) { return sid !== state.selectedSubject; });
-          if (left.length > 0) {
+        if (targetPdf && state.selectedSubject !== 'ALL') {
+          const linked = getPdfSubjectIds(targetPdf);
+          if (linked.length > 1 && linked.indexOf(state.selectedSubject) !== -1) {
+            const left = linked.filter(function (sid) { return sid !== state.selectedSubject; });
             targetPdf.subjectIds = left;
             targetPdf.subjectId = left[0];
             const firstSubj = state.subjects.find(function (s) { return s.id === left[0]; });
@@ -5743,7 +5766,13 @@
             return;
           }
         }
-        document.getElementById('deleteConfirmModal').classList.add('hidden');
+        await executeGlobalPdfDelete(id);
+      });
+
+      // Secondary option: Delete from ALL Exams everywhere
+      document.getElementById('unlinkOnlyDeleteBtn').addEventListener('click', async function () {
+        if (!state.isAdmin || !state.pendingDeleteId) return;
+        await executeGlobalPdfDelete(state.pendingDeleteId);
       });
 
       // === Transfer / Send Entire Subject to Another Exam (Common Storage 1x) ===
@@ -5922,8 +5951,16 @@
         const hintEl = document.getElementById('transferPdfNoSubjHint');
         if (!examSel || !subjSel) return;
         const targetExamId = examSel.value;
-        const exSubjs = state.subjects.filter(function (s) { return s.examId === targetExamId; });
         subjSel.innerHTML = '';
+        if (!targetExamId) {
+          const ph = document.createElement('option');
+          ph.value = '';
+          ph.textContent = '-- Select Target Subject --';
+          subjSel.appendChild(ph);
+          if (hintEl) hintEl.classList.add('hidden');
+          return;
+        }
+        const exSubjs = state.subjects.filter(function (s) { return s.examId === targetExamId; });
         if (exSubjs.length === 0) {
           const opt = document.createElement('option');
           opt.value = '';
@@ -5933,12 +5970,17 @@
           setTransferPdfSubjectMode('new');
         } else {
           if (hintEl) hintEl.classList.add('hidden');
+          const ph = document.createElement('option');
+          ph.value = '';
+          ph.textContent = '-- Select Target Subject --';
+          subjSel.appendChild(ph);
           exSubjs.forEach(function (s) {
             const opt = document.createElement('option');
             opt.value = s.id;
             opt.textContent = s.name;
             subjSel.appendChild(opt);
           });
+          subjSel.value = '';
         }
       }
 
@@ -5950,20 +5992,18 @@
 
         const examSel = document.getElementById('transferPdfExamSelect');
         if (examSel) {
-          examSel.innerHTML = '';
+          examSel.innerHTML = '<option value="">-- Select Target Exam --</option>';
           const curSubjObj = state.subjects.find(function (s) {
             return s.id === (state.selectedSubject !== 'ALL' ? state.selectedSubject : pdf.subjectId);
           });
           const curExamId = curSubjObj ? curSubjObj.examId : state.selectedExam;
-          let firstOtherExamId = '';
           state.exams.forEach(function (ex) {
             const opt = document.createElement('option');
             opt.value = ex.id;
             opt.textContent = ex.name + (ex.id === curExamId ? ' (Current)' : '');
             examSel.appendChild(opt);
-            if (!firstOtherExamId && ex.id !== curExamId) firstOtherExamId = ex.id;
           });
-          if (firstOtherExamId) examSel.value = firstOtherExamId;
+          examSel.value = '';
         }
 
         const newNameInp = document.getElementById('transferPdfNewSubjectName');
@@ -8818,8 +8858,9 @@
           }
         } catch (e) {}
 
-        // 2. Show WhatsApp-style top heads-up banner inside app
+        // 2. Show WhatsApp-style centered & swipeable heads-up banner inside app
         const banner = document.getElementById('inAppNotifBanner');
+        const card = document.getElementById('inAppNotifCard');
         const titleEl = document.getElementById('inAppNotifTitle');
         const bodyEl = document.getElementById('inAppNotifBody');
         const iconWrap = document.getElementById('inAppNotifIconWrap');
@@ -8830,6 +8871,11 @@
             iconWrap.className = 'w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm ' +
               (currentInAppNotifType === 'chat' ? 'bg-emerald-600' : 'bg-indigo-600');
           }
+          if (card) {
+            card.style.transition = '';
+            card.style.transform = 'translate3d(0, 0, 0)';
+            card.style.opacity = '1';
+          }
           banner.classList.remove('hidden');
           playNotifChime();
           if (inAppNotifTimer) clearTimeout(inAppNotifTimer);
@@ -8838,6 +8884,73 @@
           }, 5500);
         }
       }
+
+      // Swipe Up / Left / Right to dismiss Notification Popup smoothly
+      (function initNotifSwipeGesture() {
+        const banner = document.getElementById('inAppNotifBanner');
+        const card = document.getElementById('inAppNotifCard');
+        if (!banner || !card) return;
+        let startX = 0, startY = 0, curDx = 0, curDy = 0, dragging = false, moved = false;
+
+        function onStart(x, y) {
+          startX = x; startY = y; curDx = 0; curDy = 0; dragging = true; moved = false;
+          card.style.transition = 'none';
+          if (inAppNotifTimer) clearTimeout(inAppNotifTimer);
+        }
+        function onMove(x, y) {
+          if (!dragging) return;
+          const dx = x - startX;
+          const dy = y - startY;
+          if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+          curDx = Math.abs(dy) > Math.abs(dx) && dy < -10 ? dx * 0.25 : dx;
+          curDy = dy < 0 ? dy : Math.min(18, dy * 0.25);
+          const dist = Math.max(Math.abs(curDx), curDy < 0 ? Math.abs(curDy) * 1.4 : 0);
+          card.style.transform = 'translate3d(' + curDx + 'px, ' + curDy + 'px, 0)';
+          card.style.opacity = String(Math.max(0.15, 1 - dist / 180));
+        }
+        function onEnd() {
+          if (!dragging) return;
+          dragging = false;
+          const swipeUp = curDy < -28;
+          const swipeLeft = curDx < -55;
+          const swipeRight = curDx > 55;
+          if (swipeUp || swipeLeft || swipeRight) {
+            card.style.transition = 'transform 220ms ease-out, opacity 220ms ease-out';
+            const flyX = swipeLeft ? -360 : (swipeRight ? 360 : curDx);
+            const flyY = swipeUp ? -140 : curDy;
+            card.style.transform = 'translate3d(' + flyX + 'px, ' + flyY + 'px, 0)';
+            card.style.opacity = '0';
+            setTimeout(function () {
+              banner.classList.add('hidden');
+              card.style.transition = '';
+              card.style.transform = 'translate3d(0, 0, 0)';
+              card.style.opacity = '1';
+            }, 220);
+          } else {
+            card.style.transition = 'transform 180ms ease-out, opacity 180ms ease-out';
+            card.style.transform = 'translate3d(0, 0, 0)';
+            card.style.opacity = '1';
+            inAppNotifTimer = setTimeout(function () {
+              banner.classList.add('hidden');
+            }, 4500);
+          }
+        }
+
+        card.addEventListener('touchstart', function (e) {
+          if (e.touches && e.touches[0]) onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        card.addEventListener('touchmove', function (e) {
+          if (e.touches && e.touches[0]) {
+            onMove(e.touches[0].clientX, e.touches[0].clientY);
+            if (moved && e.cancelable) e.preventDefault();
+          }
+        }, { passive: false });
+        card.addEventListener('touchend', onEnd, { passive: true });
+        card.addEventListener('touchcancel', onEnd, { passive: true });
+        card.addEventListener('click', function (e) {
+          if (moved) { e.stopImmediatePropagation(); e.preventDefault(); moved = false; }
+        }, true);
+      })();
 
       const STORAGE_KEY_NOTIFIED_PDF_IDS = 'r_edu_notified_pdf_ids_v1';
 
