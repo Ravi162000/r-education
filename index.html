@@ -1686,9 +1686,18 @@
       <div class="min-w-0 flex-1">
         <div class="flex items-center justify-between gap-2">
           <span id="inAppNotifTitle" class="text-xs sm:text-sm font-bold text-white truncate">DR.Education</span>
-          <span class="text-[10px] font-semibold text-emerald-400 shrink-0">now</span>
+          <span id="inAppNotifTimeBadge" class="text-[10px] font-semibold text-emerald-400 shrink-0">now</span>
         </div>
         <p id="inAppNotifBody" class="text-xs text-slate-300 line-clamp-2 mt-0.5"></p>
+        <div id="inAppNotifProgressWrap" class="hidden mt-2 space-y-1">
+          <div class="w-full h-1.5 rounded-full bg-slate-700 overflow-hidden">
+            <div id="inAppNotifProgressBar" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-[10px] font-semibold text-slate-300">
+            <span id="inAppNotifMbInfo">0 MB downloaded</span>
+            <span id="inAppNotifPendingInfo">Calculating...</span>
+          </div>
+        </div>
       </div>
       <button id="closeInAppNotifBtn" type="button" class="p-1 rounded-lg text-slate-400 hover:text-white shrink-0" aria-label="Dismiss">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -6640,36 +6649,52 @@
         showToast('App refreshed & synced with latest PDFs!');
       });
 
-      // === 2. PDF Download Logic (Direct if no password set by Admin; Password-protected if set) ===
+      // === 2. PDF Download Logic (Google Drive + Firebase: Exact Title + Chrome-Style Live MB/Pending Progress!) ===
       async function executePdfDownload(pdf) {
         if (!pdf) return;
-        showToast('Preparing PDF download...');
+        // Always use the exact clean PDF title shown in DR.Education (never "uc" or random names!)
+        const rawPdfTitle = String(pdf.title || pdf.fileName || 'DR_Education_Notes').replace(/\.pdf$/i, '').trim();
+        const exactFileName = (rawPdfTitle.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'DR_Education_Notes') + '.pdf';
+        const expectedTotalBytes = parseSizeLabelToBytes(pdf.sizeLabel || '');
+
         const subj = state.subjects.find(function (x) { return x.id === pdf.subjectId; }) || { name: 'Study' };
         let bytes = await loadPdfBytes(pdf.id);
         if (!bytes && pdf.inlineBase64) {
           try { bytes = base64ToUint8(pdf.inlineBase64); } catch (err) {}
         }
+
         if (!bytes && pdf.remoteUrl) {
-          const gDriveMatch = pdf.remoteUrl.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^#]*id=)([a-zA-Z0-9_-]+)/);
-          if (gDriveMatch && gDriveMatch[1]) {
-            const directDlUrl = 'https://drive.google.com/uc?export=download&id=' + gDriveMatch[1];
-            const a = document.createElement('a');
-            a.href = directDlUrl;
-            a.setAttribute('download', pdf.fileName || (pdf.title + '.pdf'));
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            showToast('Downloading PDF to Phone Downloads...');
-            return;
+          showDownloadProgressNotif(exactFileName, 0, 0, expectedTotalBytes, true, false);
+          const fid = (typeof extractGoogleDriveFileId === 'function') ? extractGoogleDriveFileId(pdf.remoteUrl) : null;
+
+          if (fid) {
+            try {
+              bytes = await fetchGoogleDrivePdfBytes(fid, function (prog) {
+                if (prog && typeof prog === 'object') {
+                  showDownloadProgressNotif(exactFileName, prog.pct, prog.downloadedBytes, prog.totalBytes || expectedTotalBytes, false, false);
+                }
+              });
+              if (bytes) await savePdfBytes(pdf.id, bytes);
+            } catch (err) {
+              console.warn('Drive direct byte download failed, trying generic fetch:', err);
+            }
           }
-          try {
-            bytes = await downloadPdfFromRemoteUrl(pdf.remoteUrl);
-            if (bytes) await savePdfBytes(pdf.id, bytes);
-          } catch (err) {
-            window.location.href = pdf.remoteUrl;
-            return;
+
+          if (!bytes) {
+            try {
+              bytes = await downloadPdfFromRemoteUrl(pdf.remoteUrl, function (prog) {
+                if (prog && typeof prog === 'object') {
+                  showDownloadProgressNotif(exactFileName, prog.pct, prog.downloadedBytes, prog.totalBytes || expectedTotalBytes, false, false);
+                }
+              }, expectedTotalBytes);
+              if (bytes) await savePdfBytes(pdf.id, bytes);
+            } catch (err) {
+              showToast('Unable to download PDF — please check internet');
+              return;
+            }
           }
         }
+
         if (!bytes && pdf.sampleLines) {
           bytes = createSamplePdfBytes(pdf.title, subj.name + ' | ' + pdf.exam, pdf.sampleLines);
         }
@@ -6679,16 +6704,16 @@
           return;
         }
 
-        // Always use the exact clean PDF title shown in DR.Education (never random timestamp names!)
-        const rawPdfTitle = String(pdf.title || pdf.fileName || 'DR_Education_Notes').replace(/\.pdf$/i, '').trim();
-        const exactFileName = (rawPdfTitle.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'DR_Education_Notes') + '.pdf';
-
         // Track download/gallery activity in Users Report & PDF stats
         if (typeof trackPdfActivity === 'function') {
           trackPdfActivity(pdf, 'gallery');
         }
 
-        // 1. Native Android APK Bridge (writes directly to Phone/Tablet Downloads folder with exact name!)
+        // Show completion notification in app + Android notification bar (Chrome-style!)
+        const finalLen = bytes.byteLength || bytes.length || expectedTotalBytes;
+        showDownloadProgressNotif(exactFileName, 100, finalLen, finalLen, false, true);
+
+        // 1. Native Android APK Bridge (writes directly to Phone/Tablet Downloads/DR.Education/ with EXACT PDF title!)
         if (window.REducationAndroid && typeof window.REducationAndroid.savePdfBase64 === 'function') {
           try {
             const b64 = uint8ToBase64(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
@@ -6699,17 +6724,6 @@
         }
 
         const blob = new Blob([bytes], { type: 'application/pdf' });
-
-        // 2. Old Android APK Fallback for Google Drive PDFs (uses native DownloadManager directly!)
-        const isOldAndroidApk = (typeof window.REducationAndroid !== 'undefined' && typeof window.REducationAndroid.savePdfBase64 !== 'function');
-        if (isOldAndroidApk && pdf.remoteUrl) {
-          const driveId = (typeof extractGoogleDriveFileId === 'function') ? extractGoogleDriveFileId(pdf.remoteUrl) : null;
-          if (driveId) {
-            window.location.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(driveId);
-            showToast('Downloading to File Manager: ' + exactFileName);
-            return;
-          }
-        }
 
         // 3. Android WebView / Tablet fallback via Web Share Files API (saves exact filename to Files/Downloads!)
         const isWebView = /;\s*wv\)/i.test(navigator.userAgent || '') || (typeof window.REducationAndroid !== 'undefined');
@@ -8864,6 +8878,10 @@
         const titleEl = document.getElementById('inAppNotifTitle');
         const bodyEl = document.getElementById('inAppNotifBody');
         const iconWrap = document.getElementById('inAppNotifIconWrap');
+        const progWrap = document.getElementById('inAppNotifProgressWrap');
+        const badgeEl = document.getElementById('inAppNotifTimeBadge');
+        if (progWrap) progWrap.classList.add('hidden');
+        if (badgeEl) badgeEl.textContent = 'now';
         if (banner && titleEl && bodyEl) {
           titleEl.textContent = title || 'DR.Education';
           bodyEl.textContent = body || '';
@@ -8882,6 +8900,79 @@
           inAppNotifTimer = setTimeout(function () {
             banner.classList.add('hidden');
           }, 5500);
+        }
+      }
+
+      let activeDlNotifDismissed = false;
+
+      function showDownloadProgressNotif(fileName, pct, downloadedBytes, totalBytes, isStart, isDone) {
+        const banner = document.getElementById('inAppNotifBanner');
+        const card = document.getElementById('inAppNotifCard');
+        const titleEl = document.getElementById('inAppNotifTitle');
+        const bodyEl = document.getElementById('inAppNotifBody');
+        const badgeEl = document.getElementById('inAppNotifTimeBadge');
+        const iconWrap = document.getElementById('inAppNotifIconWrap');
+        const progWrap = document.getElementById('inAppNotifProgressWrap');
+        const progBar = document.getElementById('inAppNotifProgressBar');
+        const mbInfo = document.getElementById('inAppNotifMbInfo');
+        const pendInfo = document.getElementById('inAppNotifPendingInfo');
+
+        const safePct = Math.max(0, Math.min(100, Math.round(pct || 0)));
+        const dlMB = ((Number(downloadedBytes) || 0) / (1024 * 1024)).toFixed(2);
+        const totB = Number(totalBytes) || 0;
+        const totMB = totB > 0 ? (totB / (1024 * 1024)).toFixed(2) : '';
+        const remB = totB > 0 ? Math.max(0, totB - (Number(downloadedBytes) || 0)) : 0;
+        const remMB = (remB / (1024 * 1024)).toFixed(2);
+
+        if (isStart) {
+          activeDlNotifDismissed = false;
+          try {
+            if (window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function') {
+              window.REducationAndroid.showNotification('Downloading PDF...', fileName, 'pdf');
+            }
+          } catch (e) {}
+        }
+
+        if (isDone) {
+          activeDlNotifDismissed = false;
+          try {
+            if (window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function') {
+              window.REducationAndroid.showNotification('Download Complete', fileName + ' saved to Downloads/DR.Education', 'pdf');
+            }
+          } catch (e) {}
+        }
+
+        if (activeDlNotifDismissed && !isDone) return;
+        if (!banner || !titleEl || !bodyEl) return;
+
+        currentInAppNotifType = 'pdf';
+        if (iconWrap) {
+          iconWrap.className = 'w-10 h-10 rounded-xl text-white flex items-center justify-center shrink-0 shadow-sm ' +
+            (isDone ? 'bg-emerald-600' : 'bg-indigo-600');
+        }
+        titleEl.textContent = isDone ? 'Download Complete (100%)' : ('Downloading PDF • ' + safePct + '%');
+        bodyEl.textContent = fileName;
+        if (badgeEl) badgeEl.textContent = isDone ? 'Saved' : (safePct + '%');
+
+        if (progWrap) progWrap.classList.remove('hidden');
+        if (progBar) progBar.style.width = (isDone ? 100 : safePct) + '%';
+        if (mbInfo) mbInfo.textContent = totMB ? (dlMB + ' / ' + totMB + ' MB') : (dlMB + ' MB downloaded');
+        if (pendInfo) pendInfo.textContent = isDone ? '0 MB pending' : (totB > 0 ? (remMB + ' MB pending') : 'Downloading...');
+
+        if (isStart || isDone) {
+          if (card) {
+            card.style.transition = '';
+            card.style.transform = 'translate3d(0, 0, 0)';
+            card.style.opacity = '1';
+          }
+          banner.classList.remove('hidden');
+          if (isStart) playNotifChime();
+          if (inAppNotifTimer) clearTimeout(inAppNotifTimer);
+          // Chrome-style: auto-hide initial pop after 6s (user can swipe away anytime; completion pops once then hides)
+          inAppNotifTimer = setTimeout(function () {
+            if (!isDone) activeDlNotifDismissed = true;
+            banner.classList.add('hidden');
+          }, isDone ? 3500 : 6000);
         }
       }
 
@@ -8915,6 +9006,7 @@
           const swipeLeft = curDx < -55;
           const swipeRight = curDx > 55;
           if (swipeUp || swipeLeft || swipeRight) {
+            activeDlNotifDismissed = true;
             card.style.transition = 'transform 220ms ease-out, opacity 220ms ease-out';
             const flyX = swipeLeft ? -360 : (swipeRight ? 360 : curDx);
             const flyY = swipeUp ? -140 : curDy;
