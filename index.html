@@ -436,6 +436,118 @@
       </div>
     </div>
 
+    <!-- === VIDEO CLASSES WORKSPACE (Careerwill-Style YouTube Lectures & Playlists) === -->
+    <div id="videoClassesWorkspace" class="hidden space-y-5 animate-fade-in">
+      <div class="flex items-center justify-between gap-2">
+        <button id="btnBackFromVideosToHome" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          <span>Back to Home</span>
+        </button>
+        <span class="text-xs font-bold text-slate-500">Video Classes</span>
+      </div>
+
+      <div class="text-left px-1">
+        <h2 id="videosGreetingLine" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">Good Morning, Student!</h2>
+      </div>
+
+      <!-- Video Hero Banner -->
+      <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-rose-950 to-indigo-950 text-white p-5 sm:p-6 shadow-md">
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="space-y-1.5 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-rose-200">
+              <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+              DR.Education Video Classes
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight">Exam-Wise Video Lectures &amp; Playlists</h2>
+            <p class="text-xs sm:text-sm text-rose-100/90 leading-relaxed">Watch curated YouTube classes, full subject playlists &amp; marathon batches directly inside the app.</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2.5 shrink-0">
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3 text-center">
+              <div id="statTotalVideos" class="text-lg sm:text-xl font-bold">0</div>
+              <div class="text-[11px] text-rose-200">Videos</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3 text-center">
+              <div id="statTotalVideoExams" class="text-lg sm:text-xl font-bold text-amber-300">0</div>
+              <div class="text-[11px] text-rose-200">Exams</div>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/15 rounded-xl p-3 text-center">
+              <div id="statTotalVideoSubjects" class="text-lg sm:text-xl font-bold text-emerald-300">0</div>
+              <div class="text-[11px] text-rose-200">Subjects</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Admin-Only Video Controls -->
+      <section id="adminVideoControls" class="hidden rounded-2xl bg-rose-50 border border-rose-200 p-3.5 sm:p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnOpenAddVideoModal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>Add Video / Playlist</span>
+          </button>
+          <button id="btnAddVideoExam" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            <span>+ Add Exam</span>
+          </button>
+          <button id="btnAddVideoSubject" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold shadow-xs transition">
+            <span>+ Add Subject</span>
+          </button>
+          <button id="btnOpenVideoAdminReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            <span>Video Admin Report</span>
+          </button>
+          <button id="btnOpenVideoUsersReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
+            <span>Video Users Report</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Breadcrumb Bar -->
+      <div id="videoBreadcrumbBar" class="hidden flex items-center justify-between gap-2 flex-wrap bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 shadow-xs">
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnVideoStepBack" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span>Back</span>
+          </button>
+          <span id="videoBreadcrumbText" class="text-xs sm:text-sm font-bold text-slate-700">All Exams</span>
+        </div>
+      </div>
+
+      <!-- Level 1: Video Exams Grid -->
+      <section id="videoExamFoldersSection" class="space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-800">Select Exam for Video Classes</h3>
+        </div>
+        <div id="videoExamFoldersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </section>
+
+      <!-- Level 2: Video Subjects Grid -->
+      <section id="videoSubjectFoldersSection" class="hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="videoSubjectsTitle" class="text-sm sm:text-base font-extrabold text-slate-800">Subjects</h3>
+        </div>
+        <div id="videoSubjectFoldersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </section>
+
+      <!-- Level 3: Careerwill-Style Video Cards Grid -->
+      <section id="videoCardsSection" class="hidden space-y-3.5">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            <input id="videoSearchInput" type="search" placeholder="Search videos or playlists by title, topic..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 shadow-xs focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+          <select id="videoSortSelect" class="px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-semibold text-slate-700 shadow-xs">
+            <option value="custom">Importance Order</option>
+            <option value="newest">Newest First</option>
+            <option value="views">Most Watched</option>
+          </select>
+        </div>
+        <div id="videoCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="videoEmptyState" class="hidden rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-1.5">
+          <div class="text-sm font-bold text-slate-800">No Videos Added in This Subject Yet</div>
+          <p class="text-xs text-slate-500">Admin can add YouTube videos or full playlists here.</p>
+        </div>
+      </section>
+    </div>
+
     <!-- === PDF NOTES WORKSPACE (Opens when tapping "PDF Notes" box on Home Page) === -->
     <div id="pdfNotesWorkspace" class="hidden space-y-6 animate-fade-in">
       <!-- Clean Back to Home Bar -->
@@ -1808,6 +1920,206 @@
   </div>
 
   <!-- Storage Management Modal (Firebase Upload/Read + Google Drive + Local Cache Cleanup) -->
+  <!-- Add / Edit YouTube Video or Playlist Modal -->
+  <div id="videoUploadModal" class="hidden fixed inset-0 z-[77] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-gradient-to-r from-rose-600 to-indigo-700 text-white">
+        <h3 id="videoUploadModalTitle" class="text-base font-bold">Add YouTube Video / Playlist</h3>
+        <button id="closeVideoUploadModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="videoUploadForm" class="p-5 space-y-3.5 text-xs sm:text-sm max-h-[82vh] overflow-y-auto">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Admin Name *</label>
+          <input id="videoAdminNameInput" type="text" required placeholder="e.g. Ravi Siger" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">YouTube Video or Playlist Link *</label>
+          <input id="videoUrlInput" type="url" required placeholder="https://www.youtube.com/watch?v=... or playlist?list=..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <div id="videoUrlDetectBadge" class="mt-1 text-[11px] font-semibold text-slate-500">Paste any YouTube Video, Shorts, Live, or Playlist URL</div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Video / Playlist Title *</label>
+          <input id="videoTitleInput" type="text" required placeholder="e.g. Percentage Complete Class 1" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Purpose / Batch Info (Kis liye hai)</label>
+          <input id="videoDescInput" type="text" placeholder="e.g. SSC CGL & HSSC CET Complete Foundation Batch" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Exam *</label>
+            <select id="videoExamSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Subject *</label>
+            <select id="videoSubjectSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+          </div>
+        </div>
+        <div id="videoShareExamsWrap" class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+          <div class="text-[11px] font-bold text-slate-700">Also Show in Other Exams (Optional, 1x Storage)</div>
+          <div id="videoShareExamsCheckboxes" class="flex flex-wrap gap-2"></div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="btnCancelVideoUpload" type="button" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 font-semibold">Cancel</button>
+          <button id="btnSaveVideoSubmit" type="submit" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shadow-sm">Save Video</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Video Exam Modal -->
+  <div id="videoExamModal" class="hidden fixed inset-0 z-[78] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3.5 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 id="videoExamModalTitle" class="text-base font-bold text-slate-900">Add Video Exam</h3>
+        <button id="closeVideoExamModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">&#10005;</button>
+      </div>
+      <form id="videoExamForm" class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Exam Name *</label>
+          <input id="videoExamNameInput" type="text" required placeholder="e.g. SSC, HSSC, UP POLICE" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tagline</label>
+          <input id="videoExamTaglineInput" type="text" placeholder="e.g. Full Video Batches & PYQs" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="btnDeleteVideoExam" type="button" class="hidden mr-auto px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold">Delete Exam</button>
+          <button id="btnSaveVideoExam" type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold">Save Exam</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Video Subject Modal -->
+  <div id="videoSubjectModal" class="hidden fixed inset-0 z-[78] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3.5 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 id="videoSubjectModalTitle" class="text-base font-bold text-slate-900">Add Video Subject</h3>
+        <button id="closeVideoSubjectModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700">&#10005;</button>
+      </div>
+      <form id="videoSubjectForm" class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Exam *</label>
+          <select id="videoSubjExamSelect" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Subject Name *</label>
+          <input id="videoSubjNameInput" type="text" required placeholder="e.g. Math, Reasoning, Haryana GK" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Subtitle / Batch Note</label>
+          <input id="videoSubjTaglineInput" type="text" placeholder="e.g. Chapter-wise Classes" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button id="btnDeleteVideoSubject" type="button" class="hidden mr-auto px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 font-bold">Delete</button>
+          <button id="btnSaveVideoSubject" type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold">Save Subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- In-App Careerwill-Style YouTube Player Modal -->
+  <div id="videoPlayerModal" class="hidden fixed inset-0 z-[82] bg-slate-950/95 backdrop-blur-sm flex flex-col">
+    <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-3 text-white">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <span id="vpTypeBadge" class="px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-bold uppercase">VIDEO</span>
+          <h3 id="vpTitle" class="text-sm sm:text-base font-bold truncate">Video Player</h3>
+        </div>
+        <p id="vpMeta" class="text-[11px] text-slate-400 truncate mt-0.5"></p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <a id="vpOpenExternal" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-700">Open in YouTube</a>
+        <button id="closeVideoPlayerModal" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white">Close</button>
+      </div>
+    </div>
+    <div class="flex-1 overflow-y-auto p-3 sm:p-5 max-w-5xl w-full mx-auto space-y-4">
+      <div class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black shadow-2xl border border-slate-800">
+        <iframe id="vpIframe" class="w-full h-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+      <div id="vpDescBox" class="rounded-xl bg-slate-900 border border-slate-800 p-3.5 text-xs sm:text-sm text-slate-300"></div>
+      <div class="space-y-2">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">More Classes in This Subject</h4>
+        <div id="vpPlaylistNextGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Admin Upload Report Modal -->
+  <div id="videoAdminReportModal" class="hidden fixed inset-0 z-[79] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-emerald-700 text-white">
+        <div>
+          <h3 class="text-base font-bold">Video Classes — Admin Upload Report</h3>
+          <p class="text-[11px] text-emerald-100">Which Admin added which Video / Playlist, Exam &amp; Subject</p>
+        </div>
+        <button id="closeVideoAdminReportModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white">&#10005;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span id="vidAdminReportCountBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">Total: 0</span>
+            <select id="vidAdminReportFilter" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-semibold"></select>
+          </div>
+          <button id="btnDownloadVideoAdminReportPdf" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Download PDF</button>
+        </div>
+        <div class="overflow-x-auto max-h-[60vh] border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-emerald-700 text-white sticky top-0">
+              <tr>
+                <th class="p-2.5">#</th>
+                <th class="p-2.5">Admin Name</th>
+                <th class="p-2.5">Exam Name</th>
+                <th class="p-2.5">Subject Name</th>
+                <th class="p-2.5">Video / Playlist Name</th>
+                <th class="p-2.5">Type</th>
+                <th class="p-2.5">Date</th>
+              </tr>
+            </thead>
+            <tbody id="vidAdminReportBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Users Report Modal (PIN 1058 Protected) -->
+  <div id="videoUsersReportModal" class="hidden fixed inset-0 z-[79] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-indigo-700 text-white">
+        <div>
+          <h3 class="text-base font-bold">Video Classes — Users Watch Report</h3>
+          <p class="text-[11px] text-indigo-100">Who watched which Video / Playlist</p>
+        </div>
+        <button id="closeVideoUsersReportModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white">&#10005;</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div id="videoUsersPinGate" class="py-4 space-y-2.5 max-w-xs mx-auto text-center">
+          <div class="font-bold text-slate-800 text-sm">Enter User Report PIN (1058)</div>
+          <div class="flex gap-2">
+            <input id="videoUsersPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-center font-bold" />
+            <button id="btnUnlockVideoUsersReport" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Unlock</button>
+          </div>
+          <div id="videoUsersPinError" class="hidden text-rose-600 font-semibold">Wrong PIN!</div>
+        </div>
+        <div id="videoUsersReportContent" class="hidden space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
+              <button type="button" data-vu-tab="All" class="vu-tab-btn px-2.5 py-1 rounded-md font-bold bg-white text-indigo-700 shadow-xs">All</button>
+              <button type="button" data-vu-tab="Student" class="vu-tab-btn px-2.5 py-1 rounded-md font-bold text-slate-600">Students</button>
+              <button type="button" data-vu-tab="Admin" class="vu-tab-btn px-2.5 py-1 rounded-md font-bold text-slate-600">Admins</button>
+            </div>
+            <input id="videoUsersSearchInput" type="search" placeholder="Search user or video..." class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-slate-200" />
+          </div>
+          <div id="videoUsersReportList" class="space-y-2 max-h-[58vh] overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Install App Modal (Android APK + Add to Home Screen + Apple iPhone/iPad Safari PWA) -->
   <div id="installAppModal" class="hidden fixed inset-0 z-[76] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
@@ -2486,7 +2798,8 @@
       const STORAGE_KEY_PDF_STATS = 'r_edu_pdf_stats_v1';
       const DEFAULT_HOME_BOXES = [
         { id: 'box_pdf_notes', title: 'PDF Notes', subtitle: 'Study Notes & Exams', type: 'pdf_notes', comingSoon: false },
-        { id: 'box_test', title: 'Test', subtitle: 'Practice Mock Tests', type: 'test', comingSoon: true }
+        { id: 'box_test', title: 'Test', subtitle: 'Practice Mock Tests', type: 'test', comingSoon: true },
+        { id: 'box_video_classes', title: 'Video Classes', subtitle: 'Free YouTube Lectures & Playlists', type: 'video_classes', comingSoon: true }
       ];
       const DEFAULT_EXAMS = [
         { id: 'ssc', name: 'SSC', tagline: 'CGL, CHSL, MTS & GD', color: 'indigo' },
@@ -3198,7 +3511,7 @@
       function hasDrEduCoverMarker(bytes) {
         try {
           if (!bytes || bytes.byteLength < 100) return false;
-          const marker = 'DR_EDU_COVER_V5';
+          const marker = 'DR_EDU_COVER_V6';
           const dec = new TextDecoder('latin1');
           const head = dec.decode(bytes.subarray(0, Math.min(bytes.byteLength, 16384)));
           if (head.indexOf(marker) !== -1) return true;
@@ -3283,7 +3596,7 @@
           const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
           const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
           const kw = String(srcDoc.getKeywords() || '');
-          if (kw.indexOf('DR_EDU_COVER_V5') !== -1) return srcBytes;
+          if (kw.indexOf('DR_EDU_COVER_V6') !== -1) return srcBytes;
 
           const outDoc = await PDFDocument.create();
           const W = 595.28;
@@ -3329,7 +3642,7 @@
           const tw = fontBold.widthOfTextAtSize(tagTxt, 10);
           page.drawText(tagTxt, { x: (W - tw) / 2, y: 670, size: 10, font: fontBold, color: rgb(0.98, 0.75, 0.14) });
 
-          const subTag = 'India\'s All-in-One Free Study Library, Mock Tests & Live Doubt App';
+          const subTag = 'India\'s Free Video Classes, PDF Library, Mock Tests & Doubt App';
           const stw = fontReg.widthOfTextAtSize(subTag, 9.5);
           page.drawText(subTag, { x: (W - stw) / 2, y: 650, size: 9.5, font: fontReg, color: rgb(0.82, 0.86, 0.97) });
 
@@ -3425,11 +3738,11 @@
 
           const features = [
             { title: 'HD Offline PDF Reader', desc: 'Open once & read anytime with 0 MB internet' },
+            { title: 'Free Video Classes & Batches', desc: 'Topic-wise YouTube lectures & playlists in-app' },
             { title: 'All Exam Notes & PYQs', desc: 'Curated SSC, HSSC, Railway & State PDFs' },
             { title: '1-Tap Phone Downloads', desc: 'Save PDFs directly to your File Manager' },
             { title: 'CBT Mock Tests & Rank', desc: 'Real exam pattern tests with instant score' },
-            { title: 'Live Doubt Chat & Alerts', desc: '24x7 student community & new PDF alerts' },
-            { title: 'Dark Mode & Fast Search', desc: 'Night study mode, bookmarks & page jump' }
+            { title: 'Live Doubt Chat & Dark Mode', desc: '24x7 student community, alerts & night mode' }
           ];
           const cardW = 254;
           const cardH = 56;
@@ -3499,8 +3812,8 @@
           page.drawText('ANDROID APK  +  APPLE / WEB APP', { x: rx + 10, y: 184, size: 8.8, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
 
           page.drawText('Scan QR (Android) or Tap Link Below', { x: rx, y: 154, size: 14.5, font: fontBold, color: rgb(1, 1, 1) });
-          page.drawText('> Instant PDF Notes, PYQs & Offline Reader', { x: rx, y: 133, size: 9.8, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
-          page.drawText('> Free CBT Mock Tests & 24x7 Doubt Chat', { x: rx, y: 117, size: 9.8, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
+          page.drawText('> Free Video Classes, PDF Notes & Offline Reader', { x: rx, y: 133, size: 9.8, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
+          page.drawText('> CBT Mock Tests, Live Chat & 1-Tap Downloads', { x: rx, y: 117, size: 9.8, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
 
           // WhatsApp-style White & Blue Clickable Link Box (clearly states Android & Apple iPhone/iPad!)
           const portalUrl = 'https://ravi162000.github.io/r-education/';
@@ -3550,11 +3863,11 @@
 
           // Append original PDF pages (skip old V1 cover page if upgrading in-place)
           const allIndices = srcDoc.getPageIndices();
-          const startIdx = ((kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1 || kw.indexOf('DR_EDU_COVER_V4') !== -1) && allIndices.length > 1) ? 1 : 0;
+          const startIdx = ((kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1 || kw.indexOf('DR_EDU_COVER_V4') !== -1 || kw.indexOf('DR_EDU_COVER_V5') !== -1) && allIndices.length > 1) ? 1 : 0;
           const copyIndices = allIndices.slice(startIdx);
           const copiedPages = await outDoc.copyPages(srcDoc, copyIndices);
           copiedPages.forEach(function (cp) { outDoc.addPage(cp); });
-          outDoc.setKeywords(['DR_EDU_COVER_V5']);
+          outDoc.setKeywords(['DR_EDU_COVER_V6']);
           const savedBytes = await outDoc.save();
           return new Uint8Array(savedBytes);
         } catch (e) {
@@ -7014,6 +7327,7 @@
       function getCurrentAppViewKey() {
         if (state.activePage === 'home') return 'home';
         if (state.activePage === 'test_series') return 'test_series';
+        if (state.activePage === 'video_classes') return 'video_classes';
         if (typeof personalState !== 'undefined' && personalState.activeTab === 'personal') {
           return personalState.selectedSubject !== 'ALL' ? ('personal_subj:' + personalState.selectedSubject) : 'personal_all';
         }
@@ -10953,7 +11267,7 @@
           return true;
         }
         // 7. Return from PDF Notes / Test Series Workspace to Branded Home Dashboard
-        if (state.activePage === 'pdf_notes' || state.activePage === 'test_series') {
+        if (state.activePage === 'pdf_notes' || state.activePage === 'test_series' || state.activePage === 'video_classes') {
           if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
           state.activePage = 'home';
           renderAll();
@@ -11796,18 +12110,32 @@
         const adminHomeCtrls = document.getElementById('adminHomeControls');
         const grid = document.getElementById('homeBoxesGrid');
 
+        const vidSec = document.getElementById('videoClassesWorkspace');
         if (state.activePage === 'pdf_notes') {
           if (homeSec) homeSec.classList.add('hidden');
           if (notesSec) notesSec.classList.remove('hidden');
           if (testSec) testSec.classList.add('hidden');
+          if (vidSec) vidSec.classList.add('hidden');
         } else if (state.activePage === 'test_series') {
           if (homeSec) homeSec.classList.add('hidden');
           if (notesSec) notesSec.classList.add('hidden');
           if (testSec) testSec.classList.remove('hidden');
+          if (vidSec) vidSec.classList.add('hidden');
+        } else if (state.activePage === 'video_classes') {
+          if (homeSec) homeSec.classList.add('hidden');
+          if (notesSec) notesSec.classList.add('hidden');
+          if (testSec) testSec.classList.add('hidden');
+          if (vidSec) vidSec.classList.remove('hidden');
         } else {
           if (homeSec) homeSec.classList.remove('hidden');
           if (notesSec) notesSec.classList.add('hidden');
           if (testSec) testSec.classList.add('hidden');
+          if (vidSec) vidSec.classList.add('hidden');
+        }
+        const videosGreetEl = document.getElementById('videosGreetingLine');
+        if (videosGreetEl) {
+          const dn = (state.activeUser && state.activeUser.name) ? state.activeUser.name : (state.isAdmin ? 'Admin' : 'Student');
+          videosGreetEl.textContent = getTimeGreetingText() + ', ' + dn + '!';
         }
 
         const displayName = (state.activeUser && state.activeUser.name)
@@ -11836,11 +12164,22 @@
         grid.innerHTML = '';
         if (!Array.isArray(state.homeBoxes) || !state.homeBoxes.length) {
           state.homeBoxes = DEFAULT_HOME_BOXES.map(function (b) { return Object.assign({}, b); });
+        } else if (!state.homeBoxes.some(function (b) { return b && (b.id === 'box_video_classes' || b.type === 'video_classes'); })) {
+          state.homeBoxes.push({ id: 'box_video_classes', title: 'Video Classes', subtitle: 'Free YouTube Lectures & Playlists', type: 'video_classes', comingSoon: true });
         }
+        try {
+          if (!localStorage.getItem('r_edu_vid_lock_init_v1')) {
+            const vb = state.homeBoxes.find(function (b) { return b && (b.id === 'box_video_classes' || b.type === 'video_classes'); });
+            if (vb) vb.comingSoon = true;
+            safeSet(STORAGE_KEY_HOME_BOXES, state.homeBoxes);
+            localStorage.setItem('r_edu_vid_lock_init_v1', '1');
+          }
+        } catch (e) {}
 
         state.homeBoxes.forEach(function (box) {
           const isPdfNotes = box.type === 'pdf_notes' || box.id === 'box_pdf_notes';
           const isTestBox = box.type === 'test' || box.id === 'box_test';
+          const isVideoBox = box.type === 'video_classes' || box.id === 'box_video_classes';
           const isLocked = !!box.comingSoon;
           const card = document.createElement('div');
           card.className = 'relative bg-white/10 hover:bg-white/15 backdrop-blur border border-white/15 rounded-2xl p-4 sm:p-5 text-center flex flex-col items-center justify-center gap-2 transition shadow-md ' +
@@ -11848,9 +12187,11 @@
 
           const iconSvg = isPdfNotes
             ? '<svg class="w-7 h-7 text-indigo-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>'
-            : '<svg class="w-7 h-7 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>';
+            : (isVideoBox
+                ? '<svg class="w-7 h-7 text-rose-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
+                : '<svg class="w-7 h-7 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>');
 
-          const badgeOrSubHtml = isLocked
+          const badgeOrSubHtml = (isLocked && !(state.isAdmin && isVideoBox))
             ? (state.isAdmin && isTestBox
                 ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-bold">Coming Soon &bull; Admin Open</span>'
                 : '<span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[11px] font-bold">Coming Soon</span>')
@@ -11885,6 +12226,19 @@
               window.scrollTo(0, 0);
               return;
             }
+            if (isVideoBox) {
+              if (isLocked && !state.isAdmin) {
+                showToast(box.title + ' — Coming Soon!');
+                return;
+              }
+              if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
+              state.activePage = 'video_classes';
+              if (typeof pushAppNavHistory === 'function') pushAppNavHistory('video_classes');
+              renderAll();
+              if (typeof openVideoClassesWorkspace === 'function') openVideoClassesWorkspace();
+              window.scrollTo(0, 0);
+              return;
+            }
             if (isLocked) {
               if (!state.isAdmin) {
                 showToast(box.title + ' — Coming Soon!');
@@ -11893,7 +12247,14 @@
               showToast(box.title + ' is marked Coming Soon (tap pencil to edit)');
               return;
             }
-            if (isPdfNotes) {
+            if (false) {
+              if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
+              state.activePage = 'video_classes';
+              if (typeof pushAppNavHistory === 'function') pushAppNavHistory('video_classes');
+              renderAll();
+              if (typeof openVideoClassesWorkspace === 'function') openVideoClassesWorkspace();
+              window.scrollTo(0, 0);
+            } else if (isPdfNotes) {
               if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
               state.activePage = 'pdf_notes';
               if (typeof pushAppNavHistory === 'function') pushAppNavHistory('pdf_notes');
@@ -13145,6 +13506,899 @@
         pullCatalogFromCloud(true);
         if (!chatState.isOpen) fetchChatMessages(false);
       }, 180000);
+      // === Careerwill-Style Video Classes Engine (Exams -> Subjects -> YouTube Videos/Playlists + Reports) ===
+      const STORAGE_KEY_VIDEOS_CAT = 'r_edu_video_catalog_v1';
+      const STORAGE_KEY_VIDEO_STATS = 'r_edu_video_stats_v1';
+
+      const videoState = {
+        exams: DEFAULT_EXAMS.map(function (e) { return Object.assign({}, e); }),
+        subjects: DEFAULT_SUBJECTS.map(function (s) { return Object.assign({}, s); }),
+        videos: [],
+        stats: safeGet(STORAGE_KEY_VIDEO_STATS, {}) || {},
+        selectedExam: null,
+        selectedSubject: 'ALL',
+        editingVideoId: null,
+        editingExamId: null,
+        editingSubjectId: null,
+        usersUnlocked: false,
+        usersTab: 'All',
+        usersCache: []
+      };
+
+      (function loadSavedVideoCatalog() {
+        const saved = safeGet(STORAGE_KEY_VIDEOS_CAT, null);
+        if (saved && typeof saved === 'object') {
+          if (Array.isArray(saved.exams) && saved.exams.length) videoState.exams = saved.exams;
+          if (Array.isArray(saved.subjects) && saved.subjects.length) videoState.subjects = saved.subjects;
+          if (Array.isArray(saved.videos)) videoState.videos = saved.videos;
+        }
+      })();
+
+      function saveVideoCatalogLocal() {
+        safeSet(STORAGE_KEY_VIDEOS_CAT, {
+          exams: videoState.exams,
+          subjects: videoState.subjects,
+          videos: videoState.videos
+        });
+      }
+
+      function parseYouTubeUrl(rawUrl) {
+        const u = String(rawUrl || '').trim();
+        if (!u) return { type: 'video', ytId: '', listId: '', embedUrl: '', thumbUrl: '' };
+        let listId = '';
+        let ytId = '';
+        const listMatch = u.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+        if (listMatch && listMatch[1]) listId = listMatch[1];
+        const vMatch = u.match(/(?:youtube\.com\/watch\?[^#]*v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube\.com\/live\/)([a-zA-Z0-9_-]{6,15})/);
+        if (vMatch && vMatch[1]) ytId = vMatch[1];
+
+        if (listId && (!ytId || u.indexOf('/playlist') !== -1)) {
+          return {
+            type: 'playlist',
+            ytId: ytId || '',
+            listId: listId,
+            embedUrl: 'https://www.youtube.com/embed/videoseries?list=' + encodeURIComponent(listId) + '&autoplay=1&rel=0&modestbranding=1',
+            thumbUrl: ytId ? ('https://i.ytimg.com/vi/' + ytId + '/hqdefault.jpg') : ''
+          };
+        }
+        if (ytId) {
+          const baseEmb = 'https://www.youtube.com/embed/' + encodeURIComponent(ytId) + '?autoplay=1&rel=0&modestbranding=1&playsinline=1' + (listId ? ('&list=' + encodeURIComponent(listId)) : '');
+          return {
+            type: listId ? 'playlist' : 'video',
+            ytId: ytId,
+            listId: listId,
+            embedUrl: baseEmb,
+            thumbUrl: 'https://i.ytimg.com/vi/' + ytId + '/hqdefault.jpg'
+          };
+        }
+        return { type: 'video', ytId: '', listId: '', embedUrl: u, thumbUrl: '' };
+      }
+
+      function getVideoSubjectIds(v) {
+        const arr = [];
+        if (!v) return arr;
+        if (v.subjectId) arr.push(v.subjectId);
+        if (Array.isArray(v.subjectIds)) {
+          v.subjectIds.forEach(function (sid) {
+            if (sid && arr.indexOf(sid) === -1) arr.push(sid);
+          });
+        }
+        return arr;
+      }
+
+      let _lastVideoPullAt = 0;
+
+      async function pushVideoCatalogToCloud() {
+        const cfg = getCloudConfig();
+        const channelKey = encodeURIComponent((cfg.channelId || 'r_education_global_2026').replace(/[^a-zA-Z0-9_-]/g, '_'));
+        const compactVideos = (videoState.videos || []).map(function (v) {
+          const item = { id: v.id, title: v.title, url: v.url, subjectId: v.subjectId, uploadedAt: v.uploadedAt };
+          if (Array.isArray(v.subjectIds) && v.subjectIds.length > 1) item.subjectIds = v.subjectIds;
+          if (v.description) item.description = v.description;
+          if (v.mediaType) item.mediaType = v.mediaType;
+          if (v.uploadedBy) item.uploadedBy = v.uploadedBy;
+          if (v.customOrders && Object.keys(v.customOrders).length) item.customOrders = v.customOrders;
+          return item;
+        });
+        const payload = {
+          updatedAt: Date.now(),
+          exams: videoState.exams,
+          subjects: videoState.subjects,
+          videos: compactVideos
+        };
+        try {
+          const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+          const r = await fetch(baseUrl + '/r_edu_video_catalog/' + channelKey + '.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (r.ok) {
+            try { localStorage.setItem('r_edu_video_cat_updated_at', String(payload.updatedAt)); } catch (e) {}
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      async function pullVideoCatalogFromCloud(force) {
+        const now = Date.now();
+        if (!force && (now - _lastVideoPullAt) < 60000) return;
+        const cfg = getCloudConfig();
+        const channelKey = encodeURIComponent((cfg.channelId || 'r_education_global_2026').replace(/[^a-zA-Z0-9_-]/g, '_'));
+        const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+        try {
+          const lTs = localStorage.getItem('r_edu_video_cat_updated_at') || '';
+          if (!force && lTs) {
+            const verRes = await fetch(baseUrl + '/r_edu_video_catalog/' + channelKey + '/updatedAt.json?t=' + now, { cache: 'no-store' });
+            if (verRes.ok) {
+              const rTs = await verRes.json();
+              if (rTs && String(rTs) === String(lTs)) {
+                _lastVideoPullAt = now;
+                return;
+              }
+            }
+          }
+          const r = await fetch(baseUrl + '/r_edu_video_catalog/' + channelKey + '.json?t=' + now, { cache: 'no-store' });
+          if (r.ok) {
+            _lastVideoPullAt = now;
+            const data = await r.json();
+            if (data && typeof data === 'object') {
+              if (Array.isArray(data.exams) && data.exams.length) videoState.exams = data.exams;
+              if (Array.isArray(data.subjects) && data.subjects.length) videoState.subjects = data.subjects;
+              if (Array.isArray(data.videos)) videoState.videos = data.videos;
+              else if (!data.videos) videoState.videos = [];
+              saveVideoCatalogLocal();
+              if (data.updatedAt) {
+                try { localStorage.setItem('r_edu_video_cat_updated_at', String(data.updatedAt)); } catch (e) {}
+              }
+            }
+          }
+          if (state.isAdmin) {
+            const stRes = await fetch(baseUrl + '/r_edu_video_stats.json?t=' + now, { cache: 'no-store' });
+            if (stRes.ok) {
+              const st = await stRes.json();
+              if (st && typeof st === 'object') {
+                videoState.stats = st;
+                safeSet(STORAGE_KEY_VIDEO_STATS, st);
+              }
+            }
+          }
+        } catch (e) {}
+        renderVideoClassesUI();
+      }
+
+      async function openVideoClassesWorkspace() {
+        if (!state.isAdmin) {
+          const vbox = (state.homeBoxes || []).find(function (b) { return b && (b.type === 'video_classes' || b.id === 'box_video_classes'); });
+          if (vbox && vbox.comingSoon) {
+            state.activePage = 'home';
+            renderAll();
+            showToast((vbox.title || 'Video Classes') + ' — Coming Soon!');
+            return;
+          }
+        }
+        renderVideoClassesUI();
+        await pullVideoCatalogFromCloud(false);
+      }
+
+      function renderVideoClassesUI() {
+        const admCtrl = document.getElementById('adminVideoControls');
+        if (admCtrl) admCtrl.classList.toggle('hidden', !state.isAdmin);
+
+        const totV = document.getElementById('statTotalVideos');
+        const totE = document.getElementById('statTotalVideoExams');
+        const totS = document.getElementById('statTotalVideoSubjects');
+        if (totV) totV.textContent = String(videoState.videos.length);
+        if (totE) totE.textContent = String(videoState.exams.length);
+        if (totS) totS.textContent = String(videoState.subjects.length);
+
+        const examSec = document.getElementById('videoExamFoldersSection');
+        const subjSec = document.getElementById('videoSubjectFoldersSection');
+        const cardsSec = document.getElementById('videoCardsSection');
+        const bcBar = document.getElementById('videoBreadcrumbBar');
+        const bcText = document.getElementById('videoBreadcrumbText');
+
+        if (!videoState.selectedExam) {
+          if (bcBar) bcBar.classList.add('hidden');
+          if (examSec) examSec.classList.remove('hidden');
+          if (subjSec) subjSec.classList.add('hidden');
+          if (cardsSec) cardsSec.classList.add('hidden');
+          renderVideoExamsGrid();
+        } else if (videoState.selectedSubject === 'ALL') {
+          const ex = videoState.exams.find(function (x) { return x.id === videoState.selectedExam; });
+          if (bcBar) bcBar.classList.remove('hidden');
+          if (bcText) bcText.textContent = (ex ? ex.name : 'Exam') + ' / Subjects';
+          if (examSec) examSec.classList.add('hidden');
+          if (subjSec) subjSec.classList.remove('hidden');
+          if (cardsSec) cardsSec.classList.add('hidden');
+          renderVideoSubjectsGrid();
+        } else {
+          const ex = videoState.exams.find(function (x) { return x.id === videoState.selectedExam; });
+          const sub = videoState.subjects.find(function (x) { return x.id === videoState.selectedSubject; });
+          if (bcBar) bcBar.classList.remove('hidden');
+          if (bcText) bcText.textContent = (ex ? ex.name : 'Exam') + ' / ' + (sub ? sub.name : 'Subject');
+          if (examSec) examSec.classList.add('hidden');
+          if (subjSec) subjSec.classList.add('hidden');
+          if (cardsSec) cardsSec.classList.remove('hidden');
+          renderVideoCardsGrid();
+        }
+      }
+
+      function renderVideoExamsGrid() {
+        const grid = document.getElementById('videoExamFoldersGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        videoState.exams.forEach(function (ex) {
+          const subIds = videoState.subjects.filter(function (s) { return s.examId === ex.id; }).map(function (s) { return s.id; });
+          const vidCount = videoState.videos.filter(function (v) {
+            return getVideoSubjectIds(v).some(function (sid) { return subIds.indexOf(sid) !== -1; });
+          }).length;
+          const card = document.createElement('div');
+          card.className = 'relative rounded-2xl bg-white border border-slate-200 hover:border-rose-300 p-4 shadow-sm hover:shadow-md cursor-pointer transition flex items-center justify-between gap-3';
+          card.innerHTML =
+            '<div class="min-w-0 flex items-center gap-3">' +
+              '<div class="w-11 h-11 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">' +
+                '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>' +
+              '</div>' +
+              '<div class="min-w-0">' +
+                '<div class="text-sm sm:text-base font-extrabold text-slate-900 truncate">' + escapeHtml(ex.name) + '</div>' +
+                '<div class="text-xs text-slate-500 truncate">' + escapeHtml(ex.tagline || 'Video Lectures') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 shrink-0">' +
+              '<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold">' + vidCount + ' Videos</span>' +
+              (state.isAdmin ? '<button type="button" data-edit-vexam="' + escapeHtml(ex.id) + '" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs">&#9998;</button>' : '') +
+            '</div>';
+          card.addEventListener('click', function (ev) {
+            if (ev.target.closest('[data-edit-vexam]')) {
+              ev.stopPropagation();
+              openVideoExamModal(ex);
+              return;
+            }
+            videoState.selectedExam = ex.id;
+            videoState.selectedSubject = 'ALL';
+            renderVideoClassesUI();
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function renderVideoSubjectsGrid() {
+        const grid = document.getElementById('videoSubjectFoldersGrid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        const list = videoState.subjects.filter(function (s) { return s.examId === videoState.selectedExam; });
+        if (!list.length) {
+          grid.innerHTML = '<div class="col-span-full rounded-2xl bg-white border border-slate-200 p-6 text-center text-xs text-slate-500">No subjects yet. Admin can click "+ Add Subject".</div>';
+          return;
+        }
+        list.forEach(function (sub) {
+          const cnt = videoState.videos.filter(function (v) { return getVideoSubjectIds(v).indexOf(sub.id) !== -1; }).length;
+          const card = document.createElement('div');
+          card.className = 'relative rounded-2xl bg-white border border-slate-200 hover:border-indigo-300 p-4 shadow-sm hover:shadow-md cursor-pointer transition flex items-center justify-between gap-3';
+          card.innerHTML =
+            '<div class="min-w-0 flex items-center gap-3">' +
+              '<div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 font-extrabold text-sm">' + escapeHtml((sub.name || 'S').slice(0, 2).toUpperCase()) + '</div>' +
+              '<div class="min-w-0">' +
+                '<div class="text-sm font-extrabold text-slate-900 truncate">' + escapeHtml(sub.name) + '</div>' +
+                '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(sub.tagline || 'Video Classes') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-2 shrink-0">' +
+              '<span class="px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">' + cnt + ' Classes</span>' +
+              (state.isAdmin ? '<button type="button" data-edit-vsubj="' + escapeHtml(sub.id) + '" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs">&#9998;</button>' : '') +
+            '</div>';
+          card.addEventListener('click', function (ev) {
+            if (ev.target.closest('[data-edit-vsubj]')) {
+              ev.stopPropagation();
+              openVideoSubjectModal(sub);
+              return;
+            }
+            videoState.selectedSubject = sub.id;
+            renderVideoClassesUI();
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      function renderVideoCardsGrid() {
+        const grid = document.getElementById('videoCardsGrid');
+        const empty = document.getElementById('videoEmptyState');
+        if (!grid) return;
+        const q = (document.getElementById('videoSearchInput') ? document.getElementById('videoSearchInput').value : '').trim().toLowerCase();
+        const sortBy = document.getElementById('videoSortSelect') ? document.getElementById('videoSortSelect').value : 'custom';
+
+        let items = videoState.videos.filter(function (v) {
+          if (getVideoSubjectIds(v).indexOf(videoState.selectedSubject) === -1) return false;
+          if (q) {
+            const hay = ((v.title || '') + ' ' + (v.description || '') + ' ' + (v.exam || '')).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        items.sort(function (a, b) {
+          if (sortBy === 'newest') return (b.uploadedAt || 0) - (a.uploadedAt || 0);
+          if (sortBy === 'views') {
+            const va = (videoState.stats[a.id] && videoState.stats[a.id].views) || 0;
+            const vb = (videoState.stats[b.id] && videoState.stats[b.id].views) || 0;
+            return vb - va;
+          }
+          const oa = (a.customOrders && typeof a.customOrders[videoState.selectedSubject] === 'number') ? a.customOrders[videoState.selectedSubject] : 999999;
+          const ob = (b.customOrders && typeof b.customOrders[videoState.selectedSubject] === 'number') ? b.customOrders[videoState.selectedSubject] : 999999;
+          if (oa !== ob) return oa - ob;
+          return (b.uploadedAt || 0) - (a.uploadedAt || 0);
+        });
+
+        grid.innerHTML = '';
+        if (!items.length) {
+          if (empty) empty.classList.remove('hidden');
+          return;
+        }
+        if (empty) empty.classList.add('hidden');
+
+        items.forEach(function (v) {
+          const parsed = parseYouTubeUrl(v.url);
+          const isPl = parsed.type === 'playlist' || v.mediaType === 'playlist';
+          const thumbHtml = parsed.thumbUrl
+            ? '<img src="' + escapeHtml(parsed.thumbUrl) + '" alt="' + escapeHtml(v.title) + '" class="w-full h-full object-cover" loading="lazy" />'
+            : '<div class="w-full h-full bg-gradient-to-br from-slate-800 via-rose-900 to-indigo-900 flex items-center justify-center text-white/80 text-xs font-bold">YouTube ' + (isPl ? 'Playlist' : 'Class') + '</div>';
+          const views = (videoState.stats[v.id] && videoState.stats[v.id].views) ? Number(videoState.stats[v.id].views) : 0;
+
+          const card = document.createElement('article');
+          card.className = 'rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col';
+          if (state.isAdmin) {
+            card.draggable = true;
+            card.dataset.vidId = v.id;
+          }
+          card.innerHTML =
+            '<div class="relative aspect-video bg-slate-900 cursor-pointer group vid-play-trigger">' +
+              thumbHtml +
+              '<div class="absolute inset-0 bg-black/25 group-hover:bg-black/40 transition flex items-center justify-center">' +
+                '<div class="w-12 h-12 rounded-full bg-rose-600/95 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition">' +
+                  '<svg class="w-6 h-6 ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' +
+                '</div>' +
+              '</div>' +
+              '<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase ' + (isPl ? 'bg-amber-500 text-slate-950' : 'bg-rose-600 text-white') + '">' + (isPl ? 'PLAYLIST' : 'VIDEO') + '</span>' +
+              (state.isAdmin ? '<span title="Drag to reorder" class="vid-drag-handle absolute top-2 right-2 px-1.5 py-0.5 rounded bg-black/60 text-white text-xs cursor-grab">&#8942;&#8942;</span>' : '') +
+            '</div>' +
+            '<div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">' +
+              '<div class="space-y-1">' +
+                '<h4 class="text-sm font-extrabold text-slate-900 line-clamp-2 cursor-pointer vid-play-trigger">' + escapeHtml(v.title) + '</h4>' +
+                (v.description ? '<p class="text-[11px] text-slate-600 line-clamp-2">' + escapeHtml(v.description) + '</p>' : '') +
+              '</div>' +
+              '<div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">' +
+                '<span class="text-[11px] font-semibold text-slate-500">&#128065; ' + views + ' views</span>' +
+                '<div class="flex items-center gap-1.5">' +
+                  (state.isAdmin
+                    ? '<button type="button" class="vid-edit-btn px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Edit</button>' +
+                      '<button type="button" class="vid-del-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">Del</button>'
+                    : '') +
+                  '<button type="button" class="vid-play-trigger px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs">Watch</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          card.querySelectorAll('.vid-play-trigger').forEach(function (el) {
+            el.addEventListener('click', function () { openInAppVideoPlayer(v); });
+          });
+          const editBtn = card.querySelector('.vid-edit-btn');
+          if (editBtn) editBtn.addEventListener('click', function () { openAddVideoModal(v); });
+          const delBtn = card.querySelector('.vid-del-btn');
+          if (delBtn) {
+            delBtn.addEventListener('click', async function () {
+              if (!state.isAdmin) return;
+              if (!delBtn.dataset.armed) {
+                delBtn.dataset.armed = '1';
+                delBtn.textContent = 'Sure?';
+                setTimeout(function () { delete delBtn.dataset.armed; delBtn.textContent = 'Del'; }, 3500);
+                return;
+              }
+              const linked = getVideoSubjectIds(v);
+              if (linked.length > 1 && linked.indexOf(videoState.selectedSubject) !== -1) {
+                const left = linked.filter(function (s) { return s !== videoState.selectedSubject; });
+                v.subjectIds = left;
+                v.subjectId = left[0];
+              } else {
+                videoState.videos = videoState.videos.filter(function (x) { return x.id !== v.id; });
+              }
+              saveVideoCatalogLocal();
+              renderVideoClassesUI();
+              await pushVideoCatalogToCloud();
+              showToast('Video removed!');
+            });
+          }
+
+          if (state.isAdmin) {
+            card.addEventListener('dragstart', function (e) {
+              e.dataTransfer.setData('text/plain', v.id);
+              card.classList.add('opacity-50');
+            });
+            card.addEventListener('dragend', function () { card.classList.remove('opacity-50'); });
+            card.addEventListener('dragover', function (e) { e.preventDefault(); });
+            card.addEventListener('drop', async function (e) {
+              e.preventDefault();
+              const draggedId = e.dataTransfer.getData('text/plain');
+              if (!draggedId || draggedId === v.id) return;
+              const orderIds = items.map(function (x) { return x.id; });
+              const fromIdx = orderIds.indexOf(draggedId);
+              const toIdx = orderIds.indexOf(v.id);
+              if (fromIdx === -1 || toIdx === -1) return;
+              orderIds.splice(toIdx, 0, orderIds.splice(fromIdx, 1)[0]);
+              orderIds.forEach(function (vidId, idx) {
+                const obj = videoState.videos.find(function (x) { return x.id === vidId; });
+                if (obj) {
+                  if (!obj.customOrders) obj.customOrders = {};
+                  obj.customOrders[videoState.selectedSubject] = idx + 1;
+                }
+              });
+              saveVideoCatalogLocal();
+              renderVideoCardsGrid();
+              await pushVideoCatalogToCloud();
+            });
+          }
+
+          grid.appendChild(card);
+        });
+      }
+
+      async function trackVideoWatch(v) {
+        if (!v || !v.id) return;
+        const now = Date.now();
+        const cfg = getCloudConfig();
+        const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+        if (!videoState.stats[v.id]) videoState.stats[v.id] = { id: v.id, title: v.title, views: 0 };
+        videoState.stats[v.id].views = Number(videoState.stats[v.id].views || 0) + 1;
+        safeSet(STORAGE_KEY_VIDEO_STATS, videoState.stats);
+
+        try {
+          await fetch(baseUrl + '/r_edu_video_stats/' + encodeURIComponent(v.id) + '.json', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: v.id, title: v.title || 'Video', views: { '.sv': { increment: 1 } }, lastUpdated: now })
+          });
+        } catch (e) {}
+
+        if (state.activeUser && state.activeUser.name) {
+          const uKey = normalizeUserKey(state.activeUser.name);
+          try {
+            const logs = safeGet('r_edu_my_video_logs_v1', []);
+            const arr = Array.isArray(logs) ? logs.slice() : [];
+            const shortT = String(v.title || 'Video').slice(0, 60);
+            const exIdx = arr.findIndex(function (x) { return x && x.id === v.id; });
+            if (exIdx >= 0) {
+              arr[exIdx].cnt = (Number(arr[exIdx].cnt) || 1) + 1;
+              arr[exIdx].at = now;
+              arr[exIdx].t = shortT;
+              const moved = arr.splice(exIdx, 1)[0];
+              arr.unshift(moved);
+            } else {
+              arr.unshift({ id: v.id, t: shortT, at: now, cnt: 1 });
+            }
+            const trimmed = arr.slice(0, 20);
+            safeSet('r_edu_my_video_logs_v1', trimmed);
+            const uUrl = getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json';
+            await fetch(uUrl, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ videoLogs: trimmed, lastActiveAt: now })
+            });
+          } catch (e) {}
+        }
+      }
+
+      function openInAppVideoPlayer(v) {
+        const parsed = parseYouTubeUrl(v.url);
+        const modal = document.getElementById('videoPlayerModal');
+        document.getElementById('vpTypeBadge').textContent = (parsed.type === 'playlist' || v.mediaType === 'playlist') ? 'PLAYLIST' : 'VIDEO';
+        document.getElementById('vpTitle').textContent = v.title || 'Video Class';
+        const sub = videoState.subjects.find(function (s) { return s.id === (videoState.selectedSubject !== 'ALL' ? videoState.selectedSubject : v.subjectId); });
+        const ex = sub ? videoState.exams.find(function (e) { return e.id === sub.examId; }) : null;
+        document.getElementById('vpMeta').textContent = (ex ? ex.name : (v.exam || '')) + (sub ? (' • ' + sub.name) : '');
+        document.getElementById('vpOpenExternal').href = v.url || '#';
+        const descBox = document.getElementById('vpDescBox');
+        if (descBox) {
+          descBox.textContent = v.description || 'Watch this class inside DR.Education app.';
+        }
+        document.getElementById('vpIframe').src = parsed.embedUrl || v.url;
+
+        const nextGrid = document.getElementById('vpPlaylistNextGrid');
+        if (nextGrid) {
+          const sibs = videoState.videos.filter(function (x) {
+            return x.id !== v.id && getVideoSubjectIds(x).indexOf(videoState.selectedSubject) !== -1;
+          }).slice(0, 8);
+          nextGrid.innerHTML = '';
+          if (!sibs.length) {
+            nextGrid.innerHTML = '<div class="text-xs text-slate-500">No other classes in this subject yet.</div>';
+          } else {
+            sibs.forEach(function (sv) {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left flex items-center gap-2.5 transition';
+              btn.innerHTML = '<span class="w-7 h-7 rounded-lg bg-rose-600/20 text-rose-400 flex items-center justify-center shrink-0 text-xs font-bold">&#9654;</span>' +
+                '<span class="text-xs font-semibold text-slate-200 line-clamp-2">' + escapeHtml(sv.title) + '</span>';
+              btn.addEventListener('click', function () { openInAppVideoPlayer(sv); });
+              nextGrid.appendChild(btn);
+            });
+          }
+        }
+        modal.classList.remove('hidden');
+        trackVideoWatch(v);
+      }
+
+      document.getElementById('closeVideoPlayerModal').addEventListener('click', function () {
+        document.getElementById('vpIframe').src = 'about:blank';
+        document.getElementById('videoPlayerModal').classList.add('hidden');
+      });
+
+      document.getElementById('btnBackFromVideosToHome').addEventListener('click', function () {
+        state.activePage = 'home';
+        renderAll();
+        window.scrollTo(0, 0);
+      });
+      document.getElementById('btnVideoStepBack').addEventListener('click', function () {
+        if (videoState.selectedSubject !== 'ALL') videoState.selectedSubject = 'ALL';
+        else videoState.selectedExam = null;
+        renderVideoClassesUI();
+      });
+      document.getElementById('videoSearchInput').addEventListener('input', renderVideoCardsGrid);
+      document.getElementById('videoSortSelect').addEventListener('change', renderVideoCardsGrid);
+
+      // Add/Edit Video Modal helpers
+      function populateVideoSubjectSelect(examId, selectedSubjId) {
+        const sel = document.getElementById('videoSubjectSelect');
+        if (!sel) return;
+        const list = videoState.subjects.filter(function (s) { return s.examId === examId; });
+        sel.innerHTML = list.map(function (s) {
+          return '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(s.name) + '</option>';
+        }).join('');
+        if (selectedSubjId) sel.value = selectedSubjId;
+      }
+
+      function openAddVideoModal(editVid) {
+        if (!state.isAdmin) return;
+        videoState.editingVideoId = editVid ? editVid.id : null;
+        document.getElementById('videoUploadModalTitle').textContent = editVid ? 'Edit Video / Playlist' : 'Add YouTube Video / Playlist';
+        document.getElementById('videoAdminNameInput').value = (editVid && editVid.uploadedBy) || safeGet('r_edu_last_admin_name_v1', '') || (state.activeUser ? state.activeUser.name : '');
+        document.getElementById('videoUrlInput').value = editVid ? (editVid.url || '') : '';
+        document.getElementById('videoTitleInput').value = editVid ? (editVid.title || '') : '';
+        document.getElementById('videoDescInput').value = editVid ? (editVid.description || '') : '';
+
+        const exSel = document.getElementById('videoExamSelect');
+        exSel.innerHTML = videoState.exams.map(function (e) {
+          return '<option value="' + escapeHtml(e.id) + '">' + escapeHtml(e.name) + '</option>';
+        }).join('');
+        const defEx = videoState.selectedExam || (videoState.exams[0] ? videoState.exams[0].id : '');
+        const editSubj = editVid ? videoState.subjects.find(function (s) { return s.id === editVid.subjectId; }) : null;
+        exSel.value = (editSubj && editSubj.examId) ? editSubj.examId : defEx;
+        populateVideoSubjectSelect(exSel.value, editVid ? editVid.subjectId : (videoState.selectedSubject !== 'ALL' ? videoState.selectedSubject : ''));
+
+        const shareBox = document.getElementById('videoShareExamsCheckboxes');
+        const linkedSubjs = editVid ? getVideoSubjectIds(editVid) : [];
+        shareBox.innerHTML = videoState.subjects.map(function (s) {
+          const exObj = videoState.exams.find(function (e) { return e.id === s.examId; });
+          const checked = linkedSubjs.indexOf(s.id) !== -1 ? ' checked' : '';
+          return '<label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] cursor-pointer">' +
+            '<input type="checkbox" value="' + escapeHtml(s.id) + '"' + checked + ' />' +
+            '<span>' + escapeHtml((exObj ? exObj.name + ' - ' : '') + s.name) + '</span>' +
+          '</label>';
+        }).join('');
+        document.getElementById('videoUploadModal').classList.remove('hidden');
+      }
+
+      document.getElementById('videoExamSelect').addEventListener('change', function () {
+        populateVideoSubjectSelect(this.value, '');
+      });
+      document.getElementById('videoUrlInput').addEventListener('input', function () {
+        const p = parseYouTubeUrl(this.value);
+        const badge = document.getElementById('videoUrlDetectBadge');
+        if (!badge) return;
+        if (p.listId) badge.textContent = 'Detected: YouTube Playlist (' + p.listId + ')';
+        else if (p.ytId) badge.textContent = 'Detected: YouTube Video (' + p.ytId + ')';
+        else badge.textContent = 'Paste any YouTube Video, Shorts, Live, or Playlist URL';
+      });
+      document.getElementById('btnOpenAddVideoModal').addEventListener('click', function () { openAddVideoModal(null); });
+      document.getElementById('closeVideoUploadModal').addEventListener('click', function () { document.getElementById('videoUploadModal').classList.add('hidden'); });
+      document.getElementById('btnCancelVideoUpload').addEventListener('click', function () { document.getElementById('videoUploadModal').classList.add('hidden'); });
+
+      document.getElementById('videoUploadForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!state.isAdmin) return;
+        const admName = document.getElementById('videoAdminNameInput').value.trim();
+        const url = document.getElementById('videoUrlInput').value.trim();
+        const title = document.getElementById('videoTitleInput').value.trim();
+        const desc = document.getElementById('videoDescInput').value.trim();
+        const exId = document.getElementById('videoExamSelect').value;
+        const subjId = document.getElementById('videoSubjectSelect').value;
+        if (!admName || !url || !title || !subjId) return;
+
+        safeSet('r_edu_last_admin_name_v1', admName);
+        const parsed = parseYouTubeUrl(url);
+        const exObj = videoState.exams.find(function (x) { return x.id === exId; });
+        const linked = [subjId];
+        document.querySelectorAll('#videoShareExamsCheckboxes input[type="checkbox"]:checked').forEach(function (cb) {
+          if (cb.value && linked.indexOf(cb.value) === -1) linked.push(cb.value);
+        });
+
+        if (videoState.editingVideoId) {
+          const v = videoState.videos.find(function (x) { return x.id === videoState.editingVideoId; });
+          if (v) {
+            v.title = title;
+            v.url = url;
+            v.mediaType = parsed.type;
+            v.description = desc;
+            v.exam = exObj ? exObj.name : '';
+            v.subjectId = subjId;
+            v.subjectIds = linked;
+            v.uploadedBy = admName;
+          }
+        } else {
+          videoState.videos.unshift({
+            id: 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            title: title,
+            url: url,
+            mediaType: parsed.type,
+            description: desc,
+            exam: exObj ? exObj.name : '',
+            subjectId: subjId,
+            subjectIds: linked,
+            uploadedBy: admName,
+            uploadedAt: Date.now()
+          });
+        }
+        saveVideoCatalogLocal();
+        document.getElementById('videoUploadModal').classList.add('hidden');
+        renderVideoClassesUI();
+        const ok = await pushVideoCatalogToCloud();
+        showToast(ok ? 'Video saved & synced!' : 'Saved locally (check internet)');
+      });
+
+      // Add/Edit Video Exam Modal
+      function openVideoExamModal(ex) {
+        if (!state.isAdmin) return;
+        videoState.editingExamId = ex ? ex.id : null;
+        document.getElementById('videoExamModalTitle').textContent = ex ? 'Edit Video Exam' : 'Add Video Exam';
+        document.getElementById('videoExamNameInput').value = ex ? ex.name : '';
+        document.getElementById('videoExamTaglineInput').value = ex ? (ex.tagline || '') : '';
+        document.getElementById('btnDeleteVideoExam').classList.toggle('hidden', !ex);
+        document.getElementById('videoExamModal').classList.remove('hidden');
+      }
+      document.getElementById('btnAddVideoExam').addEventListener('click', function () { openVideoExamModal(null); });
+      document.getElementById('closeVideoExamModal').addEventListener('click', function () { document.getElementById('videoExamModal').classList.add('hidden'); });
+      document.getElementById('videoExamForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!state.isAdmin) return;
+        const name = document.getElementById('videoExamNameInput').value.trim();
+        const tag = document.getElementById('videoExamTaglineInput').value.trim();
+        if (!name) return;
+        if (videoState.editingExamId) {
+          const ex = videoState.exams.find(function (x) { return x.id === videoState.editingExamId; });
+          if (ex) { ex.name = name; ex.tagline = tag; }
+        } else {
+          videoState.exams.push({ id: 'vex_' + Date.now().toString(36), name: name, tagline: tag || 'Video Lectures', color: 'rose' });
+        }
+        saveVideoCatalogLocal();
+        document.getElementById('videoExamModal').classList.add('hidden');
+        renderVideoClassesUI();
+        await pushVideoCatalogToCloud();
+      });
+      document.getElementById('btnDeleteVideoExam').addEventListener('click', async function () {
+        if (!state.isAdmin || !videoState.editingExamId) return;
+        videoState.exams = videoState.exams.filter(function (x) { return x.id !== videoState.editingExamId; });
+        videoState.subjects = videoState.subjects.filter(function (s) { return s.examId !== videoState.editingExamId; });
+        if (videoState.selectedExam === videoState.editingExamId) videoState.selectedExam = null;
+        saveVideoCatalogLocal();
+        document.getElementById('videoExamModal').classList.add('hidden');
+        renderVideoClassesUI();
+        await pushVideoCatalogToCloud();
+      });
+
+      // Add/Edit Video Subject Modal
+      function openVideoSubjectModal(sub) {
+        if (!state.isAdmin) return;
+        videoState.editingSubjectId = sub ? sub.id : null;
+        document.getElementById('videoSubjectModalTitle').textContent = sub ? 'Edit Video Subject' : 'Add Video Subject';
+        const exSel = document.getElementById('videoSubjExamSelect');
+        exSel.innerHTML = videoState.exams.map(function (e) { return '<option value="' + escapeHtml(e.id) + '">' + escapeHtml(e.name) + '</option>'; }).join('');
+        exSel.value = sub ? sub.examId : (videoState.selectedExam || (videoState.exams[0] ? videoState.exams[0].id : ''));
+        document.getElementById('videoSubjNameInput').value = sub ? sub.name : '';
+        document.getElementById('videoSubjTaglineInput').value = sub ? (sub.tagline || '') : '';
+        document.getElementById('btnDeleteVideoSubject').classList.toggle('hidden', !sub);
+        document.getElementById('videoSubjectModal').classList.remove('hidden');
+      }
+      document.getElementById('btnAddVideoSubject').addEventListener('click', function () { openVideoSubjectModal(null); });
+      document.getElementById('closeVideoSubjectModal').addEventListener('click', function () { document.getElementById('videoSubjectModal').classList.add('hidden'); });
+      document.getElementById('videoSubjectForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!state.isAdmin) return;
+        const exId = document.getElementById('videoSubjExamSelect').value;
+        const name = document.getElementById('videoSubjNameInput').value.trim();
+        const tag = document.getElementById('videoSubjTaglineInput').value.trim();
+        if (!exId || !name) return;
+        if (videoState.editingSubjectId) {
+          const s = videoState.subjects.find(function (x) { return x.id === videoState.editingSubjectId; });
+          if (s) { s.examId = exId; s.name = name; s.tagline = tag; }
+        } else {
+          videoState.subjects.push({ id: 'vsub_' + Date.now().toString(36), examId: exId, name: name, tagline: tag || 'Video Classes', color: 'indigo' });
+        }
+        saveVideoCatalogLocal();
+        document.getElementById('videoSubjectModal').classList.add('hidden');
+        renderVideoClassesUI();
+        await pushVideoCatalogToCloud();
+      });
+      document.getElementById('btnDeleteVideoSubject').addEventListener('click', async function () {
+        if (!state.isAdmin || !videoState.editingSubjectId) return;
+        videoState.subjects = videoState.subjects.filter(function (s) { return s.id !== videoState.editingSubjectId; });
+        if (videoState.selectedSubject === videoState.editingSubjectId) videoState.selectedSubject = 'ALL';
+        saveVideoCatalogLocal();
+        document.getElementById('videoSubjectModal').classList.add('hidden');
+        renderVideoClassesUI();
+        await pushVideoCatalogToCloud();
+      });
+
+      // Video Admin Report
+      function renderVideoAdminReport() {
+        const sel = document.getElementById('vidAdminReportFilter');
+        const tbody = document.getElementById('vidAdminReportBody');
+        const badge = document.getElementById('vidAdminReportCountBadge');
+        if (!tbody) return;
+        const admins = Array.from(new Set(videoState.videos.map(function (v) { return v.uploadedBy || 'Admin'; })));
+        const curFilter = sel ? sel.value : 'ALL';
+        if (sel) {
+          sel.innerHTML = '<option value="ALL">All Admins (' + videoState.videos.length + ')</option>' +
+            admins.map(function (a) { return '<option value="' + escapeHtml(a) + '">' + escapeHtml(a) + '</option>'; }).join('');
+          if (admins.indexOf(curFilter) !== -1) sel.value = curFilter;
+        }
+        const activeFilter = sel ? sel.value : 'ALL';
+        const rows = videoState.videos.filter(function (v) {
+          return activeFilter === 'ALL' || (v.uploadedBy || 'Admin') === activeFilter;
+        });
+        if (badge) badge.textContent = 'Total: ' + rows.length + ' Videos';
+        tbody.innerHTML = rows.map(function (v, idx) {
+          const sids = getVideoSubjectIds(v);
+          const examNames = [];
+          const subjNames = [];
+          sids.forEach(function (sid) {
+            const s = videoState.subjects.find(function (x) { return x.id === sid; });
+            if (s) {
+              if (subjNames.indexOf(s.name) === -1) subjNames.push(s.name);
+              const ex = videoState.exams.find(function (e) { return e.id === s.examId; });
+              if (ex && examNames.indexOf(ex.name) === -1) examNames.push(ex.name);
+            }
+          });
+          const dt = v.uploadedAt ? new Date(v.uploadedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
+          return '<tr>' +
+            '<td class="p-2.5">' + (idx + 1) + '</td>' +
+            '<td class="p-2.5 font-bold text-indigo-800">' + escapeHtml(v.uploadedBy || 'Admin') + '</td>' +
+            '<td class="p-2.5">' + escapeHtml(examNames.join(', ') || v.exam || '-') + '</td>' +
+            '<td class="p-2.5 font-semibold">' + escapeHtml(subjNames.join(', ') || '-') + '</td>' +
+            '<td class="p-2.5 font-bold text-slate-900">' + escapeHtml(v.title) + '</td>' +
+            '<td class="p-2.5 uppercase font-bold text-rose-700">' + escapeHtml(v.mediaType || 'video') + '</td>' +
+            '<td class="p-2.5 text-slate-500">' + escapeHtml(dt) + '</td>' +
+          '</tr>';
+        }).join('') || '<tr><td colspan="7" class="p-4 text-center text-slate-500">No videos added yet.</td></tr>';
+      }
+      document.getElementById('btnOpenVideoAdminReport').addEventListener('click', function () {
+        renderVideoAdminReport();
+        document.getElementById('videoAdminReportModal').classList.remove('hidden');
+      });
+      document.getElementById('closeVideoAdminReportModal').addEventListener('click', function () {
+        document.getElementById('videoAdminReportModal').classList.add('hidden');
+      });
+      document.getElementById('vidAdminReportFilter').addEventListener('change', renderVideoAdminReport);
+      document.getElementById('btnDownloadVideoAdminReportPdf').addEventListener('click', function () {
+        if (!window.jspdf || !window.jspdf.jsPDF) { showToast('PDF export unavailable'); return; }
+        const doc = new window.jspdf.jsPDF({ orientation: 'landscape' });
+        doc.setFontSize(14);
+        doc.text('DR.Education — Video Classes Admin Upload Report', 14, 16);
+        const body = [];
+        document.querySelectorAll('#vidAdminReportBody tr').forEach(function (tr) {
+          const row = [];
+          tr.querySelectorAll('td').forEach(function (td) { row.push(td.textContent.trim()); });
+          if (row.length === 7) body.push(row);
+        });
+        doc.autoTable({
+          startY: 22,
+          head: [['#', 'Admin Name', 'Exam Name', 'Subject Name', 'Video / Playlist Name', 'Type', 'Date']],
+          body: body
+        });
+        doc.save('DR_Education_Video_Admin_Report.pdf');
+      });
+
+      // Video Users Report (PIN 1058)
+      function renderVideoUsersReportList() {
+        const listEl = document.getElementById('videoUsersReportList');
+        if (!listEl) return;
+        const q = (document.getElementById('videoUsersSearchInput') ? document.getElementById('videoUsersSearchInput').value : '').trim().toLowerCase();
+        const rows = videoState.usersCache.filter(function (u) {
+          if (videoState.usersTab !== 'All' && u.role !== videoState.usersTab) return false;
+          if (q) {
+            const hay = (u.name + ' ' + u.logs.map(function (l) { return l.t || ''; }).join(' ')).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+        if (!rows.length) {
+          listEl.innerHTML = '<div class="text-center text-slate-500 py-4">No video watch history found.</div>';
+          return;
+        }
+        listEl.innerHTML = rows.map(function (u) {
+          const roleBadge = u.role === 'Admin'
+            ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">Admin</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Student</span>';
+          const vidsHtml = u.logs.length
+            ? u.logs.map(function (lg) {
+                return '<div class="flex items-center justify-between gap-2 text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-slate-100">' +
+                  '<span class="font-semibold text-slate-800 truncate">' + escapeHtml(lg.t || 'Video') + '</span>' +
+                  '<span class="text-slate-500 shrink-0">' + (lg.cnt || 1) + 'x &bull; ' + escapeHtml(formatCompactDateTime(lg.at)) + '</span>' +
+                '</div>';
+              }).join('')
+            : '<div class="text-[11px] text-slate-400">No videos watched yet</div>';
+          return '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2"><span class="font-extrabold text-slate-900">' + escapeHtml(u.name) + '</span>' + roleBadge + '</div>' +
+              '<span class="font-bold text-rose-700">' + u.logs.length + ' Videos</span>' +
+            '</div>' +
+            '<div class="space-y-1">' + vidsHtml + '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      async function loadVideoUsersReport() {
+        try {
+          const r = await fetch(getUsersApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' });
+          const data = r.ok ? (await r.json()) : {};
+          const arr = [];
+          Object.keys(data || {}).forEach(function (k) {
+            const u = data[k];
+            if (!u || !u.name) return;
+            arr.push({
+              name: u.name,
+              role: u.role === 'Admin' ? 'Admin' : 'Student',
+              logs: Array.isArray(u.videoLogs) ? u.videoLogs : []
+            });
+          });
+          arr.sort(function (a, b) { return b.logs.length - a.logs.length; });
+          videoState.usersCache = arr;
+        } catch (e) {}
+        renderVideoUsersReportList();
+      }
+
+      document.getElementById('btnOpenVideoUsersReport').addEventListener('click', function () {
+        videoState.usersUnlocked = false;
+        document.getElementById('videoUsersPinGate').classList.remove('hidden');
+        document.getElementById('videoUsersReportContent').classList.add('hidden');
+        document.getElementById('videoUsersPinInput').value = '';
+        document.getElementById('videoUsersPinError').classList.add('hidden');
+        document.getElementById('videoUsersReportModal').classList.remove('hidden');
+      });
+      document.getElementById('closeVideoUsersReportModal').addEventListener('click', function () {
+        document.getElementById('videoUsersReportModal').classList.add('hidden');
+      });
+      document.getElementById('btnUnlockVideoUsersReport').addEventListener('click', function () {
+        if (document.getElementById('videoUsersPinInput').value.trim() === '1058') {
+          videoState.usersUnlocked = true;
+          document.getElementById('videoUsersPinGate').classList.add('hidden');
+          document.getElementById('videoUsersReportContent').classList.remove('hidden');
+          loadVideoUsersReport();
+        } else {
+          document.getElementById('videoUsersPinError').classList.remove('hidden');
+        }
+      });
+      document.querySelectorAll('.vu-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          videoState.usersTab = btn.getAttribute('data-vu-tab') || 'All';
+          document.querySelectorAll('.vu-tab-btn').forEach(function (b) {
+            b.className = (b === btn)
+              ? 'vu-tab-btn px-2.5 py-1 rounded-md font-bold bg-white text-indigo-700 shadow-xs'
+              : 'vu-tab-btn px-2.5 py-1 rounded-md font-bold text-slate-600';
+          });
+          renderVideoUsersReportList();
+        });
+      });
+      document.getElementById('videoUsersSearchInput').addEventListener('input', renderVideoUsersReportList);
+
       // === Dynamic Web App Manifest & Install App (Android APK + Chrome/Safari Add to Home Screen) ===
       let _deferredInstallPrompt = null;
       (function initPwaSupport() {
