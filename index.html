@@ -3342,6 +3342,63 @@
 
       }
 
+      function initData() {
+        state.adminPin = safeGet(STORAGE_KEY_PIN, 'Rsiger@2000');
+        state.exams = safeGet(STORAGE_KEY_EXAMS, DEFAULT_EXAMS);
+        const savedBoxes = safeGet(STORAGE_KEY_HOME_BOXES, null);
+        state.homeBoxes = Array.isArray(savedBoxes) && savedBoxes.length ? savedBoxes : DEFAULT_HOME_BOXES.map(function (b) { return Object.assign({}, b); });
+        state.activeUser = safeGet(STORAGE_KEY_ACTIVE_USER, null);
+        state.subjects = safeGet(STORAGE_KEY_SUBJECTS, DEFAULT_SUBJECTS);
+        ensureExamsAndSubjectLinks();
+        state.readingProgress = safeGet(STORAGE_KEY_PROGRESS, {});
+        state.annotations = safeGet(STORAGE_KEY_ANNOTATIONS, {});
+        state.studentUser = safeGet(STORAGE_KEY_STUDENT, null);
+        state.savedAdmin = safeGet(STORAGE_KEY_SAVED_ADMIN, null);
+        state.pdfStats = safeGet(STORAGE_KEY_PDF_STATS, {});
+        // Strictly restore exact last-used session (Student OR Admin) across app restarts!
+        if (state.activeUser && state.activeUser.name) {
+          if (state.activeUser.role === 'Admin') {
+            if (state.savedAdmin && state.savedAdmin.verifiedPin && state.savedAdmin.verifiedPin !== state.adminPin) {
+              state.isAdmin = false;
+              state.savedAdmin.verified = false;
+              state.savedAdmin.verifiedPin = '';
+              safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
+            } else {
+              state.isAdmin = true;
+            }
+          } else {
+            state.isAdmin = false;
+          }
+          const gw = document.getElementById('authGatewayModal');
+          if (gw) gw.classList.add('hidden');
+        } else if (state.studentUser && state.studentUser.name) {
+          state.isAdmin = false;
+          state.activeUser = { name: state.studentUser.name, role: 'Student' };
+          safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
+          const gw = document.getElementById('authGatewayModal');
+          if (gw) gw.classList.add('hidden');
+        }
+        const savedMeta = safeGet(STORAGE_KEY_META, null);
+        if (savedMeta && Array.isArray(savedMeta)) {
+          state.pdfs = savedMeta;
+        } else {
+          state.pdfs = STARTER_PDFS.slice();
+          safeSet(STORAGE_KEY_META, state.pdfs);
+        }
+        // Load saved per-tool Pen/Marker/Eraser preferences (independent sizes/styles/colors)
+        const savedTools = safeGet(STORAGE_KEY_TOOL_SETTINGS, null);
+        if (savedTools && typeof savedTools === 'object') {
+          if (savedTools.pen) Object.assign(annoState.tools.pen, savedTools.pen);
+          if (savedTools.highlighter) Object.assign(annoState.tools.highlighter, savedTools.highlighter);
+          if (savedTools.eraser) Object.assign(annoState.tools.eraser, savedTools.eraser);
+        }
+      }
+
+      function persistMeta() {
+        safeSet(STORAGE_KEY_META, state.pdfs);
+        pushCatalogToCloud();
+      }
+
       function getCloudConfig() {
         return {
           channelId: DEFAULT_CLOUD_CONFIG.channelId,
@@ -4146,8 +4203,15 @@
             }
           });
 
-          // Remove any PDFs that Admin deleted from local IndexedDB cache too
+          // Remove deleted or updated PDFs (e.g. after Admin deletes a page) from local IndexedDB cache
+          const remoteById = {};
+          nextPdfs.forEach(function (np) { if (np && np.id) remoteById[np.id] = np; });
           state.pdfs.forEach(function (oldPdf) {
+            const np = remoteById[oldPdf.id];
+            if (np && ((oldPdf.remoteUrl && np.remoteUrl && oldPdf.remoteUrl !== np.remoteUrl) || (np.updatedAt && oldPdf.updatedAt !== np.updatedAt))) {
+              deletePdfBytes(oldPdf.id);
+              if (state.memoryBlobs) delete state.memoryBlobs[oldPdf.id];
+            }
             if (!remoteIdSet[oldPdf.id]) {
               deletePdfBytes(oldPdf.id);
               if (readerState.currentItem && readerState.currentItem.id === oldPdf.id) {
