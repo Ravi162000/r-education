@@ -15341,40 +15341,48 @@
       const btnApkDl = document.getElementById('btnInstallDownloadApk');
       if (btnApkDl) {
         btnApkDl.addEventListener('click', async function () {
-          const startedAt = Date.now();
+          const card = document.getElementById('apkDownloadNotifCard');
+          const title = document.getElementById('apkDlTitle');
+          const pctEl = document.getElementById('apkDlPct');
+          const bar = document.getElementById('apkDlBar');
+          const sizeEl = document.getElementById('apkDlSizeText');
+          const etaEl = document.getElementById('apkDlEtaText');
+
           if (location.protocol === 'http:' || location.protocol === 'https:') {
             try {
-              const res = await fetch('./DR.Education.apk', { cache: 'no-store' });
-              if (res.ok && res.body && res.body.getReader) {
-                const total = Number(res.headers.get('Content-Length') || 0) || 3051000;
-                const reader = res.body.getReader();
-                const chunks = [];
-                let loaded = 0;
-                setApkNotifProgress(0, total, 1, false);
-                while (true) {
-                  const step = await reader.read();
-                  if (step.done) break;
-                  chunks.push(step.value);
-                  loaded += step.value.byteLength;
-                  const elapsed = Math.max(0.1, (Date.now() - startedAt) / 1000);
-                  const speed = loaded / elapsed;
-                  const eta = speed > 0 ? Math.max(0, (total - loaded) / speed) : 0;
-                  setApkNotifProgress(loaded, total, eta, false);
-                }
-                const blob = new Blob(chunks, { type: 'application/vnd.android.package-archive' });
-                triggerBlobDownload(blob, 'DR.Education_v2.1.apk');
-                fireApkCompleteNotification(blob.size);
+              const absApkUrl = new URL('./DR.Education.apk', location.href).href;
+              const headRes = await fetch(absApkUrl, { method: 'HEAD', cache: 'no-store' });
+              if (headRes.ok) {
+                // Trigger NATIVE browser/Android DownloadManager directly via real HTTPS URL
+                // (Shows live progress + completion in phone Notification Center & saves to File Manager!)
+                const a = document.createElement('a');
+                a.href = absApkUrl;
+                a.download = 'DR.Education_v2.1.apk';
+                a.rel = 'noopener';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+
+                if (card) card.classList.remove('hidden');
+                if (title) title.textContent = 'Downloading via System Download Manager...';
+                if (pctEl) pctEl.textContent = 'Live';
+                if (bar) bar.style.width = '100%';
+                if (sizeEl) sizeEl.innerHTML = 'Check phone Notification bar &bull; <a href="' + absApkUrl + '" target="_blank" rel="noopener" class="underline text-sky-300 font-bold">Tap here if not started</a>';
+                if (etaEl) etaEl.textContent = '2.82 MB';
+                showToast('Downloading DR.Education_v2.1.apk — check phone Notification bar!');
                 return;
               }
             } catch (e) {}
           }
-          // Chunked embedded APK decode with real-time progress bar & ETA
+
+          // Fallback when ./DR.Education.apk is not hosted on server: decode embedded APK
           try {
+            const startedAt = Date.now();
             const totalEst = Math.round(EMBEDDED_DR_EDU_APK_B64.length * 0.75);
             const bin = atob(EMBEDDED_DR_EDU_APK_B64);
             const len = bin.length;
             const bytes = new Uint8Array(len);
-            const chunk = 524288; // 512 KB chunks for smooth live progress
+            const chunk = 524288;
             let offset = 0;
             setApkNotifProgress(0, len || totalEst, 1, false);
             while (offset < len) {
@@ -15391,7 +15399,7 @@
             triggerBlobDownload(blob, 'DR.Education_v2.1.apk');
             fireApkCompleteNotification(blob.size);
           } catch (err) {
-            showToast('Download failed: ' + (err && err.message ? err.message : 'Please try Chrome'));
+            showToast('Download failed: ' + (err && err.message ? err.message : 'Please open in Chrome'));
           }
         });
       }
