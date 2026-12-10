@@ -2189,9 +2189,14 @@
             <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Android</span>
           </div>
           <div class="space-y-2">
-            <button id="btnInstallDownloadApk" type="button" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
-              Option 1: Download Android APK
-            </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="btnInstallDownloadApk" type="button" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
+                Download Android APK (v2.1)
+              </button>
+              <button id="btnInstallShareApk" type="button" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold shadow-xs transition">
+                Share Android APK
+              </button>
+            </div>
             <button id="btnInstallPwaPrompt" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
               Option 2: Add to Home Screen (1-Tap Install)
             </button>
@@ -2215,6 +2220,14 @@
             <div>2. Neeche (ya upar) <b>Share button</b> (box with upward arrow) par tap karein</div>
             <div>3. Neeche scroll karke <b>&ldquo;Add to Home Screen&rdquo;</b> par tap karein aur <b>Add</b> dabayein</div>
             <div class="pt-1 text-emerald-700 font-semibold">&#10003; Isse iPhone par bina Safari bar ke full-screen DR.Education App ban jayegi!</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <button id="btnInstallShareAppleLink" type="button" class="w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+              Share Link
+            </button>
+            <button id="btnInstallCopyAppleLink" type="button" class="w-full py-2 px-3 rounded-xl bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 text-xs font-bold shadow-xs transition">
+              Copy Link
+            </button>
           </div>
         </div>
       </div>
@@ -15192,11 +15205,125 @@
       }
       const btnApkDl = document.getElementById('btnInstallDownloadApk');
       if (btnApkDl) {
-        btnApkDl.addEventListener('click', function () {
+        btnApkDl.addEventListener('click', async function () {
+          const directApkRel = './DR.Education.apk';
+          let useDirect = false;
+          if (location.protocol === 'http:' || location.protocol === 'https:') {
+            try {
+              const headRes = await fetch(directApkRel, { method: 'HEAD', cache: 'no-store' });
+              if (headRes.ok) useDirect = true;
+            } catch (e) {}
+          }
+          if (useDirect) {
+            const a = document.createElement('a');
+            a.href = directApkRel;
+            a.download = 'DR.Education_v2.1.apk';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            showToast('DR.Education v2.1 APK downloading...');
+            return;
+          }
           const apkUrl = (typeof getDrEduApkQrUrl === 'function') ? getDrEduApkQrUrl() : 'https://github.com/Ravi162000/r-education/releases/latest';
           window.open(apkUrl, '_blank', 'noopener,noreferrer');
         });
       }
+      async function copyTextWithFallback(txt, toastMsg) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(txt);
+            showToast(toastMsg || 'Copied!');
+            return true;
+          }
+        } catch (e) {}
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = txt;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(toastMsg || 'Copied!');
+          return true;
+        } catch (e) {}
+        return false;
+      }
+
+      const btnShareApk = document.getElementById('btnInstallShareApk');
+      if (btnShareApk) {
+        btnShareApk.addEventListener('click', async function () {
+          const portalApkUrl = 'https://ravi162000.github.io/r-education/DR.Education.apk';
+          const fallbackApkUrl = (location.protocol === 'http:' || location.protocol === 'https:')
+            ? new URL('./DR.Education.apk', location.href).href
+            : portalApkUrl;
+          // Try sharing the actual .apk file first if supported by browser/OS
+          if (navigator.share && navigator.canShare && (location.protocol === 'http:' || location.protocol === 'https:')) {
+            try {
+              showToast('Preparing APK to share...');
+              const res = await fetch('./DR.Education.apk', { cache: 'no-store' });
+              if (res.ok) {
+                const blob = await res.blob();
+                const apkFile = new File([blob], 'DR.Education_v2.1.apk', { type: 'application/vnd.android.package-archive' });
+                if (navigator.canShare({ files: [apkFile] })) {
+                  await navigator.share({
+                    files: [apkFile],
+                    title: 'DR.Education App (Android APK)',
+                    text: 'DR.Education Free Study Notes, Mock Tests & Video Classes App install karein:'
+                  });
+                  return;
+                }
+              }
+            } catch (e) {
+              if (e && e.name === 'AbortError') return;
+            }
+          }
+          // Fallback: share direct APK download link
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: 'DR.Education Android APK (v2.1)',
+                text: 'DR.Education Android APK download karein:',
+                url: fallbackApkUrl
+              });
+              return;
+            } catch (e) {
+              if (e && e.name === 'AbortError') return;
+            }
+          }
+          await copyTextWithFallback(fallbackApkUrl, 'APK link copied! WhatsApp par paste karke share karein');
+        });
+      }
+
+      const btnShareApple = document.getElementById('btnInstallShareAppleLink');
+      if (btnShareApple) {
+        btnShareApple.addEventListener('click', async function () {
+          const webUrl = 'https://ravi162000.github.io/r-education/';
+          const shareText = 'DR.Education App (iPhone / Android / Web) — Free PDF Notes, Mock Tests & Video Classes:\n' + webUrl;
+          if (navigator.share) {
+            try {
+              await navigator.share({
+                title: 'DR.Education App',
+                text: 'DR.Education App (iPhone Safari me khol kar Add to Home Screen karein):',
+                url: webUrl
+              });
+              return;
+            } catch (e) {
+              if (e && e.name === 'AbortError') return;
+            }
+          }
+          await copyTextWithFallback(shareText, 'Link copied! Ab WhatsApp ya kisi bhi app par share karein');
+        });
+      }
+
+      const btnCopyApple = document.getElementById('btnInstallCopyAppleLink');
+      if (btnCopyApple) {
+        btnCopyApple.addEventListener('click', function () {
+          copyTextWithFallback('https://ravi162000.github.io/r-education/', 'DR.Education link copied!');
+        });
+      }
+
       const btnPwaPrompt = document.getElementById('btnInstallPwaPrompt');
       if (btnPwaPrompt) {
         btnPwaPrompt.addEventListener('click', async function () {
