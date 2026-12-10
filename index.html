@@ -3528,13 +3528,13 @@
           const cached = localStorage.getItem('r_edu_cached_apk_url');
           if (cached && /^https?:\/\//i.test(cached)) return cached;
         } catch (e) {}
-        return 'https://github.com/Ravi162000/r-education/releases/latest';
+        return 'https://ravi162000.github.io/r-education/?dl=apk';
       }
 
       function hasDrEduCoverMarker(bytes) {
         try {
           if (!bytes || bytes.byteLength < 100) return false;
-          const marker = 'DR_EDU_COVER_V6';
+          const marker = 'DR_EDU_COVER_V7';
           const dec = new TextDecoder('latin1');
           const head = dec.decode(bytes.subarray(0, Math.min(bytes.byteLength, 16384)));
           if (head.indexOf(marker) !== -1) return true;
@@ -3619,7 +3619,7 @@
           const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
           const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
           const kw = String(srcDoc.getKeywords() || '');
-          if (kw.indexOf('DR_EDU_COVER_V6') !== -1) return srcBytes;
+          if (kw.indexOf('DR_EDU_COVER_V7') !== -1) return srcBytes;
 
           const outDoc = await PDFDocument.create();
           const W = 595.28;
@@ -3829,30 +3829,50 @@
           const slw = fontBold.widthOfTextAtSize(scanLbl, 8.5);
           page.drawText(scanLbl, { x: qrCardX + (qrCardSize - slw) / 2, y: qrCardY + 8, size: 8.5, font: fontBold, color: rgb(0.31, 0.275, 0.898) });
 
-          // Right: Highlighted Android APK + Apple iPhone/Web Link Marketing Pitch
-          const rx = 208;
-          page.drawRectangle({ x: rx, y: 178, width: 205, height: 20, color: rgb(0.96, 0.62, 0.04) });
-          page.drawText('ANDROID APK  +  APPLE / WEB APP', { x: rx + 10, y: 184, size: 8.8, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
+          // Right: Horizontal Side-by-Side Android + Apple iPhone/iPad Cards + Clickable Link
+          const rx = 204;
+          const rw = 352;
+          page.drawRectangle({ x: rx, y: 184, width: 222, height: 18, color: rgb(0.96, 0.62, 0.04) });
+          page.drawText('ANDROID APK  +  APPLE iOS / WEB APP', { x: rx + 8, y: 189, size: 8.4, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
 
-          page.drawText('Scan QR (Android) or Tap Link Below', { x: rx, y: 154, size: 14.5, font: fontBold, color: rgb(1, 1, 1) });
-          page.drawText('> Free Video Classes, PDF Notes & Offline Reader', { x: rx, y: 133, size: 9.8, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
-          page.drawText('> CBT Mock Tests, Live Chat & 1-Tap Downloads', { x: rx, y: 117, size: 9.8, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
+          // Horizontal Card 1: Android Users (Left)
+          const hCardY = 96;
+          const hCardH = 82;
+          const hCardW = 171;
+          page.drawRectangle({
+            x: rx, y: hCardY, width: hCardW, height: hCardH,
+            color: rgb(0.92, 0.99, 0.95), borderColor: rgb(0.06, 0.72, 0.51), borderWidth: 1.4
+          });
+          page.drawRectangle({ x: rx, y: hCardY + hCardH - 18, width: hCardW, height: 18, color: rgb(0.02, 0.59, 0.41) });
+          page.drawText('ANDROID USERS (2 OPTIONS)', { x: rx + 8, y: hCardY + hCardH - 13, size: 7.8, font: fontBold, color: rgb(1, 1, 1) });
+          page.drawText('1. Scan QR -> Direct APK v2.1', { x: rx + 8, y: hCardY + 46, size: 8.1, font: fontBold, color: rgb(0.04, 0.25, 0.18) });
+          page.drawText('2. Chrome -> 3-dot -> Add to', { x: rx + 8, y: hCardY + 30, size: 7.9, font: fontReg, color: rgb(0.15, 0.25, 0.22) });
+          page.drawText('   Home Screen / Install App', { x: rx + 8, y: hCardY + 17, size: 7.9, font: fontReg, color: rgb(0.15, 0.25, 0.22) });
 
-          // WhatsApp-style White & Blue Clickable Link Box (clearly states Android & Apple iPhone/iPad!)
+          // Horizontal Card 2: Apple iPhone / iPad Users (Right)
+          const rx2 = rx + hCardW + 10;
+          page.drawRectangle({
+            x: rx2, y: hCardY, width: hCardW, height: hCardH,
+            color: rgb(0.94, 0.96, 1), borderColor: rgb(0.31, 0.275, 0.898), borderWidth: 1.4
+          });
+          page.drawRectangle({ x: rx2, y: hCardY + hCardH - 18, width: hCardW, height: 18, color: rgb(0.31, 0.275, 0.898) });
+          page.drawText('APPLE iPHONE / iPAD (iOS)', { x: rx2 + 8, y: hCardY + hCardH - 13, size: 7.8, font: fontBold, color: rgb(1, 1, 1) });
+          page.drawText('1. Open Link below in Safari', { x: rx2 + 8, y: hCardY + 46, size: 8.1, font: fontBold, color: rgb(0.15, 0.14, 0.45) });
+          page.drawText('2. Tap Share -> Add to Home', { x: rx2 + 8, y: hCardY + 30, size: 7.9, font: fontReg, color: rgb(0.2, 0.24, 0.38) });
+          page.drawText('3. Full-screen App on Home!', { x: rx2 + 8, y: hCardY + 17, size: 7.9, font: fontReg, color: rgb(0.2, 0.24, 0.38) });
+
+          // Bottom Clickable Link Strip (spans full width across both horizontal cards)
           const portalUrl = 'https://ravi162000.github.io/r-education/';
           const pBtnX = rx;
-          const pBtnY = 36;
-          const pBtnW = 346;
-          const pBtnH = 66;
+          const pBtnY = 34;
+          const pBtnW = rw;
+          const pBtnH = 54;
           page.drawRectangle({
             x: pBtnX, y: pBtnY, width: pBtnW, height: pBtnH,
             color: rgb(1, 1, 1), borderColor: rgb(0.96, 0.62, 0.04), borderWidth: 1.8
           });
-          page.drawText('FOR ANDROID & APPLE (iPhone / iPad) USERS:', {
-            x: pBtnX + 10, y: pBtnY + 49, size: 8.6, font: fontBold, color: rgb(0.18, 0.16, 0.55)
-          });
-          page.drawText('Tap link below to open directly in Chrome / Safari:', {
-            x: pBtnX + 10, y: pBtnY + 36, size: 8.5, font: fontReg, color: rgb(0.35, 0.4, 0.52)
+          page.drawText('OPEN WEB / iOS SAFARI PORTAL (TAP LINK BELOW):', {
+            x: pBtnX + 10, y: pBtnY + 37, size: 8.2, font: fontBold, color: rgb(0.18, 0.16, 0.55)
           });
           const linkText = 'https://ravi162000.github.io/r-education/';
           const linkX = pBtnX + 10;
@@ -3890,7 +3910,7 @@
           const copyIndices = allIndices.slice(startIdx);
           const copiedPages = await outDoc.copyPages(srcDoc, copyIndices);
           copiedPages.forEach(function (cp) { outDoc.addPage(cp); });
-          outDoc.setKeywords(['DR_EDU_COVER_V6']);
+          outDoc.setKeywords(['DR_EDU_COVER_V7']);
           const savedBytes = await outDoc.save();
           return new Uint8Array(savedBytes);
         } catch (e) {
@@ -15471,6 +15491,21 @@
           copyTextWithFallback('https://ravi162000.github.io/r-education/', 'DR.Education link copied!');
         });
       }
+
+      (function checkAutoApkDownloadParam() {
+        try {
+          const sp = new URLSearchParams(location.search || '');
+          const dl = (sp.get('dl') || '').toLowerCase();
+          if (dl === 'apk' || dl === '1') {
+            const modal = document.getElementById('installAppModal');
+            if (modal) modal.classList.remove('hidden');
+            setTimeout(function () {
+              const dlBtn = document.getElementById('btnInstallDownloadApk');
+              if (dlBtn) dlBtn.click();
+            }, 350);
+          }
+        } catch (e) {}
+      })();
 
       const btnPwaPrompt = document.getElementById('btnInstallPwaPrompt');
       if (btnPwaPrompt) {
