@@ -349,6 +349,10 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             Add Home Box
           </button>
+          <button id="btnHomeOpenAdminReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold shadow-sm transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Admin Report
+          </button>
           <button id="btnHomeOpenUsersReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-sm transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             Users Report
@@ -491,12 +495,6 @@
           <button id="btnAddVideoSubject" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs sm:text-sm font-bold shadow-xs transition">
             <span>+ Add Subject</span>
           </button>
-          <button id="btnOpenVideoAdminReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
-            <span>Video Admin Report</span>
-          </button>
-          <button id="btnOpenVideoUsersReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
-            <span>Video Users Report</span>
-          </button>
         </div>
       </section>
 
@@ -624,14 +622,6 @@
           <button id="btnOpenAddSubjectModal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             Add Subject
-          </button>
-          <button id="btnOpenAdminReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition whitespace-nowrap shrink-0">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            Admin Report
-          </button>
-          <button id="btnOpenUsersReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition whitespace-nowrap shrink-0">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-            Users Report
           </button>
         </div>
       </div>
@@ -1140,7 +1130,7 @@
           </div>
           <div class="min-w-0">
             <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate">Admin Upload Report Sheet</h3>
-            <p class="text-[11px] text-slate-500 truncate">Auto-updated live whenever any Admin uploads a PDF</p>
+            <p class="text-[11px] text-slate-500 truncate">Auto-updated live for all PDF &amp; Video Class uploads</p>
           </div>
         </div>
         <button id="closeAdminReportModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
@@ -1151,7 +1141,12 @@
       <!-- Summary & Filter Toolbar -->
       <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 flex-wrap">
-          <span id="reportTotalBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">Total: 0 PDFs</span>
+          <span id="reportTotalBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">Total: 0 Uploads</span>
+          <select id="reportTypeFilter" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="ALL">All Types (PDF + Video)</option>
+            <option value="PDF">PDFs Only</option>
+            <option value="VIDEO">Videos Only</option>
+          </select>
           <select id="reportAdminFilter" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
             <option value="ALL">All Admins</option>
           </select>
@@ -1168,10 +1163,11 @@
           <thead class="sticky top-0 z-10 bg-emerald-700 text-white">
             <tr>
               <th class="px-2.5 py-2.5 border border-emerald-600 font-bold text-center w-10">#</th>
+              <th class="px-2.5 py-2.5 border border-emerald-600 font-bold text-center">Type</th>
               <th class="px-3 py-2.5 border border-emerald-600 font-bold">Admin Name</th>
               <th class="px-3 py-2.5 border border-emerald-600 font-bold">Exam Name</th>
               <th class="px-3 py-2.5 border border-emerald-600 font-bold">Subject Name</th>
-              <th class="px-3 py-2.5 border border-emerald-600 font-bold">PDF Saved Name</th>
+              <th class="px-3 py-2.5 border border-emerald-600 font-bold">Title / Saved Name</th>
               <th class="px-3 py-2.5 border border-emerald-600 font-bold whitespace-nowrap">Date</th>
             </tr>
           </thead>
@@ -2048,78 +2044,6 @@
     </div>
   </div>
 
-  <!-- Video Admin Upload Report Modal -->
-  <div id="videoAdminReportModal" class="hidden fixed inset-0 z-[79] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl animate-fade-in">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-emerald-700 text-white">
-        <div>
-          <h3 class="text-base font-bold">Video Classes — Admin Upload Report</h3>
-          <p class="text-[11px] text-emerald-100">Which Admin added which Video / Playlist, Exam &amp; Subject</p>
-        </div>
-        <button id="closeVideoAdminReportModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white">&#10005;</button>
-      </div>
-      <div class="p-4 space-y-3 text-xs">
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2">
-            <span id="vidAdminReportCountBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold">Total: 0</span>
-            <select id="vidAdminReportFilter" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white font-semibold"></select>
-          </div>
-          <button id="btnDownloadVideoAdminReportPdf" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Download PDF</button>
-        </div>
-        <div class="overflow-x-auto max-h-[60vh] border border-slate-200 rounded-xl">
-          <table class="w-full text-left border-collapse">
-            <thead class="bg-emerald-700 text-white sticky top-0">
-              <tr>
-                <th class="p-2.5">#</th>
-                <th class="p-2.5">Admin Name</th>
-                <th class="p-2.5">Exam Name</th>
-                <th class="p-2.5">Subject Name</th>
-                <th class="p-2.5">Video / Playlist Name</th>
-                <th class="p-2.5">Type</th>
-                <th class="p-2.5">Date</th>
-              </tr>
-            </thead>
-            <tbody id="vidAdminReportBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Video Users Report Modal (PIN 1058 Protected) -->
-  <div id="videoUsersReportModal" class="hidden fixed inset-0 z-[79] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl animate-fade-in">
-      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-indigo-700 text-white">
-        <div>
-          <h3 class="text-base font-bold">Video Classes — Users Watch Report</h3>
-          <p class="text-[11px] text-indigo-100">Who watched which Video / Playlist</p>
-        </div>
-        <button id="closeVideoUsersReportModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white">&#10005;</button>
-      </div>
-      <div class="p-4 space-y-3 text-xs">
-        <div id="videoUsersPinGate" class="py-4 space-y-2.5 max-w-xs mx-auto text-center">
-          <div class="font-bold text-slate-800 text-sm">Enter User Report PIN (1058)</div>
-          <div class="flex gap-2">
-            <input id="videoUsersPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="PIN" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-center font-bold" />
-            <button id="btnUnlockVideoUsersReport" type="button" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Unlock</button>
-          </div>
-          <div id="videoUsersPinError" class="hidden text-rose-600 font-semibold">Wrong PIN!</div>
-        </div>
-        <div id="videoUsersReportContent" class="hidden space-y-3">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
-              <button type="button" data-vu-tab="All" class="vu-tab-btn px-2.5 py-1 rounded-md font-bold bg-white text-indigo-700 shadow-xs">All</button>
-              <button type="button" data-vu-tab="Student" class="vu-tab-btn px-2.5 py-1 rounded-md font-bold text-slate-600">Students</button>
-              <button type="button" data-vu-tab="Admin" class="vu-tab-btn px-2.5 py-1 rounded-md font-bold text-slate-600">Admins</button>
-            </div>
-            <input id="videoUsersSearchInput" type="search" placeholder="Search user or video..." class="flex-1 min-w-[160px] px-3 py-1.5 rounded-lg border border-slate-200" />
-          </div>
-          <div id="videoUsersReportList" class="space-y-2 max-h-[58vh] overflow-y-auto"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- Install App Modal (Android APK + Add to Home Screen + Apple iPhone/iPad Safari PWA) -->
   <div id="installAppModal" class="hidden fixed inset-0 z-[76] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
@@ -2384,7 +2308,7 @@
           </div>
           <div class="min-w-0">
             <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate">App Users Report</h3>
-            <p class="text-[11px] text-slate-500">Login history, app usage time &amp; PDF activity</p>
+            <p class="text-[11px] text-slate-500">Date-wise usage &amp; column-wise PDF, Test &amp; Video activity</p>
           </div>
         </div>
         <button id="closeUsersReportModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
@@ -2412,7 +2336,7 @@
         </div>
         <div class="relative">
           <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-          <input id="usersReportSearchInput" type="search" placeholder="Search by name or PDF title..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <input id="usersReportSearchInput" type="search" placeholder="Search by name, PDF, Test or Video title..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
       </div>
 
@@ -2423,7 +2347,7 @@
               <th class="px-3 py-2.5 font-bold w-9 text-center">#</th>
               <th class="px-3 py-2.5 font-bold">Name</th>
               <th class="px-3 py-2.5 font-bold">Login &amp; Usage Time</th>
-              <th class="px-3 py-2.5 font-bold">PDFs Opened / Gallery</th>
+              <th class="px-3 py-2.5 font-bold">Activity (PDF &bull; Test &bull; Video)</th>
             </tr>
           </thead>
           <tbody id="usersReportTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
@@ -10039,7 +9963,7 @@
         } catch (e) {}
       }
 
-      // Build report strictly from currently available live PDFs (deleted PDFs are automatically excluded)
+      // Build unified report strictly from live PDFs + live Video Classes
       function getCombinedAdminReportRows() {
         const reportByPdfId = {};
         adminReportRows.forEach(function (r) {
@@ -10070,6 +9994,8 @@
           }
           const subj = state.subjects.find(function (x) { return x.id === p.subjectId; });
           rows.push({
+            uploadType: 'PDF',
+            typeLabel: 'PDF',
             pdfId: p.id,
             adminName: (p.uploadedBy || (saved && saved.adminName) || 'Admin').trim(),
             examName: examNames.length ? examNames.join(', ') : '-',
@@ -10079,29 +10005,62 @@
             uploadedAt: p.uploadedAt || (saved && saved.uploadedAt) || 0
           });
         });
+
+        if (typeof videoState !== 'undefined' && Array.isArray(videoState.videos)) {
+          videoState.videos.forEach(function (v) {
+            const sids = typeof getVideoSubjectIds === 'function' ? getVideoSubjectIds(v) : (v.subjectId ? [v.subjectId] : []);
+            const examNames = [];
+            const subjNames = [];
+            sids.forEach(function (sid) {
+              const sObj = (videoState.subjects || []).find(function (x) { return x.id === sid; });
+              if (sObj) {
+                if (sObj.name && subjNames.indexOf(sObj.name) === -1) subjNames.push(sObj.name);
+                const exObj = (videoState.exams || []).find(function (e) { return e.id === sObj.examId; });
+                if (exObj && exObj.name && examNames.indexOf(exObj.name) === -1) examNames.push(exObj.name);
+              }
+            });
+            rows.push({
+              uploadType: 'VIDEO',
+              typeLabel: v.mediaType === 'playlist' ? 'PLAYLIST' : 'VIDEO',
+              pdfId: v.id,
+              adminName: (v.uploadedBy || 'Admin').trim(),
+              examName: examNames.length ? examNames.join(', ') : (v.exam || '-'),
+              subjectName: subjNames.length ? subjNames.join(', ') : 'General',
+              pdfName: v.title || 'Untitled Video',
+              fileName: '',
+              uploadedAt: v.uploadedAt || 0
+            });
+          });
+        }
+
         rows.sort(function (a, b) { return (b.uploadedAt || 0) - (a.uploadedAt || 0); });
         return rows;
       }
 
       function renderAdminReportSheet() {
         const tbody = document.getElementById('adminReportTableBody');
+        const typeFilterEl = document.getElementById('reportTypeFilter');
         const filterEl = document.getElementById('reportAdminFilter');
         const totalBadge = document.getElementById('reportTotalBadge');
         if (!tbody) return;
 
         const allRows = getCombinedAdminReportRows();
+        const activeType = typeFilterEl ? typeFilterEl.value : 'ALL';
+        const typeRows = activeType === 'ALL'
+          ? allRows
+          : allRows.filter(function (r) { return r.uploadType === activeType; });
 
         // Populate Admin Filter dropdown preserving current choice
         if (filterEl) {
           const prevVal = filterEl.value || 'ALL';
           const adminNames = [];
-          allRows.forEach(function (r) {
+          typeRows.forEach(function (r) {
             const nm = (r.adminName || 'Admin').trim();
             if (nm && adminNames.indexOf(nm) === -1) adminNames.push(nm);
           });
-          filterEl.innerHTML = '<option value="ALL">All Admins (' + allRows.length + ')</option>';
+          filterEl.innerHTML = '<option value="ALL">All Admins (' + typeRows.length + ')</option>';
           adminNames.forEach(function (nm) {
-            const cnt = allRows.filter(function (x) { return (x.adminName || 'Admin').trim() === nm; }).length;
+            const cnt = typeRows.filter(function (x) { return (x.adminName || 'Admin').trim() === nm; }).length;
             const opt = document.createElement('option');
             opt.value = nm;
             opt.textContent = nm + ' (' + cnt + ')';
@@ -10114,25 +10073,31 @@
 
         const activeFilter = filterEl ? filterEl.value : 'ALL';
         const filtered = activeFilter === 'ALL'
-          ? allRows
-          : allRows.filter(function (r) { return (r.adminName || 'Admin').trim() === activeFilter; });
+          ? typeRows
+          : typeRows.filter(function (r) { return (r.adminName || 'Admin').trim() === activeFilter; });
 
         if (totalBadge) {
-          totalBadge.textContent = 'Total: ' + filtered.length + (filtered.length === 1 ? ' PDF' : ' PDFs');
+          const unit = activeType === 'PDF' ? 'PDFs' : (activeType === 'VIDEO' ? 'Videos' : 'Uploads');
+          totalBadge.textContent = 'Total: ' + filtered.length + ' ' + unit;
         }
 
         tbody.innerHTML = '';
         if (filtered.length === 0) {
           tbody.innerHTML =
-            '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400 font-medium">No uploads recorded yet. Upload a PDF to auto-fill this sheet!</td></tr>';
+            '<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400 font-medium">No uploads recorded yet for this filter.</td></tr>';
           return;
         }
 
         filtered.forEach(function (row, idx) {
+          const isVid = row.uploadType === 'VIDEO';
+          const badgeCls = isVid
+            ? (row.typeLabel === 'PLAYLIST' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800')
+            : 'bg-indigo-100 text-indigo-800';
           const tr = document.createElement('tr');
           tr.className = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50';
           tr.innerHTML =
             '<td class="px-2.5 py-2 border border-slate-200 text-center font-mono text-slate-500">' + (idx + 1) + '</td>' +
+            '<td class="px-2.5 py-2 border border-slate-200 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold ' + badgeCls + '">' + escapeHtml(row.typeLabel || 'PDF') + '</span></td>' +
             '<td class="px-3 py-2 border border-slate-200 font-bold text-indigo-700">' + escapeHtml(row.adminName || 'Admin') + '</td>' +
             '<td class="px-3 py-2 border border-slate-200 font-bold text-emerald-700">' + escapeHtml(row.examName || '-') + '</td>' +
             '<td class="px-3 py-2 border border-slate-200 font-semibold text-slate-800">' + escapeHtml(row.subjectName || 'General') + '</td>' +
@@ -10142,11 +10107,11 @@
         });
       }
 
-      document.getElementById('btnOpenAdminReport').addEventListener('click', async function () {
+      document.getElementById('btnHomeOpenAdminReport').addEventListener('click', async function () {
         if (!state.isAdmin) return;
         document.getElementById('adminReportModal').classList.remove('hidden');
         renderAdminReportSheet();
-        await Promise.all([pullCatalogFromCloud(true), fetchAdminReportRows()]);
+        await Promise.all([pullCatalogFromCloud(true), pullVideoCatalogFromCloud(false), fetchAdminReportRows()]);
         renderAdminReportSheet();
       });
 
@@ -10154,6 +10119,7 @@
         document.getElementById('adminReportModal').classList.add('hidden');
       });
 
+      document.getElementById('reportTypeFilter').addEventListener('change', renderAdminReportSheet);
       document.getElementById('reportAdminFilter').addEventListener('change', renderAdminReportSheet);
 
       function getTodayFileDateStamp() {
@@ -10218,9 +10184,13 @@
       }
 
       document.getElementById('btnExportReportCsv').addEventListener('click', async function () {
+        const typeEl = document.getElementById('reportTypeFilter');
+        const activeType = typeEl ? typeEl.value : 'ALL';
         const filterEl = document.getElementById('reportAdminFilter');
         const activeFilter = filterEl ? filterEl.value : 'ALL';
-        const allRows = getCombinedAdminReportRows();
+        const allRows = getCombinedAdminReportRows().filter(function (r) {
+          return activeType === 'ALL' || r.uploadType === activeType;
+        });
         const rows = activeFilter === 'ALL'
           ? allRows
           : allRows.filter(function (r) { return (r.adminName || 'Admin').trim() === activeFilter; });
@@ -10230,8 +10200,9 @@
         };
 
         const dateStamp = getTodayFileDateStamp();
+        const typeTag = activeType === 'ALL' ? '' : (' [' + activeType + ']');
         const filterTag = activeFilter === 'ALL' ? '' : (' - ' + cleanStr(activeFilter));
-        const fileName = 'Admin Uploaded PDF Report' + filterTag + ' (' + dateStamp + ').pdf';
+        const fileName = 'Admin Upload Report' + typeTag + filterTag + ' (' + dateStamp + ').pdf';
 
         // Prefer jsPDF + AutoTable for a crisp Excel-style grid PDF
         if (window.jspdf && window.jspdf.jsPDF) {
@@ -10246,8 +10217,9 @@
             doc.setFontSize(10);
             doc.setFont(undefined, 'normal');
             doc.text(
-              'Filter: ' + (activeFilter === 'ALL' ? 'All Admins' : cleanStr(activeFilter)) +
-              '  |  Total PDFs: ' + rows.length +
+              'Type: ' + activeType +
+              '  |  Admin: ' + (activeFilter === 'ALL' ? 'All' : cleanStr(activeFilter)) +
+              '  |  Total: ' + rows.length +
               '  |  Generated: ' + formatDate(Date.now()),
               32, 52
             );
@@ -10255,6 +10227,7 @@
             const bodyData = rows.map(function (r, idx) {
               return [
                 String(idx + 1),
+                cleanStr(r.typeLabel || 'PDF'),
                 cleanStr(r.adminName || 'Admin'),
                 cleanStr(r.examName || '-'),
                 cleanStr(r.subjectName || 'General'),
@@ -10266,18 +10239,19 @@
             if (typeof doc.autoTable === 'function') {
               doc.autoTable({
                 startY: 84,
-                head: [['#', 'Admin Name', 'Exam Name', 'Subject Name', 'PDF Saved Name', 'Date']],
-                body: bodyData.length ? bodyData : [['-', '-', '-', 'No uploads recorded yet', '-', '-']],
+                head: [['#', 'Type', 'Admin Name', 'Exam Name', 'Subject Name', 'Title / Saved Name', 'Date']],
+                body: bodyData.length ? bodyData : [['-', '-', '-', '-', 'No uploads recorded yet', '-', '-']],
                 theme: 'grid',
-                headStyles: { fillColor: [4, 120, 87], textColor: 255, fontStyle: 'bold', fontSize: 9.5 },
-                bodyStyles: { fontSize: 9, textColor: [30, 41, 59] },
+                headStyles: { fillColor: [4, 120, 87], textColor: 255, fontStyle: 'bold', fontSize: 9 },
+                bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59] },
                 alternateRowStyles: { fillColor: [248, 250, 252] },
                 columnStyles: {
-                  0: { cellWidth: 24, halign: 'center' },
-                  1: { cellWidth: 74, fontStyle: 'bold' },
-                  2: { cellWidth: 74, fontStyle: 'bold' },
-                  3: { cellWidth: 92 },
-                  4: { cellWidth: 'auto' },
+                  0: { cellWidth: 22, halign: 'center' },
+                  1: { cellWidth: 44, halign: 'center', fontStyle: 'bold' },
+                  2: { cellWidth: 68, fontStyle: 'bold' },
+                  3: { cellWidth: 68, fontStyle: 'bold' },
+                  4: { cellWidth: 80 },
+                  5: { cellWidth: 'auto' },
                   5: { cellWidth: 68 }
                 },
                 margin: { left: 32, right: 32 }
@@ -11490,6 +11464,27 @@
         return Math.max(sumSess, Number(u && u.totalUsageSec ? u.totalUsageSec : 0));
       }
 
+      function dedupeCompactLogs(arr, maxLen) {
+        const map = {};
+        (Array.isArray(arr) ? arr : []).forEach(function (x) {
+          if (!x || !x.id) return;
+          const k = String(x.id);
+          const at = Number(x.at || 0);
+          if (!map[k] || at > Number(map[k].at || 0)) {
+            map[k] = {
+              id: k,
+              t: String(x.t || 'Item').slice(0, 45),
+              at: at || Date.now(),
+              cnt: Math.max(1, Number(x.cnt || 1))
+            };
+            if (x.s) map[k].s = String(x.s).slice(0, 14);
+          }
+        });
+        return Object.keys(map).map(function (k) { return map[k]; })
+          .sort(function (a, b) { return (b.at || 0) - (a.at || 0); })
+          .slice(0, maxLen || 20);
+      }
+
       function mergeUserRecords(baseRec, extraRec, targetKey, targetName, targetRole) {
         const now = Date.now();
         const a = (baseRec && typeof baseRec === 'object') ? baseRec : {};
@@ -11498,6 +11493,8 @@
         const lasts = [a.lastActiveAt, b.lastActiveAt, now].filter(function (v) { return Number(v) > 0; });
         const mergedSessions = dedupeSessions([].concat(a.sessions || [], b.sessions || []));
         const mergedLogs = dedupePdfLogs([].concat(a.pdfLogs || [], b.pdfLogs || []));
+        const mergedVideoLogs = dedupeCompactLogs([].concat(a.videoLogs || [], b.videoLogs || []), 20);
+        const mergedTestLogs = dedupeCompactLogs([].concat(a.testLogs || [], b.testLogs || []), 20);
         const totalSec = Math.max(
           mergedSessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0),
           Number(a.totalUsageSec || 0),
@@ -11507,12 +11504,16 @@
           key: targetKey,
           name: targetName,
           role: targetRole === 'Admin' ? 'Admin' : 'Student',
+          d: a.d || b.d || '',
+          m: a.m || b.m || '',
           firstLoginAt: firsts.length ? Math.min.apply(null, firsts) : now,
           lastActiveAt: Math.max.apply(null, lasts),
           loginCount: Math.max(1, Number(a.loginCount || 0) + Number(b.loginCount || 0)),
           totalUsageSec: totalSec,
           sessions: mergedSessions,
-          pdfLogs: mergedLogs
+          pdfLogs: mergedLogs,
+          videoLogs: mergedVideoLogs,
+          testLogs: mergedTestLogs
         };
       }
 
@@ -11581,7 +11582,9 @@
             totalUsageSec: mergedTotalSec,
             dailyUsage: dailyUsage,
             sessions: compactTodaySessions,
-            pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : []).slice(0, 25)
+            pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : []).slice(0, 20),
+            videoLogs: dedupeCompactLogs(existing && existing.videoLogs ? existing.videoLogs : [], 20),
+            testLogs: dedupeCompactLogs(existing && existing.testLogs ? existing.testLogs : [], 20)
           };
           // Update local cache copy immediately
           const idx = registeredUsersList.findIndex(function (u) { return normalizeUserKey(u.name) === snap.userKey; });
@@ -11687,7 +11690,9 @@
             loginCount: (existing && Number(existing.loginCount)) ? (Number(existing.loginCount) + 1) : 1,
             totalUsageSec: totalSec,
             sessions: sessions,
-            pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : [])
+            pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : []),
+            videoLogs: dedupeCompactLogs(existing && existing.videoLogs ? existing.videoLogs : [], 20),
+            testLogs: dedupeCompactLogs(existing && existing.testLogs ? existing.testLogs : [], 20)
           };
 
           await fetch(url, {
@@ -11777,7 +11782,9 @@
                   if (!mergedMap[nk]) {
                     mergedMap[nk] = Object.assign({}, u, {
                       sessions: dedupeSessions(u.sessions),
-                      pdfLogs: dedupePdfLogs(u.pdfLogs)
+                      pdfLogs: dedupePdfLogs(u.pdfLogs),
+                      videoLogs: dedupeCompactLogs(u.videoLogs, 20),
+                      testLogs: dedupeCompactLogs(u.testLogs, 20)
                     });
                     mergedMap[nk].totalUsageSec = computeTotalUsageSec(mergedMap[nk]);
                   } else {
@@ -11864,7 +11871,9 @@
           if ((u.role || 'Student') !== activeUsersReportTab) return false;
           if (!q) return true;
           const pdfTitles = (Array.isArray(u.pdfLogs) ? u.pdfLogs : []).map(function (l) { return (l.title || '') + ' ' + (l.action || ''); }).join(' ');
-          const hay = (String(u.name || '') + ' ' + String(u.role || '') + ' ' + pdfTitles).toLowerCase();
+          const vidTitles = (Array.isArray(u.videoLogs) ? u.videoLogs : []).map(function (l) { return l.t || ''; }).join(' ');
+          const tstTitles = (Array.isArray(u.testLogs) ? u.testLogs : []).map(function (l) { return l.t || ''; }).join(' ');
+          const hay = (String(u.name || '') + ' ' + String(u.role || '') + ' ' + pdfTitles + ' ' + vidTitles + ' ' + tstTitles).toLowerCase();
           return hay.indexOf(q) !== -1;
         });
       }
@@ -11951,59 +11960,97 @@
               '</div>';
           }
 
-          const logs = dedupePdfLogs(u.pdfLogs);
-          let activityHtml = '<span class="text-[11px] text-slate-400">No PDF activity yet</span>';
-          if (logs.length) {
-            const pdfPanelId = 'pdfActPanel_' + idx;
-            // Group PDF activity by date: Today shown cleanly; every previous date collapses into its own compact date box!
-            const logsByDate = {};
-            logs.forEach(function (lg) {
-              const dk = getLocalDateKey(lg.at || Date.now());
-              if (!logsByDate[dk]) logsByDate[dk] = [];
-              logsByDate[dk].push(lg);
-            });
-            const sortedLogDates = Object.keys(logsByDate).sort(function (a, b) { return b.localeCompare(a); });
-            const renderLogLine = function (lg, lIdx) {
-              const isGal = String(lg.action || '').indexOf('Gallery') !== -1 || String(lg.action || '').indexOf('Download') !== -1;
-              const tagCls = isGal ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800';
-              const tagTxt = isGal ? 'Gallery/DL' : 'Opened';
-              return '<div class="text-[11px] leading-snug ' + (lIdx > 0 ? 'pt-1 border-t border-slate-200/70' : '') + '">' +
-                '<span class="inline-block px-1.5 py-0.2 rounded font-bold mr-1 ' + tagCls + '">' + tagTxt + '</span>' +
-                '<span class="font-semibold text-slate-800 break-words">' + escapeHtml(lg.title || 'PDF') + '</span>' +
-                '<span class="block text-[10px] text-slate-400 mt-0.5">' + formatTimeOnly(lg.at) + '</span>' +
+          const pdfLogs = dedupePdfLogs(u.pdfLogs);
+          const testLogs = dedupeCompactLogs(u.testLogs, 20);
+          const videoLogs = dedupeCompactLogs(u.videoLogs, 20);
+          const totalActCount = pdfLogs.length + testLogs.length + videoLogs.length;
+
+          let activityHtml = '<span class="text-[11px] text-slate-400">No activity yet</span>';
+          if (totalActCount > 0) {
+            const actPanelId = 'pdfActPanel_' + idx;
+            const byDate = {};
+            const ensureDay = function (dk) {
+              if (!byDate[dk]) byDate[dk] = { pdf: [], test: [], video: [] };
+              return byDate[dk];
+            };
+            pdfLogs.forEach(function (lg) { ensureDay(getLocalDateKey(lg.at || Date.now())).pdf.push(lg); });
+            testLogs.forEach(function (lg) { ensureDay(getLocalDateKey(lg.at || Date.now())).test.push(lg); });
+            videoLogs.forEach(function (lg) { ensureDay(getLocalDateKey(lg.at || Date.now())).video.push(lg); });
+
+            const sortedDates = Object.keys(byDate).sort(function (a, b) { return b.localeCompare(a); });
+            const renderDayColumns = function (dObj) {
+              const pdfCol = dObj.pdf.length
+                ? dObj.pdf.map(function (lg) {
+                    const isGal = String(lg.action || '').indexOf('Gallery') !== -1 || String(lg.action || '').indexOf('Download') !== -1;
+                    return '<div class="text-[10px] leading-tight py-0.5 border-b border-slate-100 last:border-0">' +
+                      '<span class="font-bold ' + (isGal ? 'text-emerald-700' : 'text-indigo-700') + '">' + (isGal ? '[DL] ' : '[Open] ') + '</span>' +
+                      '<span class="text-slate-800 break-words">' + escapeHtml(lg.title || 'PDF') + '</span>' +
+                    '</div>';
+                  }).join('')
+                : '<span class="text-[10px] text-slate-400">-</span>';
+              const testCol = dObj.test.length
+                ? dObj.test.map(function (lg) {
+                    return '<div class="text-[10px] leading-tight py-0.5 border-b border-slate-100 last:border-0">' +
+                      '<span class="font-bold text-amber-700">' + escapeHtml(lg.t || 'Test') + '</span>' +
+                      (lg.s ? ' <span class="text-slate-500">(' + escapeHtml(lg.s) + ')</span>' : '') +
+                    '</div>';
+                  }).join('')
+                : '<span class="text-[10px] text-slate-400">-</span>';
+              const vidCol = dObj.video.length
+                ? dObj.video.map(function (lg) {
+                    return '<div class="text-[10px] leading-tight py-0.5 border-b border-slate-100 last:border-0">' +
+                      '<span class="font-bold text-rose-700">' + (lg.cnt || 1) + 'x </span>' +
+                      '<span class="text-slate-800 break-words">' + escapeHtml(lg.t || 'Video') + '</span>' +
+                    '</div>';
+                  }).join('')
+                : '<span class="text-[10px] text-slate-400">-</span>';
+
+              return '<div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mt-1">' +
+                '<div class="p-1.5 rounded bg-white border border-indigo-100"><div class="text-[9px] font-extrabold text-indigo-700 uppercase mb-0.5">PDF Notes</div>' + pdfCol + '</div>' +
+                '<div class="p-1.5 rounded bg-white border border-amber-100"><div class="text-[9px] font-extrabold text-amber-700 uppercase mb-0.5">Test</div>' + testCol + '</div>' +
+                '<div class="p-1.5 rounded bg-white border border-rose-100"><div class="text-[9px] font-extrabold text-rose-700 uppercase mb-0.5">Video Classes</div>' + vidCol + '</div>' +
               '</div>';
             };
-            const groupedLogsHtml = sortedLogDates.map(function (dk, dIdx) {
-              const dayLogs = logsByDate[dk];
+
+            const groupedHtml = sortedDates.map(function (dk, dIdx) {
+              const dObj = byDate[dk];
               const isTodayLog = dk === todayDateKey;
               const borderCls = dIdx > 0 ? 'pt-1.5 mt-1.5 border-t border-slate-200' : '';
+              const summaryTxt = dObj.pdf.length + ' PDF • ' + dObj.test.length + ' Test • ' + dObj.video.length + ' Vid';
               if (isTodayLog) {
-                return '<div class="' + borderCls + ' space-y-1">' +
-                  '<div class="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wide">' + formatDateKeyLabel(dk) + ' (Today)</div>' +
-                  dayLogs.map(renderLogLine).join('') +
+                return '<div class="' + borderCls + '">' +
+                  '<div class="flex items-center justify-between gap-2 text-[10px] font-extrabold text-emerald-700 uppercase">' +
+                    '<span>' + formatDateKeyLabel(dk) + ' (Today)</span>' +
+                    '<span>' + summaryTxt + '</span>' +
+                  '</div>' +
+                  renderDayColumns(dObj) +
                 '</div>';
               }
               const dayBoxId = 'pdfDayBox_' + idx + '_' + dIdx;
               return '<div class="' + borderCls + '">' +
                 '<button type="button" data-toggle-pdfday="' + dayBoxId + '" class="w-full flex items-center justify-between gap-2 px-2 py-1 rounded-md bg-white hover:bg-slate-100 border border-slate-200 text-[10px] font-bold text-slate-700 transition">' +
                   '<span>' + formatDateKeyLabel(dk) + '</span>' +
-                  '<span class="text-emerald-700">' + dayLogs.length + (dayLogs.length === 1 ? ' PDF' : ' PDFs') + ' &#9662;</span>' +
+                  '<span class="text-sky-700">' + summaryTxt + ' &#9662;</span>' +
                 '</button>' +
-                '<div id="' + dayBoxId + '" class="hidden mt-1 pl-1.5 space-y-1">' +
-                  dayLogs.map(renderLogLine).join('') +
+                '<div id="' + dayBoxId + '" class="hidden mt-1">' +
+                  renderDayColumns(dObj) +
                 '</div>' +
               '</div>';
             }).join('');
 
             activityHtml =
               '<div>' +
-                '<button type="button" data-toggle-pdfact="' + pdfPanelId + '" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition whitespace-nowrap">' +
-                  '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>' +
-                  '<span>PDF Activity</span>' +
-                  '<svg data-pdfchev="' + pdfPanelId + '" class="w-3 h-3 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>' +
+                '<div class="flex items-center gap-1 flex-wrap mb-1">' +
+                  '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">PDF: ' + pdfLogs.length + '</span>' +
+                  '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Test: ' + testLogs.length + '</span>' +
+                  '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Video: ' + videoLogs.length + '</span>' +
+                '</div>' +
+                '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition whitespace-nowrap">' +
+                  '<span>Date-wise Details</span>' +
+                  '<svg data-pdfchev="' + actPanelId + '" class="w-3 h-3 transition-transform" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>' +
                 '</button>' +
-                '<div id="' + pdfPanelId + '" class="hidden mt-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200 max-h-48 overflow-y-auto max-w-[230px]">' +
-                  groupedLogsHtml +
+                '<div id="' + actPanelId + '" class="hidden mt-1.5 p-2 rounded-lg bg-slate-50 border border-slate-200 max-h-56 overflow-y-auto min-w-[240px] max-w-[360px]">' +
+                  groupedHtml +
                 '</div>' +
               '</div>';
           }
@@ -12405,7 +12452,6 @@
         }
       });
 
-      document.getElementById('btnOpenUsersReport').addEventListener('click', openUsersReportModal);
       document.getElementById('btnHomeOpenUsersReport').addEventListener('click', openUsersReportModal);
       document.getElementById('closeUsersReportModal').addEventListener('click', function () {
         document.getElementById('usersReportModal').classList.add('hidden');
@@ -12441,9 +12487,13 @@
             doc.text((isAdminTab ? 'Total Admins: ' : 'Total Students: ') + rows.length + '  |  Generated: ' + formatDateTime(Date.now()), 32, 52);
             const bodyData = rows.map(function (u, idx) {
               const logs = dedupePdfLogs(u.pdfLogs);
-              const pdfSummary = logs.length
-                ? logs.slice(0, 8).map(function (l) { return '[' + (String(l.action || '').indexOf('Gallery') !== -1 ? 'Gallery/DL' : 'Opened') + '] ' + cleanStr(l.title) + ' (' + formatDateTime(l.at) + ')'; }).join(' | ')
-                : 'No PDF activity';
+              const tLogs = dedupeCompactLogs(u.testLogs, 20);
+              const vLogs = dedupeCompactLogs(u.videoLogs, 20);
+              const parts = [];
+              if (logs.length) parts.push('PDFs(' + logs.length + '): ' + logs.slice(0, 4).map(function (l) { return cleanStr(l.title); }).join(', '));
+              if (tLogs.length) parts.push('Tests(' + tLogs.length + '): ' + tLogs.slice(0, 4).map(function (l) { return cleanStr(l.t) + (l.s ? '(' + l.s + ')' : ''); }).join(', '));
+              if (vLogs.length) parts.push('Videos(' + vLogs.length + '): ' + vLogs.slice(0, 4).map(function (l) { return cleanStr(l.t); }).join(', '));
+              const pdfSummary = parts.length ? parts.join(' | ') : 'No activity yet';
               const daily = buildDailyUsageSummary(u);
               const dailyText = daily.length
                 ? daily.slice(0, 10).map(function (d) { return formatDateKeyLabel(d.dateKey) + ': ' + formatDurationShort(d.totalSec); }).join('; ')
@@ -12455,7 +12505,7 @@
             if (typeof doc.autoTable === 'function') {
               doc.autoTable({
                 startY: 84,
-                head: [['#', 'Name', 'Login & Daily Usage Time', 'PDFs Opened / Gallery']],
+                head: [['#', 'Name', 'Login & Daily Usage Time', 'Activity (PDF / Test / Video)']],
                 body: bodyData.length ? bodyData : [['-', 'No users recorded yet', '-', '-']],
                 theme: 'grid',
                 headStyles: { fillColor: [3, 105, 161], textColor: 255, fontStyle: 'bold', fontSize: 10 },
@@ -13320,6 +13370,31 @@
         myTestAttempts[t.id] = resObj;
         safeSet(STORAGE_KEY_MY_TEST_ATTEMPTS, myTestAttempts);
         renderTestSeriesUI();
+        if (state.activeUser && state.activeUser.name) {
+          try {
+            const tLogs = safeGet('r_edu_my_test_logs_v1', []);
+            const arr = Array.isArray(tLogs) ? tLogs.slice() : [];
+            const shortT = String(t.title || 'Mock Test').slice(0, 45);
+            const scoreStr = String(rawScore) + '/' + String(maxMarks);
+            const exIdx = arr.findIndex(function (x) { return x && x.id === t.id; });
+            if (exIdx >= 0) {
+              arr[exIdx].cnt = (Number(arr[exIdx].cnt) || 1) + 1;
+              arr[exIdx].at = resObj.submittedAt;
+              arr[exIdx].t = shortT;
+              arr[exIdx].s = scoreStr;
+              arr.unshift(arr.splice(exIdx, 1)[0]);
+            } else {
+              arr.unshift({ id: t.id, t: shortT, s: scoreStr, at: resObj.submittedAt, cnt: 1 });
+            }
+            const trimmedT = arr.slice(0, 20);
+            safeSet('r_edu_my_test_logs_v1', trimmedT);
+            fetch(getUsersApiBase() + '/' + encodeURIComponent(normalizeUserKey(state.activeUser.name)) + '.json', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ testLogs: trimmedT, lastActiveAt: resObj.submittedAt })
+            }).catch(function () {});
+          } catch (e) {}
+        }
 
         // Save compact leaderboard entry to Firebase (zero duplicate per user!)
         try {
@@ -14236,168 +14311,6 @@
         renderVideoClassesUI();
         await pushVideoCatalogToCloud();
       });
-
-      // Video Admin Report
-      function renderVideoAdminReport() {
-        const sel = document.getElementById('vidAdminReportFilter');
-        const tbody = document.getElementById('vidAdminReportBody');
-        const badge = document.getElementById('vidAdminReportCountBadge');
-        if (!tbody) return;
-        const admins = Array.from(new Set(videoState.videos.map(function (v) { return v.uploadedBy || 'Admin'; })));
-        const curFilter = sel ? sel.value : 'ALL';
-        if (sel) {
-          sel.innerHTML = '<option value="ALL">All Admins (' + videoState.videos.length + ')</option>' +
-            admins.map(function (a) { return '<option value="' + escapeHtml(a) + '">' + escapeHtml(a) + '</option>'; }).join('');
-          if (admins.indexOf(curFilter) !== -1) sel.value = curFilter;
-        }
-        const activeFilter = sel ? sel.value : 'ALL';
-        const rows = videoState.videos.filter(function (v) {
-          return activeFilter === 'ALL' || (v.uploadedBy || 'Admin') === activeFilter;
-        });
-        if (badge) badge.textContent = 'Total: ' + rows.length + ' Videos';
-        tbody.innerHTML = rows.map(function (v, idx) {
-          const sids = getVideoSubjectIds(v);
-          const examNames = [];
-          const subjNames = [];
-          sids.forEach(function (sid) {
-            const s = videoState.subjects.find(function (x) { return x.id === sid; });
-            if (s) {
-              if (subjNames.indexOf(s.name) === -1) subjNames.push(s.name);
-              const ex = videoState.exams.find(function (e) { return e.id === s.examId; });
-              if (ex && examNames.indexOf(ex.name) === -1) examNames.push(ex.name);
-            }
-          });
-          const dt = v.uploadedAt ? new Date(v.uploadedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
-          return '<tr>' +
-            '<td class="p-2.5">' + (idx + 1) + '</td>' +
-            '<td class="p-2.5 font-bold text-indigo-800">' + escapeHtml(v.uploadedBy || 'Admin') + '</td>' +
-            '<td class="p-2.5">' + escapeHtml(examNames.join(', ') || v.exam || '-') + '</td>' +
-            '<td class="p-2.5 font-semibold">' + escapeHtml(subjNames.join(', ') || '-') + '</td>' +
-            '<td class="p-2.5 font-bold text-slate-900">' + escapeHtml(v.title) + '</td>' +
-            '<td class="p-2.5 uppercase font-bold text-rose-700">' + escapeHtml(v.mediaType || 'video') + '</td>' +
-            '<td class="p-2.5 text-slate-500">' + escapeHtml(dt) + '</td>' +
-          '</tr>';
-        }).join('') || '<tr><td colspan="7" class="p-4 text-center text-slate-500">No videos added yet.</td></tr>';
-      }
-      document.getElementById('btnOpenVideoAdminReport').addEventListener('click', function () {
-        renderVideoAdminReport();
-        document.getElementById('videoAdminReportModal').classList.remove('hidden');
-      });
-      document.getElementById('closeVideoAdminReportModal').addEventListener('click', function () {
-        document.getElementById('videoAdminReportModal').classList.add('hidden');
-      });
-      document.getElementById('vidAdminReportFilter').addEventListener('change', renderVideoAdminReport);
-      document.getElementById('btnDownloadVideoAdminReportPdf').addEventListener('click', function () {
-        if (!window.jspdf || !window.jspdf.jsPDF) { showToast('PDF export unavailable'); return; }
-        const doc = new window.jspdf.jsPDF({ orientation: 'landscape' });
-        doc.setFontSize(14);
-        doc.text('DR.Education — Video Classes Admin Upload Report', 14, 16);
-        const body = [];
-        document.querySelectorAll('#vidAdminReportBody tr').forEach(function (tr) {
-          const row = [];
-          tr.querySelectorAll('td').forEach(function (td) { row.push(td.textContent.trim()); });
-          if (row.length === 7) body.push(row);
-        });
-        doc.autoTable({
-          startY: 22,
-          head: [['#', 'Admin Name', 'Exam Name', 'Subject Name', 'Video / Playlist Name', 'Type', 'Date']],
-          body: body
-        });
-        doc.save('DR_Education_Video_Admin_Report.pdf');
-      });
-
-      // Video Users Report (PIN 1058)
-      function renderVideoUsersReportList() {
-        const listEl = document.getElementById('videoUsersReportList');
-        if (!listEl) return;
-        const q = (document.getElementById('videoUsersSearchInput') ? document.getElementById('videoUsersSearchInput').value : '').trim().toLowerCase();
-        const rows = videoState.usersCache.filter(function (u) {
-          if (videoState.usersTab !== 'All' && u.role !== videoState.usersTab) return false;
-          if (q) {
-            const hay = (u.name + ' ' + u.logs.map(function (l) { return l.t || ''; }).join(' ')).toLowerCase();
-            if (hay.indexOf(q) === -1) return false;
-          }
-          return true;
-        });
-        if (!rows.length) {
-          listEl.innerHTML = '<div class="text-center text-slate-500 py-4">No video watch history found.</div>';
-          return;
-        }
-        listEl.innerHTML = rows.map(function (u) {
-          const roleBadge = u.role === 'Admin'
-            ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold">Admin</span>'
-            : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Student</span>';
-          const vidsHtml = u.logs.length
-            ? u.logs.map(function (lg) {
-                return '<div class="flex items-center justify-between gap-2 text-[11px] bg-white px-2.5 py-1.5 rounded-lg border border-slate-100">' +
-                  '<span class="font-semibold text-slate-800 truncate">' + escapeHtml(lg.t || 'Video') + '</span>' +
-                  '<span class="text-slate-500 shrink-0">' + (lg.cnt || 1) + 'x &bull; ' + escapeHtml(formatCompactDateTime(lg.at)) + '</span>' +
-                '</div>';
-              }).join('')
-            : '<div class="text-[11px] text-slate-400">No videos watched yet</div>';
-          return '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<div class="flex items-center gap-2"><span class="font-extrabold text-slate-900">' + escapeHtml(u.name) + '</span>' + roleBadge + '</div>' +
-              '<span class="font-bold text-rose-700">' + u.logs.length + ' Videos</span>' +
-            '</div>' +
-            '<div class="space-y-1">' + vidsHtml + '</div>' +
-          '</div>';
-        }).join('');
-      }
-
-      async function loadVideoUsersReport() {
-        try {
-          const r = await fetch(getUsersApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' });
-          const data = r.ok ? (await r.json()) : {};
-          const arr = [];
-          Object.keys(data || {}).forEach(function (k) {
-            const u = data[k];
-            if (!u || !u.name) return;
-            arr.push({
-              name: u.name,
-              role: u.role === 'Admin' ? 'Admin' : 'Student',
-              logs: Array.isArray(u.videoLogs) ? u.videoLogs : []
-            });
-          });
-          arr.sort(function (a, b) { return b.logs.length - a.logs.length; });
-          videoState.usersCache = arr;
-        } catch (e) {}
-        renderVideoUsersReportList();
-      }
-
-      document.getElementById('btnOpenVideoUsersReport').addEventListener('click', function () {
-        videoState.usersUnlocked = false;
-        document.getElementById('videoUsersPinGate').classList.remove('hidden');
-        document.getElementById('videoUsersReportContent').classList.add('hidden');
-        document.getElementById('videoUsersPinInput').value = '';
-        document.getElementById('videoUsersPinError').classList.add('hidden');
-        document.getElementById('videoUsersReportModal').classList.remove('hidden');
-      });
-      document.getElementById('closeVideoUsersReportModal').addEventListener('click', function () {
-        document.getElementById('videoUsersReportModal').classList.add('hidden');
-      });
-      document.getElementById('btnUnlockVideoUsersReport').addEventListener('click', function () {
-        if (document.getElementById('videoUsersPinInput').value.trim() === '1058') {
-          videoState.usersUnlocked = true;
-          document.getElementById('videoUsersPinGate').classList.add('hidden');
-          document.getElementById('videoUsersReportContent').classList.remove('hidden');
-          loadVideoUsersReport();
-        } else {
-          document.getElementById('videoUsersPinError').classList.remove('hidden');
-        }
-      });
-      document.querySelectorAll('.vu-tab-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          videoState.usersTab = btn.getAttribute('data-vu-tab') || 'All';
-          document.querySelectorAll('.vu-tab-btn').forEach(function (b) {
-            b.className = (b === btn)
-              ? 'vu-tab-btn px-2.5 py-1 rounded-md font-bold bg-white text-indigo-700 shadow-xs'
-              : 'vu-tab-btn px-2.5 py-1 rounded-md font-bold text-slate-600';
-          });
-          renderVideoUsersReportList();
-        });
-      });
-      document.getElementById('videoUsersSearchInput').addEventListener('input', renderVideoUsersReportList);
 
       // === Dynamic Web App Manifest & Install App (Android APK + Chrome/Safari Add to Home Screen) ===
       let _deferredInstallPrompt = null;
