@@ -1034,6 +1034,7 @@
             <tr>
               <th class="px-2.5 py-2.5 border border-emerald-600 font-bold text-center w-10">#</th>
               <th class="px-3 py-2.5 border border-emerald-600 font-bold">Admin Name</th>
+              <th class="px-3 py-2.5 border border-emerald-600 font-bold">Exam Name</th>
               <th class="px-3 py-2.5 border border-emerald-600 font-bold">Subject Name</th>
               <th class="px-3 py-2.5 border border-emerald-600 font-bold">PDF Saved Name</th>
               <th class="px-3 py-2.5 border border-emerald-600 font-bold whitespace-nowrap">Date</th>
@@ -5281,10 +5282,20 @@
             uploadedAt: Date.now()
           };
 
+          const examNamesForLog = [];
+          linkedSubjectIds.forEach(function (sid) {
+            const sObj = state.subjects.find(function (x) { return x.id === sid; });
+            const eObj = sObj && sObj.examId ? state.exams.find(function (e) { return e.id === sObj.examId; }) : null;
+            const eName = eObj ? eObj.name : '';
+            if (eName && examNamesForLog.indexOf(eName) === -1) examNamesForLog.push(eName);
+          });
+          if (!examNamesForLog.length && newItem.exam) examNamesForLog.push(newItem.exam);
+
           // Auto-record entry in Admin Report Sheet on Firebase RTDB
           appendAdminReportRow({
             pdfId: id,
             adminName: adminNameVal,
+            examName: examNamesForLog.join(', ') || '-',
             subjectName: subjNameForLog,
             pdfName: titleVal,
             fileName: displayName,
@@ -8083,11 +8094,29 @@
         state.pdfs.forEach(function (p) {
           if (String(p.id).startsWith('sample_')) return;
           const saved = reportByPdfId[p.id];
+          const linkedIds = Array.isArray(p.subjectIds) && p.subjectIds.length ? p.subjectIds.slice() : [];
+          if (p.subjectId && linkedIds.indexOf(p.subjectId) === -1) linkedIds.unshift(p.subjectId);
+          const examNames = [];
+          const subjNames = [];
+          linkedIds.forEach(function (sid) {
+            const sObj = state.subjects.find(function (x) { return x.id === sid; });
+            if (sObj) {
+              if (sObj.name && subjNames.indexOf(sObj.name) === -1) subjNames.push(sObj.name);
+              const exObj = sObj.examId ? state.exams.find(function (e) { return e.id === sObj.examId; }) : null;
+              const exLabel = exObj ? exObj.name : (sObj.examId ? String(sObj.examId).toUpperCase() : '');
+              if (exLabel && examNames.indexOf(exLabel) === -1) examNames.push(exLabel);
+            }
+          });
+          if (!examNames.length) {
+            const fallbackExam = (p.exam || (saved && saved.examName) || '').trim();
+            if (fallbackExam && fallbackExam !== '-') examNames.push(fallbackExam);
+          }
           const subj = state.subjects.find(function (x) { return x.id === p.subjectId; });
           rows.push({
             pdfId: p.id,
             adminName: (p.uploadedBy || (saved && saved.adminName) || 'Admin').trim(),
-            subjectName: subj ? subj.name : ((saved && saved.subjectName) || p.subjectId || 'General'),
+            examName: examNames.length ? examNames.join(', ') : '-',
+            subjectName: subjNames.length ? subjNames.join(', ') : (subj ? subj.name : ((saved && saved.subjectName) || p.subjectId || 'General')),
             pdfName: p.title || p.fileName || (saved && saved.pdfName) || 'Untitled PDF',
             fileName: p.fileName || '',
             uploadedAt: p.uploadedAt || (saved && saved.uploadedAt) || 0
@@ -8138,7 +8167,7 @@
         tbody.innerHTML = '';
         if (filtered.length === 0) {
           tbody.innerHTML =
-            '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400 font-medium">No uploads recorded yet. Upload a PDF to auto-fill this sheet!</td></tr>';
+            '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400 font-medium">No uploads recorded yet. Upload a PDF to auto-fill this sheet!</td></tr>';
           return;
         }
 
@@ -8148,6 +8177,7 @@
           tr.innerHTML =
             '<td class="px-2.5 py-2 border border-slate-200 text-center font-mono text-slate-500">' + (idx + 1) + '</td>' +
             '<td class="px-3 py-2 border border-slate-200 font-bold text-indigo-700">' + escapeHtml(row.adminName || 'Admin') + '</td>' +
+            '<td class="px-3 py-2 border border-slate-200 font-bold text-emerald-700">' + escapeHtml(row.examName || '-') + '</td>' +
             '<td class="px-3 py-2 border border-slate-200 font-semibold text-slate-800">' + escapeHtml(row.subjectName || 'General') + '</td>' +
             '<td class="px-3 py-2 border border-slate-200 text-slate-900 font-medium">' + escapeHtml(row.pdfName || row.fileName || '') + '</td>' +
             '<td class="px-3 py-2 border border-slate-200 text-slate-500 whitespace-nowrap text-[11px]">' + (row.uploadedAt ? formatDate(row.uploadedAt) : '-') + '</td>';
@@ -8269,6 +8299,7 @@
               return [
                 String(idx + 1),
                 cleanStr(r.adminName || 'Admin'),
+                cleanStr(r.examName || '-'),
                 cleanStr(r.subjectName || 'General'),
                 cleanStr(r.pdfName || r.fileName || ''),
                 r.uploadedAt ? formatDate(r.uploadedAt) : '-'
@@ -8278,18 +8309,19 @@
             if (typeof doc.autoTable === 'function') {
               doc.autoTable({
                 startY: 84,
-                head: [['#', 'Admin Name', 'Subject Name', 'PDF Saved Name', 'Date']],
-                body: bodyData.length ? bodyData : [['-', '-', 'No uploads recorded yet', '-', '-']],
+                head: [['#', 'Admin Name', 'Exam Name', 'Subject Name', 'PDF Saved Name', 'Date']],
+                body: bodyData.length ? bodyData : [['-', '-', '-', 'No uploads recorded yet', '-', '-']],
                 theme: 'grid',
-                headStyles: { fillColor: [4, 120, 87], textColor: 255, fontStyle: 'bold', fontSize: 10 },
-                bodyStyles: { fontSize: 9.5, textColor: [30, 41, 59] },
+                headStyles: { fillColor: [4, 120, 87], textColor: 255, fontStyle: 'bold', fontSize: 9.5 },
+                bodyStyles: { fontSize: 9, textColor: [30, 41, 59] },
                 alternateRowStyles: { fillColor: [248, 250, 252] },
                 columnStyles: {
-                  0: { cellWidth: 28, halign: 'center' },
-                  1: { cellWidth: 85, fontStyle: 'bold' },
-                  2: { cellWidth: 105 },
-                  3: { cellWidth: 'auto' },
-                  4: { cellWidth: 72 }
+                  0: { cellWidth: 24, halign: 'center' },
+                  1: { cellWidth: 74, fontStyle: 'bold' },
+                  2: { cellWidth: 74, fontStyle: 'bold' },
+                  3: { cellWidth: 92 },
+                  4: { cellWidth: 'auto' },
+                  5: { cellWidth: 68 }
                 },
                 margin: { left: 32, right: 32 }
               });
@@ -8306,7 +8338,7 @@
         // Offline built-in PDF fallback
         const fallbackLines = rows.length
           ? rows.map(function (r, i) {
-              return (i + 1) + '. ' + cleanStr(r.adminName || 'Admin') + ' | ' + cleanStr(r.subjectName || 'General') + ' | ' + cleanStr(r.pdfName || r.fileName || '');
+              return (i + 1) + '. ' + cleanStr(r.adminName || 'Admin') + ' | ' + cleanStr(r.examName || '-') + ' | ' + cleanStr(r.subjectName || 'General') + ' | ' + cleanStr(r.pdfName || r.fileName || '');
             })
           : ['No uploads recorded yet.'];
         const bytes = createSamplePdfBytes('Admin Upload Report', 'Total PDFs: ' + rows.length + ' | ' + formatDate(Date.now()), fallbackLines);
