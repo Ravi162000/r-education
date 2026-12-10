@@ -2197,6 +2197,22 @@
                 Share Android APK
               </button>
             </div>
+            <div id="apkDownloadNotifCard" class="hidden rounded-xl bg-slate-900 text-white px-3.5 py-2.5 text-[11px] space-y-1.5 shadow-md border border-slate-700 animate-fade-in">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="apkDlIcon" class="w-4 h-4 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 text-[10px] font-bold">&darr;</span>
+                  <span id="apkDlTitle" class="font-bold truncate">Downloading DR.Education_v2.1.apk</span>
+                </div>
+                <span id="apkDlPct" class="font-extrabold text-sky-300 shrink-0">0%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-slate-700 overflow-hidden">
+                <div id="apkDlBar" class="h-full bg-sky-400 transition-all duration-150" style="width:0%"></div>
+              </div>
+              <div id="apkDlMeta" class="flex items-center justify-between text-[10px] text-slate-300">
+                <span id="apkDlSizeText">0.00 MB / 2.91 MB</span>
+                <span id="apkDlEtaText">Calculating...</span>
+              </div>
+            </div>
             <button id="btnInstallPwaPrompt" type="button" class="hidden w-full py-2 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
               Option 2: Add to Home Screen (1-Tap Install)
             </button>
@@ -15213,35 +15229,147 @@
         return new Blob([bytes], { type: 'application/vnd.android.package-archive' });
       }
 
+      function setApkNotifProgress(loadedBytes, totalBytes, etaSec, isDone) {
+        const card = document.getElementById('apkDownloadNotifCard');
+        const icon = document.getElementById('apkDlIcon');
+        const title = document.getElementById('apkDlTitle');
+        const pctEl = document.getElementById('apkDlPct');
+        const bar = document.getElementById('apkDlBar');
+        const sizeEl = document.getElementById('apkDlSizeText');
+        const etaEl = document.getElementById('apkDlEtaText');
+        if (!card) return;
+        card.classList.remove('hidden');
+
+        const tot = totalBytes || 3051000;
+        const pct = isDone ? 100 : Math.min(99, Math.max(0, Math.round((loadedBytes / tot) * 100)));
+        const loadedMb = (loadedBytes / (1024 * 1024)).toFixed(2);
+        const totalMb = (tot / (1024 * 1024)).toFixed(2);
+
+        if (isDone) {
+          if (icon) {
+            icon.innerHTML = '&#10003;';
+            icon.className = 'w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-[10px] font-bold';
+          }
+          if (title) title.textContent = 'Download complete';
+          if (pctEl) {
+            pctEl.textContent = '100%';
+            pctEl.className = 'font-extrabold text-emerald-400 shrink-0';
+          }
+          if (bar) {
+            bar.style.width = '100%';
+            bar.className = 'h-full bg-emerald-400 transition-all duration-150';
+          }
+          if (sizeEl) sizeEl.textContent = 'DR.Education_v2.1.apk • ' + totalMb + ' MB';
+          if (etaEl) etaEl.textContent = 'Saved';
+        } else {
+          if (icon) {
+            icon.innerHTML = '&darr;';
+            icon.className = 'w-4 h-4 rounded-full bg-sky-500/20 text-sky-400 flex items-center justify-center shrink-0 text-[10px] font-bold';
+          }
+          if (title) title.textContent = 'Downloading DR.Education_v2.1.apk';
+          if (pctEl) {
+            pctEl.textContent = pct + '%';
+            pctEl.className = 'font-extrabold text-sky-300 shrink-0';
+          }
+          if (bar) {
+            bar.style.width = pct + '%';
+            bar.className = 'h-full bg-sky-400 transition-all duration-150';
+          }
+          if (sizeEl) sizeEl.textContent = loadedMb + ' MB / ' + totalMb + ' MB';
+          if (etaEl) {
+            if (typeof etaSec === 'number' && isFinite(etaSec) && etaSec > 0) {
+              etaEl.textContent = etaSec < 60 ? (Math.ceil(etaSec) + 's left') : (Math.ceil(etaSec / 60) + 'm left');
+            } else {
+              etaEl.textContent = 'Almost done...';
+            }
+          }
+        }
+      }
+
+      function fireApkCompleteNotification(totalBytes) {
+        const totalMb = ((totalBytes || 3051000) / (1024 * 1024)).toFixed(2);
+        setApkNotifProgress(totalBytes || 3051000, totalBytes || 3051000, 0, true);
+        showToast('Download complete • DR.Education_v2.1.apk (' + totalMb + ' MB)');
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification('Download complete', {
+              body: 'DR.Education_v2.1.apk (' + totalMb + ' MB)'
+            });
+          } else if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            Notification.requestPermission().then(function (perm) {
+              if (perm === 'granted') {
+                new Notification('Download complete', {
+                  body: 'DR.Education_v2.1.apk (' + totalMb + ' MB)'
+                });
+              }
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function triggerBlobDownload(blob, fileName) {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 30000);
+      }
+
       const btnApkDl = document.getElementById('btnInstallDownloadApk');
       if (btnApkDl) {
         btnApkDl.addEventListener('click', async function () {
-          showToast('DR.Education v2.1 APK downloading...');
+          const startedAt = Date.now();
           if (location.protocol === 'http:' || location.protocol === 'https:') {
             try {
-              const headRes = await fetch('./DR.Education.apk', { method: 'HEAD', cache: 'no-store' });
-              if (headRes.ok) {
-                const a = document.createElement('a');
-                a.href = './DR.Education.apk';
-                a.download = 'DR.Education_v2.1.apk';
-                document.body.appendChild(a);
-                a.click();
-                a.remove();
+              const res = await fetch('./DR.Education.apk', { cache: 'no-store' });
+              if (res.ok && res.body && res.body.getReader) {
+                const total = Number(res.headers.get('Content-Length') || 0) || 3051000;
+                const reader = res.body.getReader();
+                const chunks = [];
+                let loaded = 0;
+                setApkNotifProgress(0, total, 1, false);
+                while (true) {
+                  const step = await reader.read();
+                  if (step.done) break;
+                  chunks.push(step.value);
+                  loaded += step.value.byteLength;
+                  const elapsed = Math.max(0.1, (Date.now() - startedAt) / 1000);
+                  const speed = loaded / elapsed;
+                  const eta = speed > 0 ? Math.max(0, (total - loaded) / speed) : 0;
+                  setApkNotifProgress(loaded, total, eta, false);
+                }
+                const blob = new Blob(chunks, { type: 'application/vnd.android.package-archive' });
+                triggerBlobDownload(blob, 'DR.Education_v2.1.apk');
+                fireApkCompleteNotification(blob.size);
                 return;
               }
             } catch (e) {}
           }
-          // Direct in-app download from embedded APK (never opens any external page!)
+          // Chunked embedded APK decode with real-time progress bar & ETA
           try {
-            const blob = decodeEmbeddedApkBlob();
-            const blobUrl = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = blobUrl;
-            a.download = 'DR.Education_v2.1.apk';
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 30000);
+            const totalEst = Math.round(EMBEDDED_DR_EDU_APK_B64.length * 0.75);
+            const bin = atob(EMBEDDED_DR_EDU_APK_B64);
+            const len = bin.length;
+            const bytes = new Uint8Array(len);
+            const chunk = 524288; // 512 KB chunks for smooth live progress
+            let offset = 0;
+            setApkNotifProgress(0, len || totalEst, 1, false);
+            while (offset < len) {
+              const end = Math.min(len, offset + chunk);
+              for (let i = offset; i < end; i++) bytes[i] = bin.charCodeAt(i);
+              offset = end;
+              const elapsed = Math.max(0.05, (Date.now() - startedAt) / 1000);
+              const speed = offset / elapsed;
+              const eta = speed > 0 ? Math.max(0, (len - offset) / speed) : 0;
+              setApkNotifProgress(offset, len, eta, false);
+              await new Promise(function (r) { setTimeout(r, 16); });
+            }
+            const blob = new Blob([bytes], { type: 'application/vnd.android.package-archive' });
+            triggerBlobDownload(blob, 'DR.Education_v2.1.apk');
+            fireApkCompleteNotification(blob.size);
           } catch (err) {
             showToast('Download failed: ' + (err && err.message ? err.message : 'Please try Chrome'));
           }
