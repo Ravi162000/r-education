@@ -18,6 +18,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -277,6 +278,11 @@
             <button id="btnSwitchRole" type="button" class="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition text-left">
               <svg id="roleIcon" class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
               <span id="btnSwitchRoleText">Admin Login</span>
+            </button>
+
+            <button id="btnOpenStorageManager" type="button" class="hidden w-full items-center gap-2.5 px-3 py-2.5 rounded-xl border border-violet-200 bg-violet-50/70 hover:bg-violet-100 text-violet-900 text-xs sm:text-sm font-semibold transition text-left">
+              <svg class="w-4 h-4 text-violet-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+              <span>Storage Management</span>
             </button>
 
             <button id="btnSyncCloudNow" type="button" class="w-full inline-flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100 text-sky-900 text-xs sm:text-sm font-semibold transition text-left">
@@ -561,6 +567,7 @@
           <option value="ALL">All Exams</option>
         </select>
         <select id="sortOrder" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="custom">Importance Order</option>
           <option value="newest">Newest First</option>
           <option value="title">Title A-Z</option>
         </select>
@@ -569,9 +576,12 @@
 
     <!-- PDF Library List -->
     <section id="pdfLibrarySection" class="space-y-3">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
         <h3 id="libraryHeading" class="text-sm sm:text-base font-bold text-slate-800">All Study PDFs</h3>
-        <span id="pdfCountLabel" class="text-xs font-medium text-slate-500">0 PDFs</span>
+        <div class="flex items-center gap-2">
+          <span id="pdfDragHint" class="hidden text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">Drag &#8942;&#8942; to reorder PDFs</span>
+          <span id="pdfCountLabel" class="text-xs font-medium text-slate-500">0 PDFs</span>
+        </div>
       </div>
       <div id="pdfGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
@@ -1385,6 +1395,10 @@
             </svg>
           </button>
           <span id="floatingPageBadge" class="px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700 text-[11px] font-bold text-sky-300 shadow pointer-events-none">1 / 1</span>
+          <button id="btnAdminDeletePdfPage" type="button" title="Delete Page from PDF (Admin Only)" class="hidden px-2.5 py-1 rounded-lg bg-rose-600/95 hover:bg-rose-700 border border-rose-500 text-white text-[11px] font-bold shadow flex items-center gap-1 transition">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <span id="btnAdminDeletePdfPageLabel">Del Pg 1</span>
+          </button>
         </div>
 
         <!-- Solid Dark Reader Viewport (Zero Transparency, Smooth 60fps Scroll) -->
@@ -1777,6 +1791,136 @@
           <button id="btnDeleteHomeBox" type="button" class="hidden px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-sm font-bold transition">Remove</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Storage Management Modal (Firebase Upload/Read + Google Drive + Local Cache Cleanup) -->
+  <div id="storageManagementModal" class="hidden fixed inset-0 z-[76] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate">Storage Management</h3>
+            <p class="text-[11px] text-slate-500 truncate">Firebase Upload &amp; Read, Google Drive &amp; Phone Cache</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnRefreshStorageStats" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Refresh</button>
+          <button id="closeStorageManagementModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="storageStatsBody" class="flex-1 overflow-y-auto space-y-3.5 pr-0.5 text-xs sm:text-sm">
+        <!-- Firebase Cloud Section -->
+        <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-amber-900 flex items-center gap-1.5">Firebase Cloud Storage (Upload + Read)</span>
+            <span id="stFbCountBadge" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">0 PDFs</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white rounded-lg p-2.5 border border-amber-100">
+              <div class="text-[11px] text-slate-500 font-semibold">Upload Storage Used</div>
+              <div id="stFbUploadSize" class="text-base font-extrabold text-amber-700 mt-0.5">Calculating...</div>
+              <div id="stFbPoolSub" class="text-[10px] text-slate-400 mt-0.5">2-Server Pool (2 GB Free)</div>
+            </div>
+            <div class="bg-white rounded-lg p-2.5 border border-amber-100">
+              <div class="text-[11px] text-slate-500 font-semibold">Est. Read / Download Traffic</div>
+              <div id="stFbReadTraffic" class="text-base font-extrabold text-indigo-700 mt-0.5">Calculating...</div>
+              <div id="stFbReadCount" class="text-[10px] text-slate-400 mt-0.5">0 opens &bull; 0 downloads</div>
+            </div>
+          </div>
+          <div class="w-full h-2 rounded-full bg-amber-200/70 overflow-hidden">
+            <div id="stFbBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <div id="stFbOrphanRow" class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+            <span id="stFbOrphanText" class="text-[11px] text-slate-600 font-medium">Checking orphan Firebase chunks...</span>
+            <button id="btnCleanOrphanFirebase" type="button" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shadow-xs transition">Clean Orphan Cloud Files</button>
+          </div>
+        </div>
+
+        <!-- Google Drive Storage Section -->
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-emerald-900">Google Drive Uploaded PDFs</span>
+            <span id="stGdCountBadge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">0 PDFs</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white rounded-lg p-2.5 border border-emerald-100">
+              <div class="text-[11px] text-slate-500 font-semibold">Google Drive PDF Size</div>
+              <div id="stGdTotalSize" class="text-base font-extrabold text-emerald-700 mt-0.5">0 MB</div>
+              <div class="text-[10px] text-emerald-600 mt-0.5">0 MB Firebase Upload Used</div>
+            </div>
+            <div class="bg-white rounded-lg p-2.5 border border-emerald-100">
+              <div class="text-[11px] text-slate-500 font-semibold">Drive Opens / Downloads</div>
+              <div id="stGdTraffic" class="text-base font-extrabold text-sky-700 mt-0.5">0 MB</div>
+              <div id="stGdReadCount" class="text-[10px] text-slate-400 mt-0.5">0 opens &bull; 0 downloads</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Local Phone Cache & Temporary Files -->
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-indigo-900">Phone Cache &amp; Temporary Files</span>
+            <span id="stLocalCountBadge" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-bold">0 Files</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white rounded-lg p-2.5 border border-indigo-100">
+              <div class="text-[10px] text-slate-500 font-semibold">Read Cache</div>
+              <div id="stLocalReadCache" class="text-sm font-extrabold text-indigo-700 mt-0.5">0 MB</div>
+            </div>
+            <div class="bg-white rounded-lg p-2.5 border border-indigo-100">
+              <div class="text-[10px] text-slate-500 font-semibold">Temp / Orphan</div>
+              <div id="stLocalOrphanCache" class="text-sm font-extrabold text-rose-600 mt-0.5">0 MB</div>
+            </div>
+            <div class="bg-white rounded-lg p-2.5 border border-indigo-100">
+              <div class="text-[10px] text-slate-500 font-semibold">App Meta</div>
+              <div id="stLocalMetaSize" class="text-sm font-extrabold text-slate-700 mt-0.5">0 KB</div>
+            </div>
+          </div>
+          <p class="text-[11px] text-emerald-700 font-medium bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+            &#10003; Read Cache se PDF ek baar load hone ke baad phone me save rehti hai — dobara open karne par <b>0 MB internet</b> lagta hai.
+          </p>
+          <div class="flex items-center gap-2 flex-wrap pt-0.5">
+            <button id="btnCleanLocalOrphan" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">Clean Temp / Orphan Cache</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin In-Reader PDF Page Delete Confirmation Modal -->
+  <div id="deletePdfPageConfirmModal" class="hidden fixed inset-0 z-[80] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3.5 animate-fade-in">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </div>
+          <div class="min-w-0">
+            <h3 class="text-base font-bold text-slate-900 truncate">Delete PDF Page(s)</h3>
+            <p id="deletePdfPageTitle" class="text-[11px] text-slate-500 truncate">Document</p>
+          </div>
+        </div>
+        <button id="closeDeletePdfPageModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-1.5">
+        <label for="deletePdfPagesInput" class="block text-xs font-semibold text-slate-700">Page Number(s) to Delete</label>
+        <input id="deletePdfPagesInput" type="text" placeholder="e.g. 3 or 2, 5, 7-9" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        <p class="text-[11px] text-slate-500">Single page (e.g. <b>3</b>) ya multiple pages (e.g. <b>2, 5, 7-9</b>) likhein. Save karne par Firebase/Cloud par sabhi students ke liye update ho jayega.</p>
+      </div>
+      <p id="deletePdfPageStatus" class="hidden text-xs font-semibold text-indigo-600 text-center"></p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btnCancelDeletePdfPage" type="button" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-bold">Cancel</button>
+        <button id="btnConfirmDeletePdfPage" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">Delete &amp; Sync</button>
+      </div>
     </div>
   </div>
 
@@ -2427,7 +2571,7 @@
         viewAllPdfsMode: false,
         searchQuery: '',
         examFilter: 'ALL',
-        sortOrder: 'newest',
+        sortOrder: 'custom',
         pendingDeleteId: null,
         pendingDownloadPdf: null,
         studentUser: null,
@@ -2554,6 +2698,17 @@
         } catch (e) { /* memory fallback already populated */ }
       }
 
+      function getCanonicalCloudCacheKey(pdf) {
+        if (!pdf || !pdf.remoteUrl) return '';
+        const url = String(pdf.remoteUrl).trim();
+        if (!url) return '';
+        const gd = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+        if (gd && gd[1]) return 'gdrive:' + gd[1];
+        const fb = url.match(/\/r_edu_files\/([^/]+)\/(file_[^/.?]+)/);
+        if (fb && fb[1] && fb[2]) return 'fb:' + fb[1] + ':' + fb[2];
+        return 'url:' + url;
+      }
+
       async function loadPdfBytes(id) {
         if (state.memoryBlobs[id]) return state.memoryBlobs[id];
         try {
@@ -2567,6 +2722,32 @@
           if (data) {
             state.memoryBlobs[id] = data;
             return data;
+          }
+          // Deduplicate reads: if another PDF entry shares the exact same Firebase/Drive URL, reuse its cached bytes (0 KB extra internet!)
+          const targetPdf = (state.pdfs || []).find(function (p) { return p && p.id === id; });
+          const targetKey = getCanonicalCloudCacheKey(targetPdf);
+          if (targetKey) {
+            const siblings = (state.pdfs || []).filter(function (p) {
+              return p && p.id && p.id !== id && getCanonicalCloudCacheKey(p) === targetKey;
+            });
+            for (let i = 0; i < siblings.length; i++) {
+              const sibId = siblings[i].id;
+              if (state.memoryBlobs[sibId]) {
+                state.memoryBlobs[id] = state.memoryBlobs[sibId];
+                return state.memoryBlobs[sibId];
+              }
+              const sibData = await new Promise(function (resolve) {
+                const tx2 = db.transaction(DB_STORE, 'readonly');
+                const req2 = tx2.objectStore(DB_STORE).get(sibId);
+                req2.onsuccess = function () { resolve(req2.result || null); };
+                req2.onerror = function () { resolve(null); };
+              });
+              if (sibData) {
+                state.memoryBlobs[sibId] = sibData;
+                state.memoryBlobs[id] = sibData;
+                return sibData;
+              }
+            }
           }
         } catch (e) { /* ignore */ }
         return null;
@@ -2855,8 +3036,61 @@
         return decodeURIComponent(escape(atob(s)));
       }
 
-      // Upload PDF file directly across Multi-Firebase Auto-Storage Pool (round-robin + auto-failover)
+      async function computePdfSha256(bytes) {
+        try {
+          if (window.crypto && window.crypto.subtle) {
+            const hashBuf = await window.crypto.subtle.digest('SHA-256', bytes);
+            const arr = Array.from(new Uint8Array(hashBuf));
+            return arr.map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+          }
+        } catch (e) {}
+        return '';
+      }
+
+      async function gzipBytesIfSmaller(bytes) {
+        try {
+          if (typeof CompressionStream === 'function') {
+            const cs = new CompressionStream('gzip');
+            const writer = cs.writable.getWriter();
+            writer.write(bytes);
+            writer.close();
+            const buf = await new Response(cs.readable).arrayBuffer();
+            const gz = new Uint8Array(buf);
+            if (gz.byteLength > 0 && gz.byteLength < bytes.byteLength * 0.96) {
+              return { bytes: gz, encoding: 'gzip' };
+            }
+          }
+        } catch (e) {}
+        return { bytes: bytes, encoding: '' };
+      }
+
+      async function gunzipBytes(bytes) {
+        if (typeof DecompressionStream !== 'function') return bytes;
+        const ds = new DecompressionStream('gzip');
+        const writer = ds.writable.getWriter();
+        writer.write(bytes);
+        writer.close();
+        const buf = await new Response(ds.readable).arrayBuffer();
+        return new Uint8Array(buf);
+      }
+
+      // Upload PDF file directly across Multi-Firebase Auto-Storage Pool (deduped + gzipped + round-robin)
       async function uploadPdfFileToCloudHost(file, bytes, onProgress) {
+        const fileHash = await computePdfSha256(bytes);
+        if (fileHash) {
+          const existingSame = (state.pdfs || []).find(function (p) {
+            return p && p.fileHash === fileHash && p.remoteUrl && p.remoteUrl.indexOf('firebase_chunks=') !== -1;
+          });
+          if (existingSame) {
+            if (typeof onProgress === 'function') {
+              onProgress(95, 1, 'Duplicate PDF detected — reusing existing Cloud Storage (0 KB used)!');
+            }
+            return { remoteUrl: existingSame.remoteUrl, fileHash: fileHash, deduped: true };
+          }
+        }
+        const packed = await gzipBytesIfSmaller(bytes);
+        const uploadBytes = packed.bytes;
+        const encTag = packed.encoding;
         const cfg = getCloudConfig();
         const primaryUrl = cfg.firebaseUrl.replace(/\/+$/, '');
         const pool = [];
@@ -2873,7 +3107,7 @@
         } catch (e) {}
 
         const channelKey = encodeURIComponent(cfg.channelId);
-        const b64 = uint8ToBase64(bytes);
+        const b64 = uint8ToBase64(uploadBytes);
         const CHUNK_SIZE = 500000; // ~500 KB per chunk for fast, reliable mobile uploads
         const totalChunks = Math.max(1, Math.ceil(b64.length / CHUNK_SIZE));
         let lastErr = null;
@@ -2909,7 +3143,7 @@
             const metaRes = await fetch(baseUrl + '/r_edu_files/' + channelKey + '/' + fileId + '/meta.json', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ name: file.name, totalChunks: totalChunks, size: bytes.byteLength, server: serverNum, ts: Date.now() })
+              body: JSON.stringify({ name: file.name, totalChunks: totalChunks, size: bytes.byteLength, storedSize: uploadBytes.byteLength, encoding: encTag || 'raw', fileHash: fileHash || '', server: serverNum, ts: Date.now() })
             });
             if (!metaRes.ok) throw new Error('Firebase server ' + serverNum + ' meta save failed');
 
@@ -2918,7 +3152,8 @@
             } catch (e) {}
 
             return {
-              remoteUrl: baseUrl + '/r_edu_files/' + channelKey + '/' + fileId + '.json?firebase_chunks=' + totalChunks
+              remoteUrl: baseUrl + '/r_edu_files/' + channelKey + '/' + fileId + '.json?firebase_chunks=' + totalChunks + (encTag ? ('&enc=' + encTag) : ''),
+              fileHash: fileHash
             };
           } catch (e) {
             lastErr = e;
@@ -3018,7 +3253,11 @@
           if (typeof onStatus === 'function') {
             onStatus({ label: 'Opening HD Reader...', receivedBytes: downloadedBytes, totalBytes: downloadedBytes, percent: 100 });
           }
-          return base64ToUint8(fullB64);
+          let outBytes = base64ToUint8(fullB64);
+          if (remoteUrl.indexOf('enc=gzip') !== -1) {
+            try { outBytes = await gunzipBytes(outBytes); } catch (e) {}
+          }
+          return outBytes;
         }
         if (remoteUrl.indexOf('firebase_b64=1') !== -1) {
           const r = await fetch(remoteUrl.replace('?firebase_b64=1', ''));
@@ -3040,6 +3279,10 @@
         const fullPdfs = state.pdfs.map(function (p) {
           const copy = Object.assign({}, p);
           delete copy.sampleLines;
+          if (copy.remoteUrl && copy.inlineBase64) delete copy.inlineBase64;
+          if (!copy.description) delete copy.description;
+          if (Array.isArray(copy.subjectIds) && copy.subjectIds.length <= 1) delete copy.subjectIds;
+          if (copy.customOrders && Object.keys(copy.customOrders).length === 0) delete copy.customOrders;
           return copy;
         });
         const payload = {
@@ -3067,6 +3310,7 @@
         }
 
         if (pushedOk) {
+          try { localStorage.setItem('r_edu_catalog_updated_at', String(payload.updatedAt)); } catch (e) {}
           updateCloudStatusUI(true, 'Firebase Cloud Synced');
         } else {
           updateCloudStatusUI(false, 'Offline (Check Internet)');
@@ -3083,10 +3327,24 @@
 
         let remoteData = null;
 
-        // Fetch authoritative catalog from Firebase RTDB (no-store prevents stale mobile browser cache)
+        // Fetch authoritative catalog from Firebase RTDB (check 13-byte updatedAt first during silent sync!)
         if (cfg.firebaseUrl) {
           try {
             const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+            if (silent && (state.pdfs || []).length > 0) {
+              try {
+                const verRes = await fetch(baseUrl + '/r_edu_catalog/' + channelKey + '/updatedAt.json?t=' + Date.now(), { cache: 'no-store' });
+                if (verRes.ok) {
+                  const remoteTs = await verRes.json();
+                  const localTs = localStorage.getItem('r_edu_catalog_updated_at') || '';
+                  if (remoteTs && String(remoteTs) === String(localTs)) {
+                    if (icon) icon.classList.remove('animate-spin');
+                    updateCloudStatusUI(true, 'Firebase Cloud Synced');
+                    return true;
+                  }
+                }
+              } catch (e) {}
+            }
             const r = await fetch(baseUrl + '/r_edu_catalog/' + channelKey + '.json?t=' + Date.now(), { cache: 'no-store' });
             if (r.ok) {
               const j = await r.json();
@@ -3100,17 +3358,20 @@
         if (icon) icon.classList.remove('animate-spin');
 
         if (remoteData) {
+          try { if (remoteData.updatedAt) localStorage.setItem('r_edu_catalog_updated_at', String(remoteData.updatedAt)); } catch (e) {}
           updateCloudStatusUI(true, 'Firebase Cloud Synced');
-          try {
-            const stRes = await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_pdf_stats.json?t=' + Date.now(), { cache: 'no-store' });
-            if (stRes.ok) {
-              const stData = await stRes.json();
-              if (stData && typeof stData === 'object') {
-                state.pdfStats = stData;
-                safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
+          if (state.isAdmin) {
+            try {
+              const stRes = await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_pdf_stats.json?t=' + Date.now(), { cache: 'no-store' });
+              if (stRes.ok) {
+                const stData = await stRes.json();
+                if (stData && typeof stData === 'object') {
+                  state.pdfStats = stData;
+                  safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
+                }
               }
-            }
-          } catch (e) {}
+            } catch (e) {}
+          }
 
           // Mirror authoritative subjects from Firebase
           if (Array.isArray(remoteData.exams) && remoteData.exams.length > 0) {
@@ -3210,6 +3471,8 @@
           if (btnChPin) { btnChPin.classList.remove('hidden'); btnChPin.classList.add('inline-flex'); }
           const btnAppUpd = document.getElementById('btnOpenAppUpdateAdmin');
           if (btnAppUpd) { btnAppUpd.classList.remove('hidden'); btnAppUpd.classList.add('inline-flex'); }
+          const btnStorageMgr = document.getElementById('btnOpenStorageManager');
+          if (btnStorageMgr) { btnStorageMgr.classList.remove('hidden'); btnStorageMgr.classList.add('inline-flex'); }
           adminPanel.classList.remove('hidden');
           const subjHint = document.getElementById('adminSubjectHint');
           if (subjHint) subjHint.classList.remove('hidden');
@@ -3235,6 +3498,8 @@
           if (btnChPin) { btnChPin.classList.add('hidden'); btnChPin.classList.remove('inline-flex'); }
           const btnAppUpd = document.getElementById('btnOpenAppUpdateAdmin');
           if (btnAppUpd) { btnAppUpd.classList.add('hidden'); btnAppUpd.classList.remove('inline-flex'); }
+          const btnStorageMgr = document.getElementById('btnOpenStorageManager');
+          if (btnStorageMgr) { btnStorageMgr.classList.add('hidden'); btnStorageMgr.classList.remove('inline-flex'); }
           adminPanel.classList.add('hidden');
           const subjHint = document.getElementById('adminSubjectHint');
           if (subjHint) subjHint.classList.add('hidden');
@@ -3752,15 +4017,38 @@
           return true;
         });
 
+        const orderCtxKey = (state.selectedSubject && state.selectedSubject !== 'ALL')
+          ? ('subj_' + state.selectedSubject)
+          : (state.selectedExam ? ('exam_' + state.selectedExam) : 'global');
+
+        function getPdfOrderIndex(p) {
+          if (p && p.customOrders && typeof p.customOrders[orderCtxKey] === 'number') {
+            return p.customOrders[orderCtxKey];
+          }
+          if (p && typeof p.customOrder === 'number') return p.customOrder;
+          return 1e9;
+        }
+
         if (state.sortOrder === 'title') {
           filtered.sort(function (a, b) { return a.title.localeCompare(b.title); });
-        } else {
+        } else if (state.sortOrder === 'newest') {
           filtered.sort(function (a, b) { return (b.uploadedAt || 0) - (a.uploadedAt || 0); });
+        } else {
+          filtered.sort(function (a, b) {
+            const oa = getPdfOrderIndex(a);
+            const ob = getPdfOrderIndex(b);
+            if (oa !== ob) return oa - ob;
+            return (b.uploadedAt || 0) - (a.uploadedAt || 0);
+          });
         }
 
         const activeSubjObj = state.subjects.find(function (s) { return s.id === state.selectedSubject; });
         heading.textContent = activeSubjObj ? activeSubjObj.name + ' — Study PDFs' : 'All Study PDFs';
         countLabel.textContent = filtered.length + (filtered.length === 1 ? ' PDF' : ' PDFs');
+        const dragHintEl = document.getElementById('pdfDragHint');
+        if (dragHintEl) {
+          dragHintEl.classList.toggle('hidden', !(state.isAdmin && filtered.length > 1));
+        }
 
         grid.innerHTML = '';
         if (filtered.length === 0) {
@@ -3781,7 +4069,11 @@
           const displayExamLabel = (displayExamObj ? displayExamObj.name : (pdf.exam || 'All Exams')) +
             (linkedSubjIds.length > 1 ? ' • Shared (' + linkedSubjIds.length + ')' : '');
           const card = document.createElement('div');
-          card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4';
+          card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4' + (state.isAdmin ? ' select-none' : '');
+          card.setAttribute('data-pdf-id', pdf.id);
+          if (state.isAdmin) {
+            card.setAttribute('draggable', 'true');
+          }
 
           const renameBtnHtml = state.isAdmin
             ? '<button data-action="rename" class="p-2 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Rename / Edit PDF">' +
@@ -3804,9 +4096,14 @@
           card.innerHTML =
             '<div class="space-y-2.5">' +
               '<div class="flex items-center justify-between gap-2">' +
-                '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ' + getColorClasses(subj.color) + '">' +
-                  escapeHtml(subj.name) +
-                '</span>' +
+                '<div class="flex items-center gap-1.5 min-w-0">' +
+                  (state.isAdmin
+                    ? '<button type="button" data-drag-handle="1" title="Drag to reorder PDF" class="cursor-grab active:cursor-grabbing p-1 -ml-1 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 touch-none shrink-0" aria-label="Drag to reorder">&#8942;&#8942;</button>'
+                    : '') +
+                  '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border truncate ' + getColorClasses(subj.color) + '">' +
+                    escapeHtml(subj.name) +
+                  '</span>' +
+                '</div>' +
                 '<span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">' +
                   escapeHtml(displayExamLabel) +
                 '</span>' +
@@ -3867,6 +4164,81 @@
             openPdfReader(pdf);
           });
 
+          if (state.isAdmin) {
+            card.addEventListener('dragstart', function (e) {
+              window._draggedPdfId = pdf.id;
+              card.classList.add('opacity-50', 'ring-2', 'ring-indigo-500');
+              if (e.dataTransfer) {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', pdf.id);
+              }
+            });
+            card.addEventListener('dragend', function () {
+              card.classList.remove('opacity-50', 'ring-2', 'ring-indigo-500');
+              grid.querySelectorAll('[data-pdf-id]').forEach(function (el) {
+                el.classList.remove('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+              });
+              window._draggedPdfId = null;
+            });
+            card.addEventListener('dragover', function (e) {
+              if (!window._draggedPdfId || window._draggedPdfId === pdf.id) return;
+              e.preventDefault();
+              card.classList.add('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+            });
+            card.addEventListener('dragleave', function () {
+              card.classList.remove('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+            });
+            card.addEventListener('drop', function (e) {
+              e.preventDefault();
+              card.classList.remove('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+              const srcId = window._draggedPdfId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+              if (srcId && srcId !== pdf.id && typeof reorderPdfCardsInContext === 'function') {
+                reorderPdfCardsInContext(srcId, pdf.id, filtered, orderCtxKey);
+              }
+            });
+
+            const dragHandle = card.querySelector('[data-drag-handle="1"]');
+            if (dragHandle) {
+              let touchHoverId = null;
+              dragHandle.addEventListener('touchstart', function (e) {
+                e.preventDefault();
+                window._draggedPdfId = pdf.id;
+                touchHoverId = null;
+                card.classList.add('opacity-70', 'ring-2', 'ring-indigo-500');
+              }, { passive: false });
+              dragHandle.addEventListener('touchmove', function (e) {
+                if (!window._draggedPdfId || !e.touches || !e.touches[0]) return;
+                e.preventDefault();
+                const t = e.touches[0];
+                const under = document.elementFromPoint(t.clientX, t.clientY);
+                const targetCard = under && under.closest ? under.closest('[data-pdf-id]') : null;
+                grid.querySelectorAll('[data-pdf-id]').forEach(function (el) {
+                  el.classList.remove('ring-2', 'ring-emerald-500');
+                });
+                if (targetCard && targetCard.getAttribute('data-pdf-id') !== window._draggedPdfId) {
+                  touchHoverId = targetCard.getAttribute('data-pdf-id');
+                  targetCard.classList.add('ring-2', 'ring-emerald-500');
+                } else {
+                  touchHoverId = null;
+                }
+              }, { passive: false });
+              const finishTouchDrag = function () {
+                card.classList.remove('opacity-70', 'ring-2', 'ring-indigo-500');
+                grid.querySelectorAll('[data-pdf-id]').forEach(function (el) {
+                  el.classList.remove('ring-2', 'ring-emerald-500');
+                });
+                const srcId = window._draggedPdfId;
+                window._draggedPdfId = null;
+                if (srcId && touchHoverId && srcId !== touchHoverId && typeof reorderPdfCardsInContext === 'function') {
+                  reorderPdfCardsInContext(srcId, touchHoverId, filtered, orderCtxKey);
+                }
+                touchHoverId = null;
+              };
+              dragHandle.addEventListener('touchend', finishTouchDrag);
+              dragHandle.addEventListener('touchcancel', finishTouchDrag);
+            }
+          }
+
           const dlBtn = card.querySelector('[data-action="download"]');
           if (dlBtn) {
             dlBtn.addEventListener('click', function () {
@@ -3923,6 +4295,241 @@
         renderPdfs();
       }
 
+      async function reorderPdfCardsInContext(srcPdfId, targetPdfId, currentFilteredList, ctxKey) {
+        if (!state.isAdmin || !srcPdfId || !targetPdfId || srcPdfId === targetPdfId) return;
+        const orderedIds = currentFilteredList.map(function (p) { return p.id; });
+        const fromIdx = orderedIds.indexOf(srcPdfId);
+        const toIdx = orderedIds.indexOf(targetPdfId);
+        if (fromIdx === -1 || toIdx === -1) return;
+        orderedIds.splice(fromIdx, 1);
+        orderedIds.splice(toIdx, 0, srcPdfId);
+
+        orderedIds.forEach(function (pid, idx) {
+          const item = state.pdfs.find(function (p) { return p.id === pid; });
+          if (item) {
+            if (!item.customOrders || typeof item.customOrders !== 'object') item.customOrders = {};
+            item.customOrders[ctxKey] = idx;
+          }
+        });
+
+        state.sortOrder = 'custom';
+        const sortSel = document.getElementById('sortOrder');
+        if (sortSel) sortSel.value = 'custom';
+
+        safeSet(STORAGE_KEY_META, state.pdfs);
+        renderPdfs();
+        showToast('PDF position updated! Syncing to students...');
+        await pushCatalogToCloud();
+      }
+
+      // === Storage Management Engine (Firebase Upload/Read + Google Drive + Local Phone Cache) ===
+      let _orphanFirebaseNodesCache = [];
+
+      function formatBytesNice(bytes) {
+        if (!bytes || bytes <= 0) return '0 MB';
+        if (bytes >= 1024 * 1024 * 1024) return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB';
+        if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return bytes + ' B';
+      }
+
+      async function computeStorageStats() {
+        let fbPdfCount = 0, fbUploadBytes = 0, fbReadBytes = 0, fbOpens = 0, fbDls = 0;
+        let gdPdfCount = 0, gdTotalBytes = 0, gdReadBytes = 0, gdOpens = 0, gdDls = 0;
+        const livePdfIds = {};
+        const referencedFileIds = {};
+
+        (state.pdfs || []).forEach(function (p) {
+          if (!p || !p.id) return;
+          livePdfIds[p.id] = true;
+          const url = String(p.remoteUrl || '');
+          const estBytes = parseSizeLabelToBytes(p.sizeLabel) || (p.inlineBase64 ? Math.round(p.inlineBase64.length * 0.75) : 0);
+          const st = (state.pdfStats && state.pdfStats[p.id]) ? state.pdfStats[p.id] : {};
+          const opens = Number(st.studentOpens || 0);
+          const dls = Number(st.studentDownloads || 0);
+          const trafficBytes = estBytes * (opens + dls);
+
+          const chunkMatch = url.match(/\/r_edu_files\/[^/]+\/(file_[^/.?]+)/);
+          if (chunkMatch && chunkMatch[1]) referencedFileIds[chunkMatch[1]] = true;
+
+          if (/drive\.google\.com|googleapis\.com\/drive/i.test(url)) {
+            gdPdfCount++;
+            gdTotalBytes += estBytes;
+            gdOpens += opens;
+            gdDls += dls;
+            gdReadBytes += trafficBytes;
+          } else if (/firebaseio\.com/i.test(url) || p.inlineBase64) {
+            fbPdfCount++;
+            fbUploadBytes += estBytes;
+            fbOpens += opens;
+            fbDls += dls;
+            fbReadBytes += trafficBytes;
+          }
+        });
+
+        document.getElementById('stFbCountBadge').textContent = fbPdfCount + ' PDFs';
+        document.getElementById('stFbUploadSize').textContent = formatBytesNice(fbUploadBytes);
+        document.getElementById('stFbReadTraffic').textContent = formatBytesNice(fbReadBytes);
+        document.getElementById('stFbReadCount').textContent = fbOpens + ' opens • ' + fbDls + ' downloads';
+        const fbLimit = 2 * 1024 * 1024 * 1024;
+        const pct = Math.min(100, Math.max(fbUploadBytes > 0 ? 1 : 0, Math.round((fbUploadBytes / fbLimit) * 100)));
+        document.getElementById('stFbBar').style.width = pct + '%';
+
+        document.getElementById('stGdCountBadge').textContent = gdPdfCount + ' PDFs';
+        document.getElementById('stGdTotalSize').textContent = formatBytesNice(gdTotalBytes);
+        document.getElementById('stGdTraffic').textContent = formatBytesNice(gdReadBytes);
+        document.getElementById('stGdReadCount').textContent = gdOpens + ' opens • ' + gdDls + ' downloads';
+
+        let localReadBytes = 0, localReadCount = 0;
+        let localOrphanBytes = 0, localOrphanCount = 0;
+        try {
+          const db = await openDb();
+          await new Promise(function (resolve) {
+            const tx = db.transaction(DB_STORE, 'readonly');
+            const store = tx.objectStore(DB_STORE);
+            const req = store.openCursor();
+            req.onsuccess = function (e) {
+              const cur = e.target.result;
+              if (cur) {
+                const sz = cur.value && cur.value.byteLength ? cur.value.byteLength : 0;
+                if (livePdfIds[cur.key]) {
+                  localReadCount++;
+                  localReadBytes += sz;
+                } else {
+                  localOrphanCount++;
+                  localOrphanBytes += sz;
+                }
+                cur.continue();
+              } else {
+                resolve();
+              }
+            };
+            req.onerror = function () { resolve(); };
+          });
+        } catch (e) {}
+
+        let metaBytes = 0;
+        try {
+          for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (k && k.indexOf('r_edu') === 0) {
+              metaBytes += (localStorage.getItem(k) || '').length * 2;
+            }
+          }
+        } catch (e) {}
+
+        document.getElementById('stLocalCountBadge').textContent = (localReadCount + localOrphanCount) + ' Cached';
+        document.getElementById('stLocalReadCache').textContent = formatBytesNice(localReadBytes);
+        document.getElementById('stLocalOrphanCache').textContent = formatBytesNice(localOrphanBytes) + (localOrphanCount ? ' (' + localOrphanCount + ')' : '');
+        document.getElementById('stLocalMetaSize').textContent = formatBytesNice(metaBytes);
+
+        const orphanEl = document.getElementById('stFbOrphanText');
+        const cleanBtn = document.getElementById('btnCleanOrphanFirebase');
+        _orphanFirebaseNodesCache = [];
+        if (orphanEl) orphanEl.textContent = 'Scanning Firebase servers for unused files...';
+        if (cleanBtn) cleanBtn.classList.add('hidden');
+
+        try {
+          const cfg = getCloudConfig();
+          const channelKey = encodeURIComponent(cfg.channelId);
+          const pool = [];
+          FIREBASE_STORAGE_POOL.forEach(function (u) {
+            const c = String(u || '').replace(/\/+$/, '');
+            if (c && pool.indexOf(c) === -1) pool.push(c);
+          });
+          let totalOrphans = 0;
+          await Promise.all(pool.map(async function (baseUrl) {
+            try {
+              const r = await fetch(baseUrl + '/r_edu_files/' + channelKey + '.json?shallow=true&t=' + Date.now(), { cache: 'no-store' });
+              if (r.ok) {
+                const keysObj = await r.json();
+                if (keysObj && typeof keysObj === 'object') {
+                  Object.keys(keysObj).forEach(function (fid) {
+                    if (!referencedFileIds[fid]) {
+                      totalOrphans++;
+                      _orphanFirebaseNodesCache.push({ baseUrl: baseUrl, channelKey: channelKey, fileId: fid });
+                    }
+                  });
+                }
+              }
+            } catch (e) {}
+          }));
+          if (orphanEl) {
+            orphanEl.textContent = totalOrphans > 0
+              ? (totalOrphans + ' orphan/unused file(s) found on Firebase servers.')
+              : 'Firebase storage is clean (0 orphan files).';
+          }
+          if (cleanBtn && totalOrphans > 0 && state.isAdmin) {
+            cleanBtn.classList.remove('hidden');
+          }
+        } catch (e) {
+          if (orphanEl) orphanEl.textContent = 'Unable to scan Firebase servers (check internet).';
+        }
+      }
+
+      document.getElementById('btnOpenStorageManager').addEventListener('click', function () {
+        closeThreeDotsMenu();
+        if (!state.isAdmin) {
+          showToast('Storage Management is available in Admin Mode only');
+          return;
+        }
+        document.getElementById('storageManagementModal').classList.remove('hidden');
+        computeStorageStats();
+      });
+      document.getElementById('closeStorageManagementModal').addEventListener('click', function () {
+        document.getElementById('storageManagementModal').classList.add('hidden');
+      });
+      document.getElementById('btnRefreshStorageStats').addEventListener('click', computeStorageStats);
+
+      document.getElementById('btnCleanOrphanFirebase').addEventListener('click', async function () {
+        if (!state.isAdmin || !_orphanFirebaseNodesCache.length) return;
+        const btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Cleaning...';
+        let deleted = 0;
+        for (let i = 0; i < _orphanFirebaseNodesCache.length; i++) {
+          const item = _orphanFirebaseNodesCache[i];
+          try {
+            const res = await fetch(item.baseUrl + '/r_edu_files/' + item.channelKey + '/' + encodeURIComponent(item.fileId) + '.json', { method: 'DELETE' });
+            if (res.ok) deleted++;
+          } catch (e) {}
+        }
+        btn.disabled = false;
+        btn.textContent = 'Clean Orphan Cloud Files';
+        showToast(deleted + ' orphan Firebase file(s) deleted!');
+        computeStorageStats();
+      });
+
+      document.getElementById('btnCleanLocalOrphan').addEventListener('click', async function () {
+        const liveIds = {};
+        (state.pdfs || []).forEach(function (p) { if (p && p.id) liveIds[p.id] = true; });
+        let removed = 0;
+        try {
+          const db = await openDb();
+          const keysToDelete = [];
+          await new Promise(function (resolve) {
+            const tx = db.transaction(DB_STORE, 'readonly');
+            const req = tx.objectStore(DB_STORE).openKeyCursor();
+            req.onsuccess = function (e) {
+              const cur = e.target.result;
+              if (cur) {
+                if (!liveIds[cur.key]) keysToDelete.push(cur.key);
+                cur.continue();
+              } else resolve();
+            };
+            req.onerror = function () { resolve(); };
+          });
+          for (let i = 0; i < keysToDelete.length; i++) {
+            await deletePdfBytes(keysToDelete[i]);
+            removed++;
+          }
+        } catch (e) {}
+        showToast(removed > 0 ? (removed + ' temp/orphan cache file(s) cleaned!') : 'No temp/orphan files found!');
+        computeStorageStats();
+      });
+
+
+
       function escapeHtml(str) {
         return String(str || '')
           .replace(/&/g, '&amp;')
@@ -3972,6 +4579,9 @@
         readerState.totalPages = 1;
         readerState.isRendering = false;
         readerState.pendingPage = null;
+        readerState.rawBytes = null;
+        const delPgBtnClose = document.getElementById('btnAdminDeletePdfPage');
+        if (delPgBtnClose) delPgBtnClose.classList.add('hidden');
         readerState.scale = 1.0;
         updateZoomLabel();
 
@@ -4175,6 +4785,7 @@
         const rawCopy = (bytes instanceof Uint8Array)
           ? new Uint8Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
           : new Uint8Array(bytes.slice(0));
+        readerState.rawBytes = rawCopy;
 
         if (window.pdfjsLib) {
           await ensurePdfWorker();
@@ -4268,12 +4879,23 @@
           sideJump.max = String(readerState.totalPages);
           sideJump.value = String(readerState.currentPage);
         }
+        const delPgBtn = document.getElementById('btnAdminDeletePdfPage');
+        const delPgLbl = document.getElementById('btnAdminDeletePdfPageLabel');
+        if (delPgBtn) {
+          delPgBtn.classList.toggle('hidden', !(state.isAdmin && readerState.pdfDoc));
+        }
+        if (delPgLbl) {
+          delPgLbl.textContent = 'Del Pg ' + readerState.currentPage;
+        }
         if (typeof highlightActiveThumbnail === 'function') {
           highlightActiveThumbnail(readerState.currentPage);
         }
         if (readerState.currentItem && readerState.currentItem.id) {
           state.readingProgress[readerState.currentItem.id] = readerState.currentPage;
-          safeSet(STORAGE_KEY_PROGRESS, state.readingProgress);
+          clearTimeout(window._progressSaveTimer);
+          window._progressSaveTimer = setTimeout(function () {
+            safeSet(STORAGE_KEY_PROGRESS, state.readingProgress);
+          }, 450);
         }
       }
 
@@ -4667,9 +5289,11 @@
       // Event Listeners
 
 
+      let _searchDebounceTimer = null;
       document.getElementById('searchInput').addEventListener('input', function (e) {
         state.searchQuery = e.target.value;
-        renderPdfs();
+        clearTimeout(_searchDebounceTimer);
+        _searchDebounceTimer = setTimeout(renderPdfs, 120);
       });
 
       document.getElementById('examFilter').addEventListener('change', function (e) {
@@ -5276,6 +5900,7 @@
             fileName: displayName,
             sizeLabel: file ? formatSize(file.size) : 'Cloud PDF',
             remoteUrl: manualUrl || cloudInfo.remoteUrl || '',
+            fileHash: cloudInfo.fileHash || '',
             inlineBase64: cloudInfo.inlineBase64 || '',
             downloadPassword: uniquePass,
             uploadedBy: adminNameVal,
@@ -5736,10 +6361,19 @@
 
       async function executeGlobalPdfDelete(id) {
         const targetPdf = state.pdfs.find(function (p) { return p.id === id; });
+        const targetCanon = getCanonicalCloudCacheKey(targetPdf);
         state.pdfs = state.pdfs.filter(function (p) { return p.id !== id; });
         safeSet(STORAGE_KEY_META, state.pdfs);
+        const stillReferenced = targetCanon && state.pdfs.some(function (p) { return getCanonicalCloudCacheKey(p) === targetCanon; });
+        if (stillReferenced) {
+          try {
+            const existingBytes = await loadPdfBytes(id);
+            const sib = state.pdfs.find(function (p) { return getCanonicalCloudCacheKey(p) === targetCanon; });
+            if (existingBytes && sib) await savePdfBytes(sib.id, existingBytes);
+          } catch (e) {}
+        }
         await deletePdfBytes(id);
-        if (targetPdf && targetPdf.remoteUrl && targetPdf.remoteUrl.indexOf('firebase_chunks=') !== -1) {
+        if (!stillReferenced && targetPdf && targetPdf.remoteUrl && targetPdf.remoteUrl.indexOf('firebase_chunks=') !== -1) {
           try {
             const fileNodeUrl = targetPdf.remoteUrl.split('.json?firebase_chunks=')[0] + '.json';
             await fetch(fileNodeUrl, { method: 'DELETE' });
@@ -6277,10 +6911,18 @@
         const scrollArea = document.getElementById('readerScrollArea');
         if (!scrollArea) return;
         let scrollDebounce = null;
+        let scrollRaf = false;
         scrollArea.addEventListener('scroll', function () {
           if (!readerState.pdfDoc) return;
           if (scrollDebounce) clearTimeout(scrollDebounce);
-          scrollDebounce = setTimeout(renderVisiblePagesNow, 60);
+          scrollDebounce = setTimeout(function () {
+            if (scrollRaf) return;
+            scrollRaf = true;
+            requestAnimationFrame(function () {
+              scrollRaf = false;
+              renderVisiblePagesNow();
+            });
+          }, 45);
         }, { passive: true });
       })();
 
@@ -6361,12 +7003,20 @@
             '<div class="w-full bg-white flex items-center justify-center overflow-hidden" style="min-height:110px;">' +
               '<canvas data-thumb-canvas="' + p + '" class="w-full h-auto block"></canvas>' +
             '</div>' +
-            '<div class="px-2 py-1 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-between">' +
-              '<span>' + p + '</span>' +
-              '<span class="text-[10px] text-slate-500">Page</span>' +
+            '<div class="px-2 py-1 bg-slate-900 text-slate-300 text-xs font-bold flex items-center justify-between gap-1">' +
+              '<span>Pg ' + p + '</span>' +
+              (state.isAdmin
+                ? '<span data-thumb-del="' + p + '" title="Delete Page ' + p + '" class="px-1.5 py-0.5 rounded bg-rose-600/90 hover:bg-rose-500 text-white text-[10px] font-bold cursor-pointer">Del</span>'
+                : '<span class="text-[10px] text-slate-500">Page</span>') +
             '</div>';
           (function (pageNumber) {
-            item.addEventListener('click', function () {
+            item.addEventListener('click', function (ev) {
+              const delTarget = ev.target && ev.target.closest ? ev.target.closest('[data-thumb-del]') : null;
+              if (delTarget && state.isAdmin) {
+                ev.stopPropagation();
+                openDeletePdfPageModal(pageNumber);
+                return;
+              }
               renderReaderPage(pageNumber);
               highlightActiveThumbnail(pageNumber);
             });
@@ -6427,6 +7077,173 @@
       document.getElementById('btnSidebarJumpGo').addEventListener('click', jumpFromSidebarInput);
       document.getElementById('sidebarJumpInput').addEventListener('keydown', function (e) {
         if (e.key === 'Enter') { e.preventDefault(); jumpFromSidebarInput(); }
+      });
+
+      // === Admin In-Reader PDF Page Deletion Engine (Works for Firebase & Google Drive PDFs) ===
+      function parsePageRangesSpec(spec, maxPages) {
+        const parts = String(spec || '').split(',');
+        const set = {};
+        for (let i = 0; i < parts.length; i++) {
+          const part = parts[i].trim();
+          if (!part) continue;
+          const rangeMatch = part.match(/^(\d+)\s*-\s*(\d+)$/);
+          if (rangeMatch) {
+            let a = parseInt(rangeMatch[1], 10);
+            let b = parseInt(rangeMatch[2], 10);
+            if (a > b) { const tmp = a; a = b; b = tmp; }
+            if (a < 1 || b > maxPages) return null;
+            for (let p = a; p <= b; p++) set[p] = true;
+          } else if (/^\d+$/.test(part)) {
+            const p = parseInt(part, 10);
+            if (p < 1 || p > maxPages) return null;
+            set[p] = true;
+          } else {
+            return null;
+          }
+        }
+        return Object.keys(set).map(Number).sort(function (a, b) { return b - a; });
+      }
+
+      function openDeletePdfPageModal(defaultPageNum) {
+        if (!state.isAdmin || !readerState.pdfDoc || !readerState.currentItem) return;
+        const total = readerState.totalPages || 1;
+        if (total <= 1) {
+          showToast('1 page ki PDF ka last page delete nahi ho sakta (poori PDF delete karein)');
+          return;
+        }
+        const pg = Math.max(1, Math.min(total, defaultPageNum || readerState.currentPage || 1));
+        document.getElementById('deletePdfPageTitle').textContent = readerState.currentItem.title || 'PDF Document';
+        document.getElementById('deletePdfPagesInput').value = String(pg);
+        const stEl = document.getElementById('deletePdfPageStatus');
+        if (stEl) { stEl.classList.add('hidden'); stEl.textContent = ''; }
+        const btn = document.getElementById('btnConfirmDeletePdfPage');
+        if (btn) { btn.disabled = false; btn.textContent = 'Delete & Sync'; }
+        document.getElementById('deletePdfPageConfirmModal').classList.remove('hidden');
+      }
+
+      function closeDeletePdfPageModal() {
+        document.getElementById('deletePdfPageConfirmModal').classList.add('hidden');
+      }
+
+      document.getElementById('btnAdminDeletePdfPage').addEventListener('click', function () {
+        openDeletePdfPageModal(readerState.currentPage || 1);
+      });
+      document.getElementById('closeDeletePdfPageModal').addEventListener('click', closeDeletePdfPageModal);
+      document.getElementById('btnCancelDeletePdfPage').addEventListener('click', closeDeletePdfPageModal);
+
+      document.getElementById('btnConfirmDeletePdfPage').addEventListener('click', async function () {
+        if (!state.isAdmin || !readerState.pdfDoc || !readerState.currentItem) return;
+        const pdf = readerState.currentItem;
+        const total = readerState.totalPages || 1;
+        const rawSpec = document.getElementById('deletePdfPagesInput').value;
+        const pagesDesc = parsePageRangesSpec(rawSpec, total);
+        if (!pagesDesc || !pagesDesc.length) {
+          showToast('Valid page number likhein (1 se ' + total + ' ke beech)');
+          return;
+        }
+        if (pagesDesc.length >= total) {
+          showToast('Kam se kam 1 page PDF me bacha rehna chahiye');
+          return;
+        }
+        if (typeof window.PDFLib === 'undefined' || !window.PDFLib.PDFDocument) {
+          showToast('PDF Editor library load ho rahi hai, 2 sec baad try karein');
+          return;
+        }
+
+        const btn = document.getElementById('btnConfirmDeletePdfPage');
+        const stEl = document.getElementById('deletePdfPageStatus');
+        if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
+        if (stEl) { stEl.classList.remove('hidden'); stEl.textContent = 'Removing page(s) from PDF...'; }
+
+        try {
+          let srcBytes = readerState.rawBytes;
+          if (!srcBytes) {
+            srcBytes = (pdf.isPersonal && typeof loadPersonalPdfBytes === 'function')
+              ? await loadPersonalPdfBytes(pdf.id)
+              : await loadPdfBytes(pdf.id);
+          }
+          if (!srcBytes || !srcBytes.byteLength) {
+            throw new Error('PDF bytes not available');
+          }
+
+          const pdfDocLib = await window.PDFLib.PDFDocument.load(srcBytes, { ignoreEncryption: true });
+          const actualTotal = pdfDocLib.getPageCount();
+          pagesDesc.forEach(function (pNum) {
+            const idx = pNum - 1;
+            if (idx >= 0 && idx < actualTotal && pdfDocLib.getPageCount() > 1) {
+              pdfDocLib.removePage(idx);
+            }
+          });
+
+          const newBytes = new Uint8Array(await pdfDocLib.save());
+          readerState.rawBytes = newBytes;
+
+          if (pdf.isPersonal && typeof savePersonalPdfBytes === 'function') {
+            await savePersonalPdfBytes(pdf.id, newBytes);
+            pdf.sizeLabel = formatSize(newBytes.byteLength);
+          } else {
+            await savePdfBytes(pdf.id, newBytes);
+            if (stEl) stEl.textContent = 'Syncing updated PDF to Cloud...';
+            const fileNameForHost = pdf.fileName || ((pdf.title || 'document').replace(/[^a-zA-Z0-9._-]+/g, '_') + '.pdf');
+            const cloudInfo = await uploadPdfFileToCloudHost({ name: fileNameForHost }, newBytes, function (pct, remSec, msg) {
+              if (stEl) stEl.textContent = (msg || 'Uploading...') + ' (' + pct + '%)';
+            });
+            const livePdf = state.pdfs.find(function (x) { return x.id === pdf.id; }) || pdf;
+            livePdf.remoteUrl = cloudInfo.remoteUrl;
+            livePdf.inlineBase64 = '';
+            livePdf.sizeLabel = formatSize(newBytes.byteLength);
+            livePdf.updatedAt = Date.now();
+            pdf.remoteUrl = livePdf.remoteUrl;
+            pdf.inlineBase64 = '';
+            pdf.sizeLabel = livePdf.sizeLabel;
+            safeSet(STORAGE_KEY_META, state.pdfs);
+            await pushCatalogToCloud();
+          }
+
+          // Reload PDF.js document seamlessly at current page
+          const reloadCopy = new Uint8Array(newBytes.buffer.slice(newBytes.byteOffset, newBytes.byteOffset + newBytes.byteLength));
+          if (readerState.pdfDoc) {
+            try { readerState.pdfDoc.destroy(); } catch (e) {}
+            readerState.pdfDoc = null;
+          }
+          await ensurePdfWorker();
+          let loadingTask;
+          try {
+            loadingTask = window.pdfjsLib.getDocument({
+              data: reloadCopy,
+              cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+              cMapPacked: true,
+              standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/',
+              isEvalSupported: false
+            });
+            readerState.pdfDoc = await loadingTask.promise;
+          } catch (workerErr) {
+            loadingTask = window.pdfjsLib.getDocument({
+              data: new Uint8Array(newBytes),
+              disableWorker: true,
+              cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',
+              cMapPacked: true,
+              standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/',
+              isEvalSupported: false
+            });
+            readerState.pdfDoc = await loadingTask.promise;
+          }
+
+          readerState.totalPages = readerState.pdfDoc.numPages;
+          const nextPage = Math.max(1, Math.min(readerState.totalPages, readerState.currentPage || 1));
+          closeDeletePdfPageModal();
+          await buildContinuousPdfPages(nextPage);
+          if (typeof buildReaderThumbnails === 'function') buildReaderThumbnails();
+          updatePageHud(nextPage);
+          renderAll();
+          showToast(pagesDesc.length + ' page(s) deleted & synced live!');
+        } catch (err) {
+          console.error('Delete PDF page error:', err);
+          if (stEl) stEl.textContent = 'Error: ' + (err && err.message ? err.message : 'Unable to delete page');
+          showToast('Page delete failed—check internet connection');
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = 'Delete & Sync'; }
+        }
       });
 
       // Tablet/Desktop Keyboard Navigation + Double-Tap Zoom in Reader
@@ -7635,9 +8452,20 @@
 
       async function fetchChatMessages(autoScroll) {
         try {
+          if (!chatState.isOpen && chatState._lastShallowSig !== undefined) {
+            try {
+              const sh = await fetch(getChatApiBase() + '.json?shallow=true&t=' + Date.now(), { cache: 'no-store' });
+              if (sh.ok) {
+                const keysObj = await sh.json();
+                const sig = keysObj ? Object.keys(keysObj).sort().join(',') : '';
+                if (sig === chatState._lastShallowSig) return;
+              }
+            } catch (e) {}
+          }
           const r = await fetch(getChatApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' });
           if (!r.ok) return;
           const data = await r.json();
+          try { chatState._lastShallowSig = (data && typeof data === 'object') ? Object.keys(data).sort().join(',') : ''; } catch (e) {}
           const now = Date.now();
           const arr = [];
           const expiredKeys = [];
@@ -9252,6 +10080,7 @@
           ['addSubjectModal', 'closeAddSubjectModal'],
           ['editSubjectModal', 'closeEditSubjectModal'],
           ['adminReportModal', 'closeAdminReportModal'],
+          ['storageManagementModal', 'closeStorageManagementModal'],
           ['deleteConfirmModal', 'cancelDeleteBtn'],
           ['downloadPasswordModal', 'closeDownloadPasswordModal'],
           ['adminLoginModal', 'closeAdminLoginModal'],
@@ -9358,8 +10187,12 @@
         return String(name || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'user';
       }
 
-      async function syncAdminPasswordFromFirebase() {
+      async function syncAdminPasswordFromFirebase(force) {
         try {
+          if (!force && !state.isAdmin) {
+            const lastSync = parseInt(localStorage.getItem('r_edu_admin_pass_synced_at') || '0', 10);
+            if (lastSync && (Date.now() - lastSync) < 24 * 60 * 60 * 1000) return;
+          }
           const cfg = getCloudConfig();
           const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
           const r = await fetch(baseUrl + '/r_edu_admin_auth/password.json?t=' + Date.now(), { cache: 'no-store' });
@@ -9368,6 +10201,7 @@
             if (remotePass && typeof remotePass === 'string' && remotePass.length >= 4) {
               state.adminPin = remotePass;
               safeSet(STORAGE_KEY_PIN, remotePass);
+              try { localStorage.setItem('r_edu_admin_pass_synced_at', String(Date.now())); } catch (e) {}
               // If Admin password was changed remotely, revoke cached Admin session
               if (state.savedAdmin && state.savedAdmin.verified && state.savedAdmin.verifiedPin && state.savedAdmin.verifiedPin !== remotePass) {
                 state.savedAdmin.verified = false;
@@ -9412,24 +10246,17 @@
         if (isStudent) {
           try {
             const stUrl = baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pdf.id) + '.json';
-            let remoteStat = null;
-            try {
-              const g = await fetch(stUrl + '?t=' + now, { cache: 'no-store' });
-              if (g.ok) remoteStat = await g.json();
-            } catch (e) {}
-            const nextStat = {
+            const patchStat = {
               id: pdf.id,
               title: pdf.title || 'PDF',
-              studentOpens: (remoteStat && Number(remoteStat.studentOpens) ? Number(remoteStat.studentOpens) : 0) + (actionType === 'gallery' ? 0 : 1),
-              studentDownloads: (remoteStat && Number(remoteStat.studentDownloads) ? Number(remoteStat.studentDownloads) : 0) + (actionType === 'gallery' ? 1 : 0),
+              studentOpens: { '.sv': { increment: actionType === 'gallery' ? 0 : 1 } },
+              studentDownloads: { '.sv': { increment: actionType === 'gallery' ? 1 : 0 } },
               lastUpdated: now
             };
-            state.pdfStats[pdf.id] = nextStat;
-            safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
             await fetch(stUrl, {
-              method: 'PUT',
+              method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(nextStat)
+              body: JSON.stringify(patchStat)
             });
           } catch (e) {}
         }
@@ -9659,7 +10486,7 @@
           if (document.visibilityState === 'visible' && activeUsageSession) {
             flushUsageSession(false);
           }
-        }, 120000);
+        }, 300000);
       }
 
       document.addEventListener('visibilitychange', function () {
@@ -11482,9 +12309,11 @@
         if (document.visibilityState === 'hidden') return;
         const uploadModalEl = document.getElementById('uploadModal');
         if (uploadModalEl && !uploadModalEl.classList.contains('hidden')) return;
+        const readerModalEl = document.getElementById('pdfReaderModal');
+        if (readerModalEl && !readerModalEl.classList.contains('hidden')) return;
         pullCatalogFromCloud(true);
         if (!chatState.isOpen) fetchChatMessages(false);
-      }, 30000);
+      }, 180000);
     })();
   </script>
 </body>
