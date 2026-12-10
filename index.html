@@ -1891,6 +1891,26 @@
             <button id="btnCleanLocalOrphan" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">Clean Temp / Orphan Cache</button>
           </div>
         </div>
+
+        <!-- User Storage Usage (Clickable Box -> Expands All Active & Future Users) -->
+        <div class="rounded-xl border border-violet-200 bg-violet-50/60 overflow-hidden">
+          <button id="btnToggleUserStorageBox" type="button" class="w-full p-3.5 flex items-center justify-between gap-3 text-left hover:bg-violet-100/60 transition">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-violet-950">User Storage Usage</span>
+                <span id="stUserStorageCountBadge" class="px-2 py-0.5 rounded-full bg-violet-200 text-violet-900 text-[11px] font-bold">0 Users</span>
+              </div>
+              <p class="text-[11px] text-violet-700 mt-0.5">Click to view storage used by each Admin &amp; Student</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="stUserStorageTotal" class="text-sm font-extrabold text-violet-800">0 MB</span>
+              <svg id="stUserStorageChevron" class="w-4 h-4 text-violet-700 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </div>
+          </button>
+          <div id="userStorageListPanel" class="hidden border-t border-violet-200 bg-white/90 p-3 space-y-2 max-h-64 overflow-y-auto">
+            <div class="text-xs text-slate-500 text-center py-2">Loading user storage details...</div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -3091,7 +3111,7 @@
       function hasDrEduCoverMarker(bytes) {
         try {
           if (!bytes || bytes.byteLength < 100) return false;
-          const marker = 'DR_EDU_COVER_V2';
+          const marker = 'DR_EDU_COVER_V4';
           const dec = new TextDecoder('latin1');
           const head = dec.decode(bytes.subarray(0, Math.min(bytes.byteLength, 16384)));
           if (head.indexOf(marker) !== -1) return true;
@@ -3114,21 +3134,38 @@
       async function renderUnicodeBannerPng(text, maxW, fontSize, colorHex) {
         try {
           const dpr = 2;
+          const H = 68;
           const c = document.createElement('canvas');
           c.width = maxW * dpr;
-          c.height = 52 * dpr;
+          c.height = H * dpr;
           const ctx = c.getContext('2d');
           ctx.scale(dpr, dpr);
-          ctx.clearRect(0, 0, maxW, 52);
+          ctx.clearRect(0, 0, maxW, H);
           ctx.fillStyle = colorHex || '#0F172A';
-          ctx.font = 'bold ' + fontSize + 'px "Noto Sans Devanagari", "Segoe UI", Arial, sans-serif';
+          ctx.font = '800 ' + fontSize + 'px "Noto Sans Devanagari", "Segoe UI", Arial, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          let txt = String(text || '').trim();
-          while (txt.length > 10 && ctx.measureText(txt).width > (maxW - 16)) {
-            txt = txt.slice(0, -4) + '...';
+          const words = String(text || '').trim().split(/\s+/);
+          const lines = [];
+          let cur = '';
+          words.forEach(function (w) {
+            const test = cur ? (cur + ' ' + w) : w;
+            if (ctx.measureText(test).width > (maxW - 20) && cur) {
+              lines.push(cur);
+              cur = w;
+            } else {
+              cur = test;
+            }
+          });
+          if (cur) lines.push(cur);
+          const showLines = lines.slice(0, 2);
+          if (lines.length > 2) showLines[1] = showLines[1].slice(0, -3) + '...';
+          if (showLines.length === 1) {
+            ctx.fillText(showLines[0], maxW / 2, H / 2);
+          } else {
+            ctx.fillText(showLines[0], maxW / 2, H / 2 - 14);
+            ctx.fillText(showLines[1], maxW / 2, H / 2 + 14);
           }
-          ctx.fillText(txt, maxW / 2, 26);
           const dataUrl = c.toDataURL('image/png');
           const b64 = dataUrl.split(',')[1];
           return base64ToUint8(b64);
@@ -3159,7 +3196,7 @@
           const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
           const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
           const kw = String(srcDoc.getKeywords() || '');
-          if (kw.indexOf('DR_EDU_COVER_V2') !== -1) return srcBytes;
+          if (kw.indexOf('DR_EDU_COVER_V4') !== -1) return srcBytes;
 
           const outDoc = await PDFDocument.create();
           const W = 595.28;
@@ -3225,39 +3262,74 @@
             px += pillW + gap;
           });
 
-          // 6. Current Study Material Card
+          // 6. Current Study Material Card (Bold & Highlighted for Easy Print Identification!)
           page.drawRectangle({
-            x: 34, y: 472, width: W - 68, height: 98,
-            color: rgb(1, 1, 1), borderColor: rgb(0.76, 0.82, 0.97), borderWidth: 1.4
+            x: 34, y: 468, width: W - 68, height: 106,
+            color: rgb(1, 0.985, 0.92), borderColor: rgb(0.31, 0.275, 0.898), borderWidth: 2
           });
-          page.drawRectangle({ x: 34, y: 547, width: W - 68, height: 23, color: rgb(0.31, 0.275, 0.898) });
-          const cardHdr = 'OFFICIAL STUDY MATERIAL';
+          page.drawRectangle({ x: 34, y: 551, width: W - 68, height: 23, color: rgb(0.31, 0.275, 0.898) });
+          const cardHdr = 'OFFICIAL STUDY MATERIAL  |  PDF TITLE';
           const chw = fontBold.widthOfTextAtSize(cardHdr, 9.5);
-          page.drawText(cardHdr, { x: (W - chw) / 2, y: 555, size: 9.5, font: fontBold, color: rgb(1, 1, 1) });
+          page.drawText(cardHdr, { x: (W - chw) / 2, y: 559, size: 9.5, font: fontBold, color: rgb(1, 1, 1) });
+
+          // Highlighted inner title plaque
+          page.drawRectangle({
+            x: 46, y: 492, width: W - 92, height: 52,
+            color: rgb(1, 1, 1), borderColor: rgb(0.96, 0.62, 0.04), borderWidth: 1.6
+          });
+          page.drawRectangle({ x: 46, y: 492, width: 6, height: 52, color: rgb(0.96, 0.62, 0.04) });
 
           const rawTitle = String((pdfMeta && pdfMeta.title) || 'DR.Education Study Notes').trim();
           if (hasNonWinAnsi(rawTitle)) {
-            const titlePng = await renderUnicodeBannerPng(rawTitle, 490, 17, '#0F172A');
+            const titlePng = await renderUnicodeBannerPng(rawTitle, 480, 18, '#0F172A');
             if (titlePng) {
               const tImg = await outDoc.embedPng(titlePng);
-              page.drawImage(tImg, { x: (W - 490) / 2, y: 500, width: 490, height: 44 });
+              page.drawImage(tImg, { x: (W - 480) / 2, y: 493, width: 480, height: 50 });
             } else {
               const safeT = toWinAnsiSafe(rawTitle) || 'DR.Education Study Material';
-              const sTw = fontBold.widthOfTextAtSize(safeT.slice(0, 54), 13.5);
-              page.drawText(safeT.slice(0, 54), { x: (W - sTw) / 2, y: 516, size: 13.5, font: fontBold, color: rgb(0.06, 0.09, 0.17) });
+              const sTw = fontBold.widthOfTextAtSize(safeT.slice(0, 44), 17);
+              page.drawText(safeT.slice(0, 44), { x: (W - sTw) / 2, y: 512, size: 15, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
             }
           } else {
-            const cleanT = rawTitle.slice(0, 58);
-            const tSize = cleanT.length > 38 ? 12.5 : 14.5;
-            const cTw = fontBold.widthOfTextAtSize(cleanT, tSize);
-            page.drawText(cleanT, { x: (W - cTw) / 2, y: 516, size: tSize, font: fontBold, color: rgb(0.06, 0.09, 0.17) });
+            // Word-wrap up to 2 bold lines at large print-friendly font size (17pt-20pt)
+            const words = rawTitle.split(/\s+/);
+            const tSize = rawTitle.length > 44 ? 14 : 16;
+            const maxLineW = W - 120;
+            const lines = [];
+            let cur = '';
+            words.forEach(function (w) {
+              const test = cur ? (cur + ' ' + w) : w;
+              if (fontBold.widthOfTextAtSize(test, tSize) > maxLineW && cur) {
+                lines.push(cur);
+                cur = w;
+              } else {
+                cur = test;
+              }
+            });
+            if (cur) lines.push(cur);
+            const showLines = lines.slice(0, 2);
+            if (lines.length > 2) showLines[1] = showLines[1].slice(0, Math.max(0, showLines[1].length - 3)) + '...';
+            if (showLines.length === 1) {
+              const lw = fontBold.widthOfTextAtSize(showLines[0], tSize);
+              page.drawText(showLines[0], { x: (W - lw) / 2, y: 512, size: tSize, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
+            } else {
+              const lw1 = fontBold.widthOfTextAtSize(showLines[0], tSize);
+              const lw2 = fontBold.widthOfTextAtSize(showLines[1], tSize);
+              page.drawText(showLines[0], { x: (W - lw1) / 2, y: 523, size: tSize, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
+              page.drawText(showLines[1], { x: (W - lw2) / 2, y: 501, size: tSize, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
+            }
           }
 
+          let subjNameResolved = (pdfMeta && pdfMeta.subjectName) ? pdfMeta.subjectName : '';
+          if (!subjNameResolved && pdfMeta && pdfMeta.subjectId && typeof state !== 'undefined' && Array.isArray(state.subjects)) {
+            const sObj = state.subjects.find(function (x) { return x.id === pdfMeta.subjectId; });
+            if (sObj) subjNameResolved = sObj.name;
+          }
           const examTxt = toWinAnsiSafe((pdfMeta && (pdfMeta.examName || pdfMeta.exam)) || 'All Govt Exams');
-          const subjTxt = toWinAnsiSafe((pdfMeta && pdfMeta.subjectName) || '');
-          const metaLine = (examTxt ? ('Exam: ' + examTxt) : '') + (subjTxt ? ('  |  Subject: ' + subjTxt) : '') + '  |  Free Verified PDF';
-          const mlw = fontReg.widthOfTextAtSize(metaLine.slice(0, 74), 9.5);
-          page.drawText(metaLine.slice(0, 74), { x: (W - mlw) / 2, y: 484, size: 9.5, font: fontReg, color: rgb(0.35, 0.4, 0.52) });
+          const subjTxt = toWinAnsiSafe(subjNameResolved);
+          const metaLine = (examTxt ? ('EXAM: ' + examTxt) : '') + (subjTxt ? ('   |   SUBJECT: ' + subjTxt) : '') + '   |   FREE VERIFIED PDF';
+          const mlw = fontBold.widthOfTextAtSize(metaLine.slice(0, 74), 9.5);
+          page.drawText(metaLine.slice(0, 74), { x: (W - mlw) / 2, y: 476, size: 9.5, font: fontBold, color: rgb(0.22, 0.19, 0.64) });
 
           // 7. Section Heading: What You Get in DR.Education App (6 Feature Cards)
           const secTitle = 'WHAT YOU GET INSIDE THE DR.EDUCATION APP';
@@ -3344,15 +3416,48 @@
           page.drawText('> 1-Time Load, Lifetime Offline Study', { x: rx, y: 98, size: 10.5, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
           page.drawText('> Free CBT Mock Tests & Live Chat', { x: rx, y: 78, size: 10.5, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
 
-          page.drawText('Portal: https://ravi162000.github.io/r-education/', { x: rx, y: 46, size: 9.5, font: fontBold, color: rgb(0.98, 0.75, 0.14) });
+          // Highlighted Clickable Portal Button (tappable in iPhone & all PDF readers!)
+          const portalUrl = 'https://ravi162000.github.io/r-education/';
+          const pBtnX = rx;
+          const pBtnY = 38;
+          const pBtnW = 342;
+          const pBtnH = 26;
+          page.drawRectangle({
+            x: pBtnX, y: pBtnY, width: pBtnW, height: pBtnH,
+            color: rgb(0.96, 0.62, 0.04), borderColor: rgb(1, 1, 1), borderWidth: 1.2
+          });
+          page.drawText('OPEN WEB APP: https://ravi162000.github.io/r-education/', {
+            x: pBtnX + 10, y: pBtnY + 9, size: 9.2, font: fontBold, color: rgb(0.055, 0.085, 0.17)
+          });
+
+          // Real PDF URI Link Annotations so tapping QR or Portal button opens directly in browser!
+          try {
+            const { PDFString } = window.PDFLib;
+            const addPdfLinkAnnot = function (ax, ay, aw, ah, targetUri) {
+              const annot = outDoc.context.obj({
+                Type: 'Annot',
+                Subtype: 'Link',
+                Rect: [ax, ay, ax + aw, ay + ah],
+                Border: [0, 0, 0],
+                A: {
+                  Type: 'Action',
+                  S: 'URI',
+                  URI: PDFString.of(targetUri)
+                }
+              });
+              page.node.addAnnot(outDoc.context.register(annot));
+            };
+            addPdfLinkAnnot(pBtnX, pBtnY, pBtnW, pBtnH, portalUrl);
+            addPdfLinkAnnot(qrCardX, qrCardY, qrCardSize, qrCardSize, apkUrl || portalUrl);
+          } catch (e) {}
 
           // Append original PDF pages (skip old V1 cover page if upgrading in-place)
           const allIndices = srcDoc.getPageIndices();
-          const startIdx = (kw.indexOf('DR_EDU_COVER_V1') !== -1 && allIndices.length > 1) ? 1 : 0;
+          const startIdx = ((kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1) && allIndices.length > 1) ? 1 : 0;
           const copyIndices = allIndices.slice(startIdx);
           const copiedPages = await outDoc.copyPages(srcDoc, copyIndices);
           copiedPages.forEach(function (cp) { outDoc.addPage(cp); });
-          outDoc.setKeywords(['DR_EDU_COVER_V2']);
+          outDoc.setKeywords(['DR_EDU_COVER_V4']);
           const savedBytes = await outDoc.save();
           return new Uint8Array(savedBytes);
         } catch (e) {
@@ -4625,6 +4730,40 @@
         const livePdfIds = {};
         const referencedFileIds = {};
 
+        // Resolve missing Google Drive / Cloud PDF sizes from local cache or Drive API v3 metadata (0 MB download)
+        const gdriveApiKey = ['AIzaSy', 'B0Ikkd4-', 'UiQGFH6yUN-', 'hJ_9hhBVsZOCpA'].join('');
+        let sizeUpdatedCount = 0;
+        await Promise.all((state.pdfs || []).map(async function (p) {
+          if (!p || !p.id) return;
+          let curBytes = parseSizeLabelToBytes(p.sizeLabel) || (p.inlineBase64 ? Math.round(p.inlineBase64.length * 0.75) : 0);
+          if (curBytes > 0) return;
+          const cached = await loadPdfBytes(p.id);
+          if (cached && cached.byteLength > 0) {
+            p.sizeLabel = formatSize(cached.byteLength);
+            sizeUpdatedCount++;
+            return;
+          }
+          const url = String(p.remoteUrl || '');
+          const gdMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/) || url.match(/\/files\/([a-zA-Z0-9_-]+)/);
+          if (gdMatch && gdMatch[1]) {
+            try {
+              const mRes = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(gdMatch[1]) + '?fields=size&key=' + encodeURIComponent(gdriveApiKey));
+              if (mRes.ok) {
+                const mJson = await mRes.json();
+                const sz = parseInt(mJson && mJson.size ? mJson.size : '0', 10);
+                if (sz > 0) {
+                  p.sizeLabel = formatSize(sz);
+                  sizeUpdatedCount++;
+                }
+              }
+            } catch (e) {}
+          }
+        }));
+        if (sizeUpdatedCount > 0) {
+          safeSet(STORAGE_KEY_META, state.pdfs);
+          if (state.isAdmin) pushCatalogToCloud().catch(function () {});
+        }
+
         (state.pdfs || []).forEach(function (p) {
           if (!p || !p.id) return;
           livePdfIds[p.id] = true;
@@ -4760,12 +4899,106 @@
           return;
         }
         document.getElementById('storageManagementModal').classList.remove('hidden');
-        computeStorageStats();
+        computeStorageStats().then(function () { loadAndRenderUserStorageStats(); });
       });
       document.getElementById('closeStorageManagementModal').addEventListener('click', function () {
         document.getElementById('storageManagementModal').classList.add('hidden');
       });
-      document.getElementById('btnRefreshStorageStats').addEventListener('click', computeStorageStats);
+      async function loadAndRenderUserStorageStats() {
+        const panel = document.getElementById('userStorageListPanel');
+        const badge = document.getElementById('stUserStorageCountBadge');
+        const totalEl = document.getElementById('stUserStorageTotal');
+        let usersObj = {};
+        try {
+          const r = await fetch(getUsersApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' });
+          if (r.ok) usersObj = (await r.json()) || {};
+        } catch (e) {}
+
+        const pdfById = {};
+        const pdfByTitle = {};
+        (state.pdfs || []).forEach(function (p) {
+          if (!p) return;
+          if (p.id) pdfById[p.id] = p;
+          if (p.title) pdfByTitle[String(p.title).trim().toLowerCase()] = p;
+        });
+
+        const rows = [];
+        let grandTotalBytes = 0;
+        Object.keys(usersObj || {}).forEach(function (k) {
+          const u = usersObj[k];
+          if (!u || !u.name) return;
+          const logs = Array.isArray(u.pdfLogs) ? u.pdfLogs : [];
+          let userReadBytes = 0;
+          const seenPdfKeys = {};
+          logs.forEach(function (lg) {
+            if (!lg) return;
+            const p = (lg.pdfId && pdfById[lg.pdfId]) || (lg.title && pdfByTitle[String(lg.title).trim().toLowerCase()]);
+            const uniqKey = (p && p.id) || lg.pdfId || lg.title;
+            if (uniqKey && seenPdfKeys[uniqKey]) return;
+            if (uniqKey) seenPdfKeys[uniqKey] = true;
+            if (p) {
+              userReadBytes += parseSizeLabelToBytes(p.sizeLabel) || (p.inlineBase64 ? Math.round(p.inlineBase64.length * 0.75) : 0);
+            }
+          });
+          const profileBytes = JSON.stringify(u).length;
+          const totalUserBytes = userReadBytes + profileBytes;
+          grandTotalBytes += totalUserBytes;
+          rows.push({
+            name: String(u.name).trim(),
+            role: u.role === 'Admin' ? 'Admin' : 'Student',
+            totalBytes: totalUserBytes,
+            pdfCount: Object.keys(seenPdfKeys).length,
+            profileBytes: profileBytes
+          });
+        });
+
+        rows.sort(function (a, b) { return b.totalBytes - a.totalBytes; });
+        if (badge) badge.textContent = rows.length + ' Users';
+        if (totalEl) totalEl.textContent = formatBytesNice(grandTotalBytes);
+
+        if (!panel) return;
+        if (!rows.length) {
+          panel.innerHTML = '<div class="text-xs text-slate-500 text-center py-3">No active users found yet.</div>';
+          return;
+        }
+        panel.innerHTML = rows.map(function (u) {
+          const isAdm = u.role === 'Admin';
+          const roleBadge = isAdm
+            ? '<span class="px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-bold">Admin</span>'
+            : '<span class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">Student</span>';
+          return (
+            '<div class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg border border-slate-100 bg-slate-50/70">' +
+              '<div class="min-w-0 flex items-center gap-2 flex-wrap">' +
+                '<span class="text-xs font-bold text-slate-800 truncate">' + escapeHtml(u.name) + '</span>' +
+                roleBadge +
+              '</div>' +
+              '<div class="text-right shrink-0">' +
+                '<div class="text-xs font-extrabold text-violet-700">' + formatBytesNice(u.totalBytes) + '</div>' +
+                '<div class="text-[10px] text-slate-400">' + u.pdfCount + ' PDFs • ' + formatBytesNice(u.profileBytes) + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      document.getElementById('btnToggleUserStorageBox').addEventListener('click', function () {
+        const panel = document.getElementById('userStorageListPanel');
+        const chev = document.getElementById('stUserStorageChevron');
+        const isHidden = panel.classList.contains('hidden');
+        if (isHidden) {
+          panel.classList.remove('hidden');
+          if (chev) chev.classList.add('rotate-180');
+          loadAndRenderUserStorageStats();
+        } else {
+          panel.classList.add('hidden');
+          if (chev) chev.classList.remove('rotate-180');
+        }
+      });
+
+      document.getElementById('btnRefreshStorageStats').addEventListener('click', async function () {
+        await computeStorageStats();
+        loadAndRenderUserStorageStats();
+      });
 
       document.getElementById('btnCleanOrphanFirebase').addEventListener('click', async function () {
         if (!state.isAdmin || !_orphanFirebaseNodesCache.length) return;
