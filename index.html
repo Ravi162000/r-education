@@ -19,6 +19,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -3074,6 +3075,291 @@
         return new Uint8Array(buf);
       }
 
+      function getDrEduApkQrUrl() {
+        try {
+          if (typeof latestCloudAppUpdate !== 'undefined' && latestCloudAppUpdate && latestCloudAppUpdate.apkUrl) {
+            return typeof normalizeApkDownloadUrl === 'function'
+              ? normalizeApkDownloadUrl(latestCloudAppUpdate.apkUrl)
+              : latestCloudAppUpdate.apkUrl;
+          }
+          const cached = localStorage.getItem('r_edu_cached_apk_url');
+          if (cached && /^https?:\/\//i.test(cached)) return cached;
+        } catch (e) {}
+        return 'https://github.com/Ravi162000/r-education/releases/latest';
+      }
+
+      function hasDrEduCoverMarker(bytes) {
+        try {
+          if (!bytes || bytes.byteLength < 100) return false;
+          const marker = 'DR_EDU_COVER_V2';
+          const dec = new TextDecoder('latin1');
+          const head = dec.decode(bytes.subarray(0, Math.min(bytes.byteLength, 16384)));
+          if (head.indexOf(marker) !== -1) return true;
+          const tailStart = Math.max(0, bytes.byteLength - 16384);
+          const tail = dec.decode(bytes.subarray(tailStart));
+          return tail.indexOf(marker) !== -1;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function toWinAnsiSafe(str) {
+        return String(str || '').replace(/[^\x20-\x7E]/g, '').replace(/\s+/g, ' ').trim();
+      }
+
+      function hasNonWinAnsi(str) {
+        return /[^\x20-\x7E]/.test(String(str || ''));
+      }
+
+      async function renderUnicodeBannerPng(text, maxW, fontSize, colorHex) {
+        try {
+          const dpr = 2;
+          const c = document.createElement('canvas');
+          c.width = maxW * dpr;
+          c.height = 52 * dpr;
+          const ctx = c.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.clearRect(0, 0, maxW, 52);
+          ctx.fillStyle = colorHex || '#0F172A';
+          ctx.font = 'bold ' + fontSize + 'px "Noto Sans Devanagari", "Segoe UI", Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          let txt = String(text || '').trim();
+          while (txt.length > 10 && ctx.measureText(txt).width > (maxW - 16)) {
+            txt = txt.slice(0, -4) + '...';
+          }
+          ctx.fillText(txt, maxW / 2, 26);
+          const dataUrl = c.toDataURL('image/png');
+          const b64 = dataUrl.split(',')[1];
+          return base64ToUint8(b64);
+        } catch (e) {
+          return null;
+        }
+      }
+
+      let _cachedDrLogoBytes = null;
+      function getDrLogoPngBytes() {
+        if (_cachedDrLogoBytes) return _cachedDrLogoBytes;
+        try {
+          const img = document.querySelector('header img');
+          if (img && img.src && img.src.indexOf('data:image/png;base64,') === 0) {
+            _cachedDrLogoBytes = base64ToUint8(img.src.split(',')[1]);
+            return _cachedDrLogoBytes;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      async function ensureDrEduMarketingCoverPage(srcBytes, pdfMeta) {
+        try {
+          if (!srcBytes || srcBytes.byteLength < 100) return srcBytes;
+          if (hasDrEduCoverMarker(srcBytes)) return srcBytes;
+          if (typeof window.PDFLib === 'undefined' || !window.PDFLib.PDFDocument) return srcBytes;
+
+          const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+          const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
+          const kw = String(srcDoc.getKeywords() || '');
+          if (kw.indexOf('DR_EDU_COVER_V2') !== -1) return srcBytes;
+
+          const outDoc = await PDFDocument.create();
+          const W = 595.28;
+          const H = 841.89;
+          const page = outDoc.addPage([W, H]);
+          const fontBold = await outDoc.embedFont(StandardFonts.HelveticaBold);
+          const fontReg = await outDoc.embedFont(StandardFonts.Helvetica);
+
+          // 1. Clean Light Background + Outer Frame
+          page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: rgb(0.975, 0.982, 0.996) });
+          page.drawRectangle({
+            x: 16, y: 16, width: W - 32, height: H - 32,
+            borderColor: rgb(0.76, 0.81, 0.95), borderWidth: 1.5
+          });
+
+          // 2. Deep Navy Header Banner + Indigo & Gold Accent Stripes
+          page.drawRectangle({ x: 16, y: 636, width: W - 32, height: 190, color: rgb(0.055, 0.085, 0.17) });
+          page.drawRectangle({ x: 16, y: 631, width: W - 32, height: 5, color: rgb(0.31, 0.275, 0.898) });
+          page.drawRectangle({ x: 16, y: 627, width: W - 32, height: 4, color: rgb(0.96, 0.62, 0.04) });
+
+          // 3. Official DR.Education Logo Badge
+          const logoBytes = getDrLogoPngBytes();
+          if (logoBytes) {
+            try {
+              const logoImg = await outDoc.embedPng(logoBytes);
+              const boxSize = 84;
+              const lx = (W - boxSize) / 2;
+              const ly = 730;
+              page.drawRectangle({
+                x: lx - 5, y: ly - 5, width: boxSize + 10, height: boxSize + 10,
+                color: rgb(1, 1, 1), borderColor: rgb(0.96, 0.62, 0.04), borderWidth: 2
+              });
+              page.drawImage(logoImg, { x: lx, y: ly, width: boxSize, height: boxSize });
+            } catch (e) {}
+          }
+
+          // 4. Brand Title & Tagline
+          const brandTxt = 'DR.Education';
+          const bw = fontBold.widthOfTextAtSize(brandTxt, 27);
+          page.drawText(brandTxt, { x: (W - bw) / 2, y: 690, size: 27, font: fontBold, color: rgb(1, 1, 1) });
+
+          const tagTxt = 'GOVERNMENT EXAM PREPARATIONS PORTAL';
+          const tw = fontBold.widthOfTextAtSize(tagTxt, 10);
+          page.drawText(tagTxt, { x: (W - tw) / 2, y: 670, size: 10, font: fontBold, color: rgb(0.98, 0.75, 0.14) });
+
+          const subTag = 'India\'s All-in-One Free Study Library, Mock Tests & Live Doubt App';
+          const stw = fontReg.widthOfTextAtSize(subTag, 9.5);
+          page.drawText(subTag, { x: (W - stw) / 2, y: 650, size: 9.5, font: fontReg, color: rgb(0.82, 0.86, 0.97) });
+
+          // 5. Exam Category Pills
+          const pills = ['SSC', 'HSSC', 'RAILWAY', 'ALL GOVT EXAMS'];
+          const pillW = 114;
+          const gap = 14;
+          const totalPillsW = pills.length * pillW + (pills.length - 1) * gap;
+          let px = (W - totalPillsW) / 2;
+          pills.forEach(function (label) {
+            page.drawRectangle({
+              x: px, y: 586, width: pillW, height: 26,
+              color: rgb(0.93, 0.95, 1), borderColor: rgb(0.31, 0.275, 0.898), borderWidth: 1.2
+            });
+            const lw = fontBold.widthOfTextAtSize(label, 9.5);
+            page.drawText(label, { x: px + (pillW - lw) / 2, y: 595, size: 9.5, font: fontBold, color: rgb(0.22, 0.19, 0.64) });
+            px += pillW + gap;
+          });
+
+          // 6. Current Study Material Card
+          page.drawRectangle({
+            x: 34, y: 472, width: W - 68, height: 98,
+            color: rgb(1, 1, 1), borderColor: rgb(0.76, 0.82, 0.97), borderWidth: 1.4
+          });
+          page.drawRectangle({ x: 34, y: 547, width: W - 68, height: 23, color: rgb(0.31, 0.275, 0.898) });
+          const cardHdr = 'OFFICIAL STUDY MATERIAL';
+          const chw = fontBold.widthOfTextAtSize(cardHdr, 9.5);
+          page.drawText(cardHdr, { x: (W - chw) / 2, y: 555, size: 9.5, font: fontBold, color: rgb(1, 1, 1) });
+
+          const rawTitle = String((pdfMeta && pdfMeta.title) || 'DR.Education Study Notes').trim();
+          if (hasNonWinAnsi(rawTitle)) {
+            const titlePng = await renderUnicodeBannerPng(rawTitle, 490, 17, '#0F172A');
+            if (titlePng) {
+              const tImg = await outDoc.embedPng(titlePng);
+              page.drawImage(tImg, { x: (W - 490) / 2, y: 500, width: 490, height: 44 });
+            } else {
+              const safeT = toWinAnsiSafe(rawTitle) || 'DR.Education Study Material';
+              const sTw = fontBold.widthOfTextAtSize(safeT.slice(0, 54), 13.5);
+              page.drawText(safeT.slice(0, 54), { x: (W - sTw) / 2, y: 516, size: 13.5, font: fontBold, color: rgb(0.06, 0.09, 0.17) });
+            }
+          } else {
+            const cleanT = rawTitle.slice(0, 58);
+            const tSize = cleanT.length > 38 ? 12.5 : 14.5;
+            const cTw = fontBold.widthOfTextAtSize(cleanT, tSize);
+            page.drawText(cleanT, { x: (W - cTw) / 2, y: 516, size: tSize, font: fontBold, color: rgb(0.06, 0.09, 0.17) });
+          }
+
+          const examTxt = toWinAnsiSafe((pdfMeta && (pdfMeta.examName || pdfMeta.exam)) || 'All Govt Exams');
+          const subjTxt = toWinAnsiSafe((pdfMeta && pdfMeta.subjectName) || '');
+          const metaLine = (examTxt ? ('Exam: ' + examTxt) : '') + (subjTxt ? ('  |  Subject: ' + subjTxt) : '') + '  |  Free Verified PDF';
+          const mlw = fontReg.widthOfTextAtSize(metaLine.slice(0, 74), 9.5);
+          page.drawText(metaLine.slice(0, 74), { x: (W - mlw) / 2, y: 484, size: 9.5, font: fontReg, color: rgb(0.35, 0.4, 0.52) });
+
+          // 7. Section Heading: What You Get in DR.Education App (6 Feature Cards)
+          const secTitle = 'WHAT YOU GET INSIDE THE DR.EDUCATION APP';
+          const stlw = fontBold.widthOfTextAtSize(secTitle, 11);
+          page.drawText(secTitle, { x: (W - stlw) / 2, y: 446, size: 11, font: fontBold, color: rgb(0.18, 0.16, 0.55) });
+
+          const features = [
+            { title: 'HD Offline PDF Reader', desc: 'Open once & read anytime with 0 MB internet' },
+            { title: 'All Exam Notes & PYQs', desc: 'Curated SSC, HSSC, Railway & State PDFs' },
+            { title: '1-Tap Phone Downloads', desc: 'Save PDFs directly to your File Manager' },
+            { title: 'CBT Mock Tests & Rank', desc: 'Real exam pattern tests with instant score' },
+            { title: 'Live Doubt Chat & Alerts', desc: '24x7 student community & new PDF alerts' },
+            { title: 'Dark Mode & Fast Search', desc: 'Night study mode, bookmarks & page jump' }
+          ];
+          const cardW = 254;
+          const cardH = 56;
+          features.forEach(function (ft, idx) {
+            const col = idx % 2;
+            const row = Math.floor(idx / 2);
+            const fx = 34 + col * (cardW + 19);
+            const fy = 376 - row * (cardH + 11);
+            page.drawRectangle({
+              x: fx, y: fy, width: cardW, height: cardH,
+              color: rgb(1, 1, 1), borderColor: rgb(0.84, 0.87, 0.94), borderWidth: 1
+            });
+            page.drawRectangle({ x: fx, y: fy, width: 5, height: cardH, color: rgb(0.31, 0.275, 0.898) });
+            page.drawText(ft.title, { x: fx + 13, y: fy + 33, size: 11, font: fontBold, color: rgb(0.1, 0.13, 0.23) });
+            page.drawText(ft.desc, { x: fx + 13, y: fy + 14, size: 8.8, font: fontReg, color: rgb(0.38, 0.43, 0.54) });
+          });
+
+          // 8. Highlighted Bottom "SCAN QR TO DOWNLOAD APK" Marketing Box
+          page.drawRectangle({
+            x: 24, y: 26, width: W - 48, height: 192,
+            color: rgb(0.055, 0.085, 0.17), borderColor: rgb(0.96, 0.62, 0.04), borderWidth: 2.5
+          });
+          page.drawRectangle({ x: 24, y: 212, width: W - 48, height: 6, color: rgb(0.96, 0.62, 0.04) });
+
+          // Left: Crisp White QR Card with Vector QR Matrix
+          const qrCardSize = 148;
+          const qrCardX = 42;
+          const qrCardY = 46;
+          page.drawRectangle({
+            x: qrCardX, y: qrCardY, width: qrCardSize, height: qrCardSize,
+            color: rgb(1, 1, 1), borderColor: rgb(0.96, 0.62, 0.04), borderWidth: 2
+          });
+
+          const apkUrl = getDrEduApkQrUrl();
+          if (typeof window.qrcode === 'function') {
+            try {
+              const qr = window.qrcode(0, 'M');
+              qr.addData(apkUrl);
+              qr.make();
+              const modCount = qr.getModuleCount();
+              const qrDrawSize = 118;
+              const cell = qrDrawSize / modCount;
+              const qx0 = qrCardX + (qrCardSize - qrDrawSize) / 2;
+              const qy0 = qrCardY + 22;
+              for (let r = 0; r < modCount; r++) {
+                for (let c = 0; c < modCount; c++) {
+                  if (qr.isDark(r, c)) {
+                    page.drawRectangle({
+                      x: qx0 + c * cell,
+                      y: qy0 + (modCount - 1 - r) * cell,
+                      width: cell + 0.15,
+                      height: cell + 0.15,
+                      color: rgb(0.055, 0.085, 0.17)
+                    });
+                  }
+                }
+              }
+            } catch (e) {}
+          }
+          const scanLbl = 'SCAN TO DOWNLOAD APK';
+          const slw = fontBold.widthOfTextAtSize(scanLbl, 8.5);
+          page.drawText(scanLbl, { x: qrCardX + (qrCardSize - slw) / 2, y: qrCardY + 8, size: 8.5, font: fontBold, color: rgb(0.31, 0.275, 0.898) });
+
+          // Right: Highlighted APK Download Marketing Pitch
+          const rx = 210;
+          page.drawRectangle({ x: rx, y: 174, width: 142, height: 22, color: rgb(0.96, 0.62, 0.04) });
+          page.drawText('FREE ANDROID APK APP', { x: rx + 10, y: 181, size: 9, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
+
+          page.drawText('Scan QR & Install DR.Education', { x: rx, y: 146, size: 16.5, font: fontBold, color: rgb(1, 1, 1) });
+          page.drawText('> Instant PDF Notes, PYQs & E-Books', { x: rx, y: 118, size: 10.5, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
+          page.drawText('> 1-Time Load, Lifetime Offline Study', { x: rx, y: 98, size: 10.5, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
+          page.drawText('> Free CBT Mock Tests & Live Chat', { x: rx, y: 78, size: 10.5, font: fontReg, color: rgb(0.84, 0.88, 0.98) });
+
+          page.drawText('Portal: https://ravi162000.github.io/r-education/', { x: rx, y: 46, size: 9.5, font: fontBold, color: rgb(0.98, 0.75, 0.14) });
+
+          // Append original PDF pages (skip old V1 cover page if upgrading in-place)
+          const allIndices = srcDoc.getPageIndices();
+          const startIdx = (kw.indexOf('DR_EDU_COVER_V1') !== -1 && allIndices.length > 1) ? 1 : 0;
+          const copyIndices = allIndices.slice(startIdx);
+          const copiedPages = await outDoc.copyPages(srcDoc, copyIndices);
+          copiedPages.forEach(function (cp) { outDoc.addPage(cp); });
+          outDoc.setKeywords(['DR_EDU_COVER_V2']);
+          const savedBytes = await outDoc.save();
+          return new Uint8Array(savedBytes);
+        } catch (e) {
+          return srcBytes;
+        }
+      }
+
       // Upload PDF file directly across Multi-Firebase Auto-Storage Pool (deduped + gzipped + round-robin)
       async function uploadPdfFileToCloudHost(file, bytes, onProgress) {
         const fileHash = await computePdfSha256(bytes);
@@ -4781,6 +5067,14 @@
           return;
         }
 
+        if (!pdf.isPersonal && !hasDrEduCoverMarker(bytes)) {
+          const withCover = await ensureDrEduMarketingCoverPage(bytes, pdf);
+          if (withCover && withCover !== bytes) {
+            bytes = withCover;
+            try { await savePdfBytes(pdf.id, bytes); } catch (e) {}
+          }
+        }
+
         // Always copy bytes so PDF.js worker transfer never detaches the cached ArrayBuffer
         const rawCopy = (bytes instanceof Uint8Array)
           ? new Uint8Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
@@ -5794,7 +6088,16 @@
 
           if (file) {
             const buf = await file.arrayBuffer();
-            const bytes = new Uint8Array(buf);
+            let bytes = new Uint8Array(buf);
+            const upTitle = (document.getElementById('pdfTitleInput').value || displayName).trim();
+            const upExam = document.getElementById('pdfExamInput').value || '';
+            const upSubjId = document.getElementById('pdfSubjectInput').value || '';
+            const upSubjObj = state.subjects.find(function (x) { return x.id === upSubjId; });
+            bytes = await ensureDrEduMarketingCoverPage(bytes, {
+              title: upTitle,
+              exam: upExam,
+              subjectName: upSubjObj ? upSubjObj.name : ''
+            });
             await savePdfBytes(id, bytes);
             cloudInfo = await uploadPdfFileToCloudHost(file, bytes, function (pct, remSec, statusMsg) {
               setUploadProgressState(pct, totalBytes, remSec, statusMsg);
@@ -7535,6 +7838,14 @@
         // Track download/gallery activity in Users Report & PDF stats
         if (typeof trackPdfActivity === 'function') {
           trackPdfActivity(pdf, 'gallery');
+        }
+
+        if (!pdf.isPersonal && !hasDrEduCoverMarker(bytes)) {
+          const withCoverDl = await ensureDrEduMarketingCoverPage(bytes, pdf);
+          if (withCoverDl && withCoverDl !== bytes) {
+            bytes = withCoverDl;
+            try { await savePdfBytes(pdf.id, bytes); } catch (e) {}
+          }
         }
 
         // Show completion notification in app + Android notification bar (Chrome-style!)
@@ -11346,6 +11657,7 @@
           const data = await res.json();
           if (!data || !data.enabled || !data.version || !data.apkUrl) return;
           latestCloudAppUpdate = data;
+          try { if (data.apkUrl) localStorage.setItem('r_edu_cached_apk_url', normalizeApkDownloadUrl(data.apkUrl)); } catch (e) {}
           const installedVer = safeGet(STORAGE_KEY_INSTALLED_APK_VER, '');
           if (installedVer === data.version) return;
           const badge = document.getElementById('studentUpdateVersionBadge');
@@ -11393,6 +11705,7 @@
             body: JSON.stringify({ enabled: true, version: ver, apkUrl: url, notes: notes, updatedAt: Date.now() })
           });
           safeSet(STORAGE_KEY_INSTALLED_APK_VER, ver);
+          try { localStorage.setItem('r_edu_cached_apk_url', normalizeApkDownloadUrl(url)); } catch (e) {}
           document.getElementById('appUpdateAdminModal').classList.add('hidden');
           showToast('App Update ' + ver + ' pushed to all students!');
         } catch (err) {
