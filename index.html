@@ -1867,7 +1867,7 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3.5 animate-fade-in">
       <div class="flex items-center justify-between gap-2">
         <div>
-          <h4 class="text-base font-bold text-slate-900">Change PDF Position</h4>
+          <h4 id="movePdfOrderHeading" class="text-base font-bold text-slate-900">Change PDF Position</h4>
           <p id="movePdfOrderTitle" class="text-xs text-slate-500 truncate max-w-[240px]">Select new position</p>
         </div>
         <button id="closeMovePdfOrderModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">&#10005;</button>
@@ -4815,12 +4815,29 @@
                 '<p class="text-xs text-slate-500">' + (state.isAdmin ? 'Tap <strong>Add Subject</strong> above to create subjects inside this exam.' : 'Admin will add subjects here soon.') + '</p>' +
               '</div>';
           } else {
-            examSubjects.forEach(function (subj) {
+            examSubjects.forEach(function (subj, subjIdx) {
               const count = state.pdfs.filter(function (p) { return pdfBelongsToSubject(p, subj.id); }).length;
               const badgeCls = getColorClasses(subj.color);
               const card = document.createElement('div');
-              card.className = 'bg-white hover:border-indigo-400 border border-slate-200 text-slate-800 shadow-sm hover:shadow-md rounded-2xl p-3.5 transition flex flex-col justify-between gap-2.5 cursor-pointer';
+              card.className = 'bg-white hover:border-indigo-400 border border-slate-200 text-slate-800 shadow-sm hover:shadow-md rounded-2xl p-3.5 transition flex flex-col justify-between gap-2.5 cursor-pointer' + (state.isAdmin ? ' select-none' : '');
+              card.setAttribute('data-subj-id', subj.id);
+              if (state.isAdmin) {
+                card.setAttribute('draggable', 'true');
+              }
+              const subjReorderBarHtml = state.isAdmin
+                ? '<div class="flex items-center justify-between gap-1 pb-1.5 border-b border-slate-100">' +
+                    '<div class="flex items-center gap-1">' +
+                      '<button type="button" data-subj-drag-handle="1" title="Drag to reorder Subject" class="cursor-grab active:cursor-grabbing px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 touch-none text-[11px] font-bold" aria-label="Drag to reorder Subject">&#8942;&#8942;</button>' +
+                      '<button type="button" data-subj-pos="' + subjIdx + '" title="Tap to set exact position" class="px-1.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-extrabold">#' + (subjIdx + 1) + '</button>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-1">' +
+                      '<button type="button" data-subj-up="' + subjIdx + '" title="Move Up" class="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-100 text-slate-700 text-[10px] font-bold ' + (subjIdx === 0 ? 'opacity-30 pointer-events-none' : '') + '">&uarr;</button>' +
+                      '<button type="button" data-subj-down="' + subjIdx + '" title="Move Down" class="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-100 text-slate-700 text-[10px] font-bold ' + (subjIdx === examSubjects.length - 1 ? 'opacity-30 pointer-events-none' : '') + '">&darr;</button>' +
+                    '</div>' +
+                  '</div>'
+                : '';
               card.innerHTML =
+                subjReorderBarHtml +
                 '<div class="flex items-center justify-between gap-2">' +
                   '<div class="w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ' + badgeCls + '">' +
                     '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>' +
@@ -4863,7 +4880,120 @@
                 e.preventDefault();
                 openEditSubjectModal(subj);
               });
+              if (state.isAdmin) {
+                const sUpBtn = card.querySelector('[data-subj-up]');
+                const sDnBtn = card.querySelector('[data-subj-down]');
+                const sPosBtn = card.querySelector('[data-subj-pos]');
+                if (sUpBtn) {
+                  sUpBtn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    cancelLP();
+                    if (subjIdx > 0 && typeof reorderSubjectToIndex === 'function') {
+                      reorderSubjectToIndex(subj.id, subjIdx - 1, activeExam.id);
+                    }
+                  });
+                }
+                if (sDnBtn) {
+                  sDnBtn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    cancelLP();
+                    if (subjIdx < examSubjects.length - 1 && typeof reorderSubjectToIndex === 'function') {
+                      reorderSubjectToIndex(subj.id, subjIdx + 1, activeExam.id);
+                    }
+                  });
+                }
+                if (sPosBtn) {
+                  sPosBtn.addEventListener('click', function (ev) {
+                    ev.stopPropagation();
+                    cancelLP();
+                    if (typeof openMoveEntityOrderModal === 'function') {
+                      openMoveEntityOrderModal('Subject', subj.name, subjIdx, examSubjects.length, function (newIdx) {
+                        reorderSubjectToIndex(subj.id, newIdx, activeExam.id);
+                      });
+                    }
+                  });
+                }
+                card.addEventListener('dragstart', function (e) {
+                  cancelLP();
+                  window._draggedSubjId = subj.id;
+                  card.classList.add('opacity-50', 'ring-2', 'ring-indigo-500');
+                  if (e.dataTransfer) {
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', subj.id);
+                  }
+                });
+                card.addEventListener('dragend', function () {
+                  card.classList.remove('opacity-50', 'ring-2', 'ring-indigo-500');
+                  subjectsGrid.querySelectorAll('[data-subj-id]').forEach(function (el) {
+                    el.classList.remove('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+                  });
+                  window._draggedSubjId = null;
+                });
+                card.addEventListener('dragover', function (e) {
+                  if (!window._draggedSubjId || window._draggedSubjId === subj.id) return;
+                  e.preventDefault();
+                  card.classList.add('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+                });
+                card.addEventListener('dragleave', function () {
+                  card.classList.remove('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+                });
+                card.addEventListener('drop', function (e) {
+                  e.preventDefault();
+                  card.classList.remove('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+                  const srcId = window._draggedSubjId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+                  if (srcId && srcId !== subj.id && typeof reorderSubjectCards === 'function') {
+                    reorderSubjectCards(srcId, subj.id, activeExam.id);
+                  }
+                });
+                const sDragHandle = card.querySelector('[data-subj-drag-handle="1"]');
+                if (sDragHandle) {
+                  let sTouchHoverId = null;
+                  sDragHandle.addEventListener('click', function (ev) { ev.stopPropagation(); });
+                  sDragHandle.addEventListener('touchstart', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    cancelLP();
+                    window._draggedSubjId = subj.id;
+                    sTouchHoverId = null;
+                    card.classList.add('opacity-70', 'ring-2', 'ring-indigo-500');
+                  }, { passive: false });
+                  sDragHandle.addEventListener('touchmove', function (e) {
+                    if (!window._draggedSubjId || !e.touches || !e.touches[0]) return;
+                    e.preventDefault();
+                    const t = e.touches[0];
+                    const under = document.elementFromPoint(t.clientX, t.clientY);
+                    const targetCard = under && under.closest ? under.closest('[data-subj-id]') : null;
+                    subjectsGrid.querySelectorAll('[data-subj-id]').forEach(function (el) {
+                      el.classList.remove('ring-2', 'ring-emerald-500');
+                    });
+                    if (targetCard && targetCard.getAttribute('data-subj-id') !== window._draggedSubjId) {
+                      sTouchHoverId = targetCard.getAttribute('data-subj-id');
+                      targetCard.classList.add('ring-2', 'ring-emerald-500');
+                    } else {
+                      sTouchHoverId = null;
+                    }
+                  }, { passive: false });
+                  const finishSubjTouchDrag = function () {
+                    card.classList.remove('opacity-70', 'ring-2', 'ring-indigo-500');
+                    subjectsGrid.querySelectorAll('[data-subj-id]').forEach(function (el) {
+                      el.classList.remove('ring-2', 'ring-emerald-500');
+                    });
+                    const srcId = window._draggedSubjId;
+                    window._draggedSubjId = null;
+                    if (srcId && sTouchHoverId && srcId !== sTouchHoverId && typeof reorderSubjectCards === 'function') {
+                      reorderSubjectCards(srcId, sTouchHoverId, activeExam.id);
+                    }
+                    sTouchHoverId = null;
+                  };
+                  sDragHandle.addEventListener('touchend', finishSubjTouchDrag);
+                  sDragHandle.addEventListener('touchcancel', finishSubjTouchDrag);
+                }
+              }
               card.addEventListener('click', function (e) {
+                if (e.target.closest('[data-subj-drag-handle], [data-subj-pos], [data-subj-up], [data-subj-down]')) {
+                  e.stopPropagation();
+                  return;
+                }
                 if (e.target.closest('[data-transfer-subj]')) {
                   e.stopPropagation();
                   openTransferSubjectModal(subj);
@@ -4896,14 +5026,32 @@
           if (headingEl) headingEl.textContent = 'Exams — Tap Folder to Open Subjects';
 
           examsGrid.innerHTML = '';
-          state.exams.forEach(function (ex) {
+          state.exams.forEach(function (ex, exIdx) {
             const exSubjs = state.subjects.filter(function (s) { return s.examId === ex.id; });
             const exPdfCount = state.pdfs.filter(function (p) { return pdfBelongsToExam(p, ex.id); }).length;
             const badgeCls = getColorClasses(ex.color);
 
             const card = document.createElement('div');
-            card.className = 'bg-white hover:border-indigo-400 border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3 cursor-pointer';
+            card.className = 'bg-white hover:border-indigo-400 border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3 cursor-pointer' + (state.isAdmin ? ' select-none' : '');
+            card.setAttribute('data-exam-id', ex.id);
+            if (state.isAdmin) {
+              card.setAttribute('draggable', 'true');
+            }
+            const examReorderBarHtml = state.isAdmin
+              ? '<div class="flex items-center justify-between gap-1.5 pb-2 border-b border-slate-100">' +
+                  '<div class="flex items-center gap-1.5">' +
+                    '<button type="button" data-exam-drag-handle="1" title="Drag to reorder Exam" class="cursor-grab active:cursor-grabbing px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 touch-none text-xs font-bold" aria-label="Drag to reorder Exam">&#8942;&#8942;</button>' +
+                    '<button type="button" data-exam-pos="' + exIdx + '" title="Tap to set exact position" class="px-1.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold">#' + (exIdx + 1) + '</button>' +
+                    '<span class="text-[10px] text-slate-400 font-semibold">Drag</span>' +
+                  '</div>' +
+                  '<div class="flex items-center gap-1">' +
+                    '<button type="button" data-exam-up="' + exIdx + '" title="Move Up" class="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-100 text-slate-700 text-[11px] font-bold ' + (exIdx === 0 ? 'opacity-30 pointer-events-none' : '') + '">&uarr;</button>' +
+                    '<button type="button" data-exam-down="' + exIdx + '" title="Move Down" class="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-100 text-slate-700 text-[11px] font-bold ' + (exIdx === state.exams.length - 1 ? 'opacity-30 pointer-events-none' : '') + '">&darr;</button>' +
+                  '</div>' +
+                '</div>'
+              : '';
             card.innerHTML =
+              examReorderBarHtml +
               '<div class="flex items-start justify-between gap-2">' +
                 '<div class="flex items-center gap-3 min-w-0">' +
                   '<div class="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ' + badgeCls + '">' +
@@ -4946,7 +5094,120 @@
               e.preventDefault();
               openExamModal(ex);
             });
+            if (state.isAdmin) {
+              const eUpBtn = card.querySelector('[data-exam-up]');
+              const eDnBtn = card.querySelector('[data-exam-down]');
+              const ePosBtn = card.querySelector('[data-exam-pos]');
+              if (eUpBtn) {
+                eUpBtn.addEventListener('click', function (ev) {
+                  ev.stopPropagation();
+                  cancelExamLP();
+                  if (exIdx > 0 && typeof reorderExamToIndex === 'function') {
+                    reorderExamToIndex(ex.id, exIdx - 1);
+                  }
+                });
+              }
+              if (eDnBtn) {
+                eDnBtn.addEventListener('click', function (ev) {
+                  ev.stopPropagation();
+                  cancelExamLP();
+                  if (exIdx < state.exams.length - 1 && typeof reorderExamToIndex === 'function') {
+                    reorderExamToIndex(ex.id, exIdx + 1);
+                  }
+                });
+              }
+              if (ePosBtn) {
+                ePosBtn.addEventListener('click', function (ev) {
+                  ev.stopPropagation();
+                  cancelExamLP();
+                  if (typeof openMoveEntityOrderModal === 'function') {
+                    openMoveEntityOrderModal('Exam', ex.name, exIdx, state.exams.length, function (newIdx) {
+                      reorderExamToIndex(ex.id, newIdx);
+                    });
+                  }
+                });
+              }
+              card.addEventListener('dragstart', function (e) {
+                cancelExamLP();
+                window._draggedExamId = ex.id;
+                card.classList.add('opacity-50', 'ring-2', 'ring-indigo-500');
+                if (e.dataTransfer) {
+                  e.dataTransfer.effectAllowed = 'move';
+                  e.dataTransfer.setData('text/plain', ex.id);
+                }
+              });
+              card.addEventListener('dragend', function () {
+                card.classList.remove('opacity-50', 'ring-2', 'ring-indigo-500');
+                examsGrid.querySelectorAll('[data-exam-id]').forEach(function (el) {
+                  el.classList.remove('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+                });
+                window._draggedExamId = null;
+              });
+              card.addEventListener('dragover', function (e) {
+                if (!window._draggedExamId || window._draggedExamId === ex.id) return;
+                e.preventDefault();
+                card.classList.add('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+              });
+              card.addEventListener('dragleave', function () {
+                card.classList.remove('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+              });
+              card.addEventListener('drop', function (e) {
+                e.preventDefault();
+                card.classList.remove('ring-2', 'ring-emerald-500', 'scale-[1.01]');
+                const srcId = window._draggedExamId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+                if (srcId && srcId !== ex.id && typeof reorderExamCards === 'function') {
+                  reorderExamCards(srcId, ex.id);
+                }
+              });
+              const eDragHandle = card.querySelector('[data-exam-drag-handle="1"]');
+              if (eDragHandle) {
+                let eTouchHoverId = null;
+                eDragHandle.addEventListener('click', function (ev) { ev.stopPropagation(); });
+                eDragHandle.addEventListener('touchstart', function (e) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  cancelExamLP();
+                  window._draggedExamId = ex.id;
+                  eTouchHoverId = null;
+                  card.classList.add('opacity-70', 'ring-2', 'ring-indigo-500');
+                }, { passive: false });
+                eDragHandle.addEventListener('touchmove', function (e) {
+                  if (!window._draggedExamId || !e.touches || !e.touches[0]) return;
+                  e.preventDefault();
+                  const t = e.touches[0];
+                  const under = document.elementFromPoint(t.clientX, t.clientY);
+                  const targetCard = under && under.closest ? under.closest('[data-exam-id]') : null;
+                  examsGrid.querySelectorAll('[data-exam-id]').forEach(function (el) {
+                    el.classList.remove('ring-2', 'ring-emerald-500');
+                  });
+                  if (targetCard && targetCard.getAttribute('data-exam-id') !== window._draggedExamId) {
+                    eTouchHoverId = targetCard.getAttribute('data-exam-id');
+                    targetCard.classList.add('ring-2', 'ring-emerald-500');
+                  } else {
+                    eTouchHoverId = null;
+                  }
+                }, { passive: false });
+                const finishExamTouchDrag = function () {
+                  card.classList.remove('opacity-70', 'ring-2', 'ring-indigo-500');
+                  examsGrid.querySelectorAll('[data-exam-id]').forEach(function (el) {
+                    el.classList.remove('ring-2', 'ring-emerald-500');
+                  });
+                  const srcId = window._draggedExamId;
+                  window._draggedExamId = null;
+                  if (srcId && eTouchHoverId && srcId !== eTouchHoverId && typeof reorderExamCards === 'function') {
+                    reorderExamCards(srcId, eTouchHoverId);
+                  }
+                  eTouchHoverId = null;
+                };
+                eDragHandle.addEventListener('touchend', finishExamTouchDrag);
+                eDragHandle.addEventListener('touchcancel', finishExamTouchDrag);
+              }
+            }
             card.addEventListener('click', function (e) {
+              if (e.target.closest('[data-exam-drag-handle], [data-exam-pos], [data-exam-up], [data-exam-down]')) {
+                e.stopPropagation();
+                return;
+              }
               if (e.target.closest('[data-edit-exam]')) {
                 e.stopPropagation();
                 openExamModal(ex);
@@ -5332,11 +5593,85 @@
         await pushCatalogToCloud();
       }
 
-      function openMovePdfOrderModal(pdf, curIdx, currentFilteredList, ctxKey) {
+      function openMoveEntityOrderModal(kindLabel, itemName, curIdx, totalCount, onPickIdx) {
         const modal = document.getElementById('movePdfOrderModal');
+        const headingEl = document.getElementById('movePdfOrderHeading');
         const titleEl = document.getElementById('movePdfOrderTitle');
         const gridEl = document.getElementById('movePdfOrderGrid');
         if (!modal || !gridEl) return;
+        if (headingEl) headingEl.textContent = 'Change ' + (kindLabel || 'Item') + ' Position';
+        if (titleEl) titleEl.textContent = (itemName || kindLabel || 'Item') + ' (Current: #' + (curIdx + 1) + ')';
+        gridEl.innerHTML = '';
+        for (let i = 0; i < totalCount; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isCur = i === curIdx;
+          btn.className = 'py-2 rounded-xl text-xs font-extrabold border transition ' +
+            (isCur ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 hover:bg-indigo-50 text-slate-800 border-slate-200');
+          btn.textContent = '#' + (i + 1);
+          btn.addEventListener('click', function () {
+            modal.classList.add('hidden');
+            if (!isCur && typeof onPickIdx === 'function') onPickIdx(i);
+          });
+          gridEl.appendChild(btn);
+        }
+        modal.classList.remove('hidden');
+      }
+
+      async function reorderExamToIndex(srcExamId, toIdx) {
+        if (!state.isAdmin || !srcExamId) return;
+        const fromIdx = state.exams.findIndex(function (e) { return e.id === srcExamId; });
+        if (fromIdx === -1 || toIdx < 0 || toIdx >= state.exams.length || fromIdx === toIdx) return;
+        const moved = state.exams.splice(fromIdx, 1)[0];
+        state.exams.splice(toIdx, 0, moved);
+        safeSet(STORAGE_KEY_EXAMS, state.exams);
+        renderAll();
+        showToast('Exam moved to #' + (toIdx + 1) + '! Syncing...');
+        await pushCatalogToCloud();
+      }
+
+      async function reorderExamCards(srcExamId, targetExamId) {
+        if (!state.isAdmin || !srcExamId || !targetExamId || srcExamId === targetExamId) return;
+        const toIdx = state.exams.findIndex(function (e) { return e.id === targetExamId; });
+        if (toIdx === -1) return;
+        await reorderExamToIndex(srcExamId, toIdx);
+      }
+
+      async function reorderSubjectToIndex(srcSubjId, toIdx, examId) {
+        if (!state.isAdmin || !srcSubjId || !examId) return;
+        const examSubjects = state.subjects.filter(function (s) { return s.examId === examId; });
+        const fromIdx = examSubjects.findIndex(function (s) { return s.id === srcSubjId; });
+        if (fromIdx === -1 || toIdx < 0 || toIdx >= examSubjects.length || fromIdx === toIdx) return;
+        const moved = examSubjects.splice(fromIdx, 1)[0];
+        examSubjects.splice(toIdx, 0, moved);
+        let ptr = 0;
+        state.subjects = state.subjects.map(function (s) {
+          if (s.examId === examId) {
+            return examSubjects[ptr++];
+          }
+          return s;
+        });
+        safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
+        renderAll();
+        showToast('Subject moved to #' + (toIdx + 1) + '! Syncing...');
+        await pushCatalogToCloud();
+      }
+
+      async function reorderSubjectCards(srcSubjId, targetSubjId, examId) {
+        if (!state.isAdmin || !srcSubjId || !targetSubjId || srcSubjId === targetSubjId || !examId) return;
+        const examSubjects = state.subjects.filter(function (s) { return s.examId === examId; });
+        const toIdx = examSubjects.findIndex(function (s) { return s.id === targetSubjId; });
+        if (toIdx === -1) return;
+        await reorderSubjectToIndex(srcSubjId, toIdx, examId);
+      }
+
+      function openMovePdfOrderModal(pdf, curIdx, currentFilteredList, ctxKey) {
+        const modal = document.getElementById('movePdfOrderModal');
+        const headingEl = document.getElementById('movePdfOrderHeading');
+        const titleEl = document.getElementById('movePdfOrderTitle');
+        const gridEl = document.getElementById('movePdfOrderGrid');
+        if (!modal || !gridEl) return;
+        if (headingEl) headingEl.textContent = 'Change PDF Position';
         if (titleEl) titleEl.textContent = (pdf.title || 'PDF') + ' (Current: #' + (curIdx + 1) + ')';
         gridEl.innerHTML = '';
         for (let i = 0; i < currentFilteredList.length; i++) {
