@@ -3542,7 +3542,7 @@
       function hasDrEduCoverMarker(bytes) {
         try {
           if (!bytes || bytes.byteLength < 100) return false;
-          const marker = 'DR_EDU_COVER_V7';
+          const marker = 'DR_EDU_COVER_V8';
           const dec = new TextDecoder('latin1');
           const head = dec.decode(bytes.subarray(0, Math.min(bytes.byteLength, 16384)));
           if (head.indexOf(marker) !== -1) return true;
@@ -3627,7 +3627,7 @@
           const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
           const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
           const kw = String(srcDoc.getKeywords() || '');
-          if (kw.indexOf('DR_EDU_COVER_V7') !== -1) return srcBytes;
+          if (kw.indexOf('DR_EDU_COVER_V8') !== -1) return srcBytes;
 
           const outDoc = await PDFDocument.create();
           const W = 595.28;
@@ -3914,11 +3914,133 @@
 
           // Append original PDF pages (skip old V1 cover page if upgrading in-place)
           const allIndices = srcDoc.getPageIndices();
-          const startIdx = ((kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1 || kw.indexOf('DR_EDU_COVER_V4') !== -1 || kw.indexOf('DR_EDU_COVER_V5') !== -1) && allIndices.length > 1) ? 1 : 0;
+          const isPrevCover = kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1 || kw.indexOf('DR_EDU_COVER_V4') !== -1 || kw.indexOf('DR_EDU_COVER_V5') !== -1 || kw.indexOf('DR_EDU_COVER_V6') !== -1 || kw.indexOf('DR_EDU_COVER_V7') !== -1;
+          const startIdx = (isPrevCover && allIndices.length > 1) ? 1 : 0;
           const copyIndices = allIndices.slice(startIdx);
+
+          // Smart Watermark Engine:
+          // 1) Try removing removable watermarks (Annotations / Stamp / Watermark OCG / Watermark XObject)
+          let removedOldWatermark = false;
+          let hasUnremovableWatermark = false;
+          try {
+            const { PDFName, PDFDict, PDFArray } = window.PDFLib;
+            const wmNameRe = /watermark|wm_|stamp|draft|confidential/i;
+
+            // Check & hide Watermark Optional Content Groups (Layers)
+            try {
+              const ocProps = srcDoc.catalog.lookup(PDFName.of('OCProperties'));
+              if (ocProps instanceof PDFDict) {
+                const ocgs = ocProps.lookup(PDFName.of('OCGs'));
+                const dDict = ocProps.lookup(PDFName.of('D'));
+                if (ocgs instanceof PDFArray) {
+                  const toHide = [];
+                  for (let oi = 0; oi < ocgs.size(); oi++) {
+                    const ocgObj = srcDoc.context.lookup(ocgs.get(oi));
+                    if (ocgObj instanceof PDFDict) {
+                      const nm = String(ocgObj.get(PDFName.of('Name')) || '');
+                      if (wmNameRe.test(nm)) {
+                        toHide.push(ocgs.get(oi));
+                        removedOldWatermark = true;
+                      }
+                    }
+                  }
+                  if (toHide.length && dDict instanceof PDFDict) {
+                    let offArr = dDict.lookup(PDFName.of('OFF'));
+                    if (!(offArr instanceof PDFArray)) {
+                      offArr = srcDoc.context.obj([]);
+                      dDict.set(PDFName.of('OFF'), offArr);
+                    }
+                    toHide.forEach(function (ref) { offArr.push(ref); });
+                  }
+                }
+              }
+            } catch (e) {}
+
+            // Inspect pages for removable watermark annotations & XObjects
+            for (let pi = startIdx; pi < allIndices.length; pi++) {
+              const pg = srcDoc.getPage(pi);
+              if (!pg || !pg.node) continue;
+
+              // Annotations: /Subtype /Watermark or /Stamp
+              try {
+                const annots = pg.node.lookup(PDFName.of('Annots'));
+                if (annots instanceof PDFArray) {
+                  for (let ai = annots.size() - 1; ai >= 0; ai--) {
+                    const aObj = srcDoc.context.lookup(annots.get(ai));
+                    if (aObj instanceof PDFDict) {
+                      const sub = String(aObj.get(PDFName.of('Subtype')) || '');
+                      const nm = String(aObj.get(PDFName.of('NM')) || '') + ' ' + String(aObj.get(PDFName.of('Contents')) || '');
+                      if (sub === '/Watermark' || sub === '/Stamp' || wmNameRe.test(nm)) {
+                        annots.remove(ai);
+                        removedOldWatermark = true;
+                      }
+                    }
+                  }
+                }
+              } catch (e) {}
+
+              // XObjects named Watermark / WM
+              try {
+                const res = pg.node.lookup(PDFName.of('Resources'));
+                if (res instanceof PDFDict) {
+                  const xobjs = res.lookup(PDFName.of('XObject'));
+                  if (xobjs instanceof PDFDict) {
+                    const keys = xobjs.keys();
+                    keys.forEach(function (k) {
+                      const kStr = String(k || '');
+                      if (wmNameRe.test(kStr)) {
+                        xobjs.delete(k);
+                        removedOldWatermark = true;
+                      }
+                    });
+                  }
+                  // Detect low-opacity ExtGState (baked-in semi-transparent watermark) if nothing was removed
+                  if (!removedOldWatermark && !isPrevCover && pi < startIdx + 3) {
+                    const gsDict = res.lookup(PDFName.of('ExtGState'));
+                    if (gsDict instanceof PDFDict) {
+                      gsDict.keys().forEach(function (gk) {
+                        const gObj = srcDoc.context.lookup(gsDict.get(gk));
+                        if (gObj instanceof PDFDict) {
+                          const ca = Number(String(gObj.get(PDFName.of('ca')) || '1'));
+                          const CA = Number(String(gObj.get(PDFName.of('CA')) || '1'));
+                          if ((ca > 0 && ca < 0.42) || (CA > 0 && CA < 0.42)) {
+                            hasUnremovableWatermark = true;
+                          }
+                        }
+                      });
+                    }
+                  }
+                }
+              } catch (e) {}
+            }
+          } catch (e) {}
+
           const copiedPages = await outDoc.copyPages(srcDoc, copyIndices);
-          copiedPages.forEach(function (cp) { outDoc.addPage(cp); });
-          outDoc.setKeywords(['DR_EDU_COVER_V7']);
+          let wmLogoImg = null;
+          const shouldAddLogoWatermark = removedOldWatermark || !hasUnremovableWatermark;
+          if (shouldAddLogoWatermark && logoBytes) {
+            try { wmLogoImg = await outDoc.embedPng(logoBytes); } catch (e) {}
+          }
+
+          copiedPages.forEach(function (cp) {
+            if (wmLogoImg) {
+              try {
+                const sz = cp.getSize();
+                const pw = sz.width || 595;
+                const ph = sz.height || 842;
+                const logoDim = Math.min(pw, ph) * 0.36;
+                cp.drawImage(wmLogoImg, {
+                  x: (pw - logoDim) / 2,
+                  y: (ph - logoDim) / 2,
+                  width: logoDim,
+                  height: logoDim,
+                  opacity: 0.08
+                });
+              } catch (e) {}
+            }
+            outDoc.addPage(cp);
+          });
+          outDoc.setKeywords(['DR_EDU_COVER_V8']);
           const savedBytes = await outDoc.save();
           return new Uint8Array(savedBytes);
         } catch (e) {
