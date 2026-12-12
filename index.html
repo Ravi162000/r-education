@@ -914,6 +914,19 @@
       </div>
 
       <form id="uploadForm" class="space-y-3.5">
+        <!-- Live Firebase Safe PDF Storage Meter (Protects Core App Data) -->
+        <div id="uploadStorageMeterBox" class="rounded-xl border border-slate-200 bg-slate-50/90 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-slate-700 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block" id="uploadStorageStatusDot"></span>
+              Firebase Safe PDF Storage
+            </span>
+            <span id="uploadStorageSummaryBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Auto-Protected</span>
+          </div>
+          <div id="uploadStorageBarsWrap" class="space-y-1.5"></div>
+          <p class="text-[10px] text-slate-500 leading-snug">Primary DB me <strong>300 MB</strong> hamesha Login, Catalog, Videos &amp; Chat ke liye safe reserve rehta hai. Limit full hote hi direct upload ruk jayegi (Google Drive link unlimited chalega).</p>
+        </div>
+
         <!-- File Dropzone (Auto-Uploads Online for All Students' Phones) -->
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Select PDF File from Phone/PC (Auto-Syncs Online to Students) *</label>
@@ -4050,7 +4063,126 @@
         }
       }
 
-      // Upload PDF file directly across Multi-Firebase Auto-Storage Pool (deduped + gzipped + round-robin)
+      const FIREBASE_PRIMARY_PDF_CAP_BYTES = 700 * 1024 * 1024;   // 700 MB cap on Primary DB (300 MB permanently reserved for App Core)
+      const FIREBASE_SECONDARY_PDF_CAP_BYTES = 850 * 1024 * 1024; // 850 MB cap on Secondary/Extra DBs (150 MB safety buffer)
+
+      function getFirebasePdfStorageStats() {
+        const cfg = getCloudConfig();
+        const primaryUrl = String(cfg.firebaseUrl || '').replace(/\/+$/, '');
+        const pool = [];
+        FIREBASE_STORAGE_POOL.forEach(function (u) {
+          const clean = String(u || '').replace(/\/+$/, '');
+          if (clean && pool.indexOf(clean) === -1) pool.push(clean);
+        });
+        if (primaryUrl && pool.indexOf(primaryUrl) === -1) pool.unshift(primaryUrl);
+
+        const byUrl = {};
+        pool.forEach(function (u, idx) {
+          const isPrimary = u === primaryUrl;
+          const capBytes = isPrimary ? FIREBASE_PRIMARY_PDF_CAP_BYTES : FIREBASE_SECONDARY_PDF_CAP_BYTES;
+          byUrl[u] = {
+            url: u,
+            serverNum: idx + 1,
+            label: isPrimary ? ('DB ' + (idx + 1) + ' (Primary • 300 MB App Reserve)') : ('DB ' + (idx + 1) + ' (PDF Storage)'),
+            isPrimary: isPrimary,
+            usedBytes: 0,
+            capBytes: capBytes,
+            count: 0
+          };
+        });
+
+        const seenRemote = {};
+        (state.pdfs || []).forEach(function (p) {
+          if (!p || !p.remoteUrl || p.remoteUrl.indexOf('firebase_chunks=') === -1) return;
+          const canon = p.remoteUrl.split('?')[0];
+          if (seenRemote[canon]) return;
+          seenRemote[canon] = true;
+          const matchedUrl = pool.find(function (u) { return canon.indexOf(u) === 0; });
+          if (!matchedUrl || !byUrl[matchedUrl]) return;
+          let rawBytes = parseSizeLabelToBytes(p.sizeLabel);
+          if (!rawBytes) {
+            const cm = p.remoteUrl.match(/firebase_chunks=(\d+)/);
+            rawBytes = cm ? (parseInt(cm[1], 10) * 375000) : (512 * 1024);
+          }
+          // Account for Base64 JSON overhead (~1.34x) in Firebase RTDB
+          byUrl[matchedUrl].usedBytes += Math.round(rawBytes * 1.34);
+          byUrl[matchedUrl].count += 1;
+        });
+
+        let totalUsed = 0;
+        let totalCap = 0;
+        const nodes = pool.map(function (u) {
+          const n = byUrl[u];
+          n.freeBytes = Math.max(0, n.capBytes - n.usedBytes);
+          n.pct = Math.min(100, Math.round((n.usedBytes / n.capBytes) * 100));
+          n.full = n.usedBytes >= n.capBytes;
+          totalUsed += n.usedBytes;
+          totalCap += n.capBytes;
+          return n;
+        });
+
+        return {
+          nodes: nodes,
+          totalUsedBytes: totalUsed,
+          totalCapBytes: totalCap,
+          allFull: nodes.length > 0 && nodes.every(function (n) { return n.full; })
+        };
+      }
+
+      function renderUploadStorageMeter() {
+        const barsWrap = document.getElementById('uploadStorageBarsWrap');
+        const badge = document.getElementById('uploadStorageSummaryBadge');
+        const dot = document.getElementById('uploadStorageStatusDot');
+        if (!barsWrap) return;
+        const stats = getFirebasePdfStorageStats();
+        const ordered = stats.nodes.slice().sort(function (a, b) {
+          if (a.isPrimary !== b.isPrimary) return a.isPrimary ? 1 : -1;
+          return a.serverNum - b.serverNum;
+        });
+        barsWrap.innerHTML = ordered.map(function (n) {
+          const usedMb = (n.usedBytes / (1024 * 1024)).toFixed(1);
+          const capMb = Math.round(n.capBytes / (1024 * 1024));
+          const barColor = n.pct >= 95 ? 'bg-red-500' : (n.pct >= 75 ? 'bg-amber-500' : 'bg-emerald-500');
+          return '<div>' +
+            '<div class="flex items-center justify-between text-[10px] font-semibold text-slate-600 mb-0.5">' +
+              '<span>' + escapeHtml(n.label) + '</span>' +
+              '<span class="' + (n.full ? 'text-red-600 font-extrabold' : 'text-slate-700 font-bold') + '">' + usedMb + ' / ' + capMb + ' MB (' + n.pct + '%)</span>' +
+            '</div>' +
+            '<div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">' +
+              '<div class="h-full rounded-full transition-all ' + barColor + '" style="width:' + Math.max(n.usedBytes > 0 ? 2 : 0, n.pct) + '%"></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        if (stats.allFull) {
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-red-500 inline-block';
+          if (badge) {
+            badge.textContent = 'Safe Limit Full • Use Drive Link';
+            badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-700';
+          }
+        } else {
+          const totalUsedMb = (stats.totalUsedBytes / (1024 * 1024)).toFixed(0);
+          const totalCapMb = Math.round(stats.totalCapBytes / (1024 * 1024));
+          if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-500 inline-block';
+          if (badge) {
+            badge.textContent = totalUsedMb + ' / ' + totalCapMb + ' MB Safe Used';
+            badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+          }
+        }
+      }
+
+      function showFirebaseSafeCapPopup(neededBytes) {
+        const msgEl = document.getElementById('fileSizeLimitMsg');
+        if (msgEl) {
+          msgEl.innerHTML =
+            '<strong>Firebase Safe PDF Storage Limit Full!</strong> App ke Login, Catalog, Video Classes, Tests aur Doubt Chat ko 100% smooth rakhne ke liye direct Firebase PDF upload automatically rok di gayi hai (Primary DB me 300 MB reserve rakha gaya hai).' +
+            (neededBytes ? ('<br/><br/>Selected PDF: <strong>' + escapeHtml(formatSize(neededBytes)) + '</strong>.') : '') +
+            '<br/><br/>Ab nayi PDFs <strong>Google Drive</strong> par upload karke (Anyone with the link) neeche <strong>Google Drive Link</strong> box me paste karein, ya ek naya Firebase DB add karwayein.';
+        }
+        document.getElementById('fileSizeLimitModal').classList.remove('hidden');
+      }
+
+      // Upload PDF file directly across Multi-Firebase Auto-Storage Pool (Secondary-First + Safe Cap Reserve)
       async function uploadPdfFileToCloudHost(file, bytes, onProgress) {
         const fileHash = await computePdfSha256(bytes);
         if (fileHash) {
@@ -4068,30 +4200,33 @@
         const uploadBytes = packed.bytes;
         const encTag = packed.encoding;
         const cfg = getCloudConfig();
-        const primaryUrl = cfg.firebaseUrl.replace(/\/+$/, '');
-        const pool = [];
-        FIREBASE_STORAGE_POOL.forEach(function (u) {
-          const clean = String(u || '').replace(/\/+$/, '');
-          if (clean && pool.indexOf(clean) === -1) pool.push(clean);
-        });
-        if (primaryUrl && pool.indexOf(primaryUrl) === -1) pool.unshift(primaryUrl);
-
-        let startIdx = 0;
-        try {
-          const savedIdx = parseInt(localStorage.getItem('r_edu_storage_node_idx') || '0', 10);
-          if (!isNaN(savedIdx) && pool.length > 0) startIdx = savedIdx % pool.length;
-        } catch (e) {}
-
         const channelKey = encodeURIComponent(cfg.channelId);
         const b64 = uint8ToBase64(uploadBytes);
+        const projectedStoredBytes = b64.length;
         const CHUNK_SIZE = 500000; // ~500 KB per chunk for fast, reliable mobile uploads
         const totalChunks = Math.max(1, Math.ceil(b64.length / CHUNK_SIZE));
+
+        // Prioritize Secondary PDF DBs FIRST so Primary DB stays light & fast; skip any node exceeding its safe cap!
+        const stats = getFirebasePdfStorageStats();
+        const eligibleNodes = stats.nodes
+          .filter(function (n) { return (n.usedBytes + projectedStoredBytes) <= n.capBytes; })
+          .sort(function (a, b) {
+            if (a.isPrimary !== b.isPrimary) return a.isPrimary ? 1 : -1;
+            return b.freeBytes - a.freeBytes;
+          });
+
+        if (eligibleNodes.length === 0) {
+          const capErr = new Error('FIREBASE_SAFE_CAP_REACHED');
+          capErr.code = 'FIREBASE_SAFE_CAP_REACHED';
+          throw capErr;
+        }
+
         let lastErr = null;
 
-        for (let attempt = 0; attempt < pool.length; attempt++) {
-          const nodeIdx = (startIdx + attempt) % pool.length;
-          const baseUrl = pool[nodeIdx];
-          const serverNum = nodeIdx + 1;
+        for (let attempt = 0; attempt < eligibleNodes.length; attempt++) {
+          const targetNode = eligibleNodes[attempt];
+          const baseUrl = targetNode.url;
+          const serverNum = targetNode.serverNum;
           const fileId = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           const startTime = Date.now();
 
@@ -4123,9 +4258,7 @@
             });
             if (!metaRes.ok) throw new Error('Firebase server ' + serverNum + ' meta save failed');
 
-            try {
-              localStorage.setItem('r_edu_storage_node_idx', String((nodeIdx + 1) % pool.length));
-            } catch (e) {}
+
 
             return {
               remoteUrl: baseUrl + '/r_edu_files/' + channelKey + '/' + fileId + '.json?firebase_chunks=' + totalChunks + (encTag ? ('&enc=' + encTag) : ''),
@@ -7335,6 +7468,7 @@
         renderCommonExamCheckboxes(true);
         const selAllBtn = document.getElementById('btnSelectAllCommonExams');
         if (selAllBtn) selAllBtn.textContent = 'Select All';
+        if (typeof renderUploadStorageMeter === 'function') renderUploadStorageMeter();
         document.getElementById('uploadModal').classList.remove('hidden');
       }
 
@@ -7425,6 +7559,17 @@
             document.getElementById('selectedFileLabel').textContent = 'Click to select a PDF file or drag & drop';
             showFiveMbLimitPopup(file.size);
             return;
+          }
+          if (typeof getFirebasePdfStorageStats === 'function') {
+            const st = getFirebasePdfStorageStats();
+            const projBytes = Math.round(file.size * 1.34);
+            const hasRoom = st.nodes.some(function (n) { return (n.usedBytes + projBytes) <= n.capBytes; });
+            if (!hasRoom) {
+              pdfFileInput.value = '';
+              document.getElementById('selectedFileLabel').textContent = 'Click to select a PDF file or drag & drop';
+              showFirebaseSafeCapPopup(file.size);
+              return;
+            }
           }
           document.getElementById('selectedFileLabel').textContent = file.name + ' (' + formatSize(file.size) + ')';
           const titleEl = document.getElementById('pdfTitleInput');
@@ -7671,7 +7816,11 @@
           showToast(synced ? 'PDF published live! All students can see it now.' : 'Saved locally (offline).');
         } catch (err) {
           resetUploadProgressUI();
-          showToast('Upload failed—please check internet connection');
+          if (err && (err.code === 'FIREBASE_SAFE_CAP_REACHED' || err.message === 'FIREBASE_SAFE_CAP_REACHED')) {
+            showFirebaseSafeCapPopup(file ? file.size : 0);
+          } else {
+            showToast('Upload failed—please check internet connection');
+          }
         } finally {
           btn.disabled = false;
           btn.textContent = 'Publish PDF to DR.Education';
@@ -10254,9 +10403,9 @@
 
       const CHAT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours auto-delete
 
-      async function fetchChatMessages(autoScroll) {
+      async function fetchChatMessages(autoScroll, forceFull) {
         try {
-          if (!chatState.isOpen && chatState._lastShallowSig !== undefined) {
+          if (!forceFull && chatState._lastShallowSig !== undefined) {
             try {
               const sh = await fetch(getChatApiBase() + '.json?shallow=true&t=' + Date.now(), { cache: 'no-store' });
               if (sh.ok) {
@@ -10294,7 +10443,14 @@
           }
 
           arr.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
-          chatState.messages = arr.slice(-150);
+          if (arr.length > 80) {
+            arr.slice(0, arr.length - 80).forEach(function (oldM) {
+              if (oldM && oldM.key) {
+                fetch(getChatApiBase() + '/' + encodeURIComponent(oldM.key) + '.json', { method: 'DELETE' }).catch(function () {});
+              }
+            });
+          }
+          chatState.messages = arr.slice(-80);
 
           const badge = document.getElementById('chatUnreadBadge');
           if (typeof handleNewChatNotification === 'function') {
@@ -10321,8 +10477,8 @@
         fetchChatMessages(true);
         if (chatState.pollTimer) clearInterval(chatState.pollTimer);
         chatState.pollTimer = setInterval(function () {
-          if (chatState.isOpen) fetchChatMessages(false);
-        }, 3000);
+          if (chatState.isOpen && document.visibilityState === 'visible') fetchChatMessages(false);
+        }, 6000);
       }
 
       function closeChatDrawer() {
@@ -10391,7 +10547,7 @@
               body: JSON.stringify({ text: text, edited: true })
             });
             if (r.ok) {
-              await fetchChatMessages(false);
+              await fetchChatMessages(false, true);
               showToast('Message edited');
             } else {
               showToast('Could not edit message');
@@ -12474,7 +12630,11 @@
             totalSec,
             Object.keys(dailyUsage).reduce(function (acc, dk) { return acc + (Number(dailyUsage[dk]) || 0); }, 0)
           );
-          const keptSessions = sessions;
+          const dsKeys = Object.keys(dailySessions).sort();
+          if (dsKeys.length > 14) {
+            dsKeys.slice(0, dsKeys.length - 14).forEach(function (oldDk) { delete dailySessions[oldDk]; });
+          }
+          const keptSessions = sessions.slice(-20);
           const uaStr = navigator.userAgent || '';
           const devCode = /android/i.test(uaStr) ? 'A' : (/iphone|ipad|ipod/i.test(uaStr) ? 'I' : (/windows/i.test(uaStr) ? 'W' : (/mac/i.test(uaStr) ? 'M' : 'O')));
           const modeCode = ((typeof window.REducationAndroid !== 'undefined') || /;\s*wv\)/i.test(uaStr)) ? 'K' : 'L';
@@ -12495,12 +12655,12 @@
             (existing && existing.videoLogs) ? existing.videoLogs : [],
             (cachedUserRec && cachedUserRec.videoLogs) ? cachedUserRec.videoLogs : [],
             Array.isArray(localMyVidLogs) ? localMyVidLogs : []
-          ), 60);
+          ), 40);
           const mergedFlushTstLogs = dedupeCompactLogs([].concat(
             (existing && existing.testLogs) ? existing.testLogs : [],
             (cachedUserRec && cachedUserRec.testLogs) ? cachedUserRec.testLogs : [],
             Array.isArray(localMyTstLogs) ? localMyTstLogs : []
-          ), 60);
+          ), 40);
           const payload = {
             key: snap.userKey,
             name: snap.name,
@@ -14597,10 +14757,18 @@
         startUsageSession(state.activeUser.name, state.isAdmin ? 'Admin' : 'Student');
         flushUsageSession(false);
       }
-      // Automatically pull latest online PDFs & Admin password state on startup
-      syncAdminPasswordFromFirebase();
+      // Automatically pull latest online PDFs & lightweight delta checks on startup
+      if (state.isAdmin) syncAdminPasswordFromFirebase();
       pullCatalogFromCloud(true);
-      checkAppUpdateFromCloud();
+      (function () {
+        try {
+          const lastUpd = parseInt(localStorage.getItem('r_edu_last_upd_chk_ts') || '0', 10);
+          if (!lastUpd || (Date.now() - lastUpd) > 6 * 60 * 60 * 1000) {
+            localStorage.setItem('r_edu_last_upd_chk_ts', String(Date.now()));
+            checkAppUpdateFromCloud();
+          }
+        } catch (e) { checkAppUpdateFromCloud(); }
+      })();
       fetchChatMessages(false);
       setInterval(function () {
         if (document.visibilityState === 'hidden') return;
@@ -14610,7 +14778,7 @@
         if (readerModalEl && !readerModalEl.classList.contains('hidden')) return;
         pullCatalogFromCloud(true);
         if (!chatState.isOpen) fetchChatMessages(false);
-      }, 180000);
+      }, 300000);
       // === Careerwill-Style Video Classes Engine (Exams -> Subjects -> YouTube Videos/Playlists + Reports) ===
       const STORAGE_KEY_VIDEOS_CAT = 'r_edu_video_catalog_v1';
       const STORAGE_KEY_VIDEO_STATS = 'r_edu_video_stats_v1';
