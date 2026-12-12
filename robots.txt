@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ravi162000.github.io/r-education/sitemap.xml
