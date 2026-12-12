@@ -4305,6 +4305,9 @@
         if (cfg.firebaseUrl) {
           try {
             const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+            if (state.isAdmin && typeof refreshPdfStatsFromCloud === 'function') {
+              refreshPdfStatsFromCloud(true).catch(function () {});
+            }
             if (silent && (state.pdfs || []).length > 0) {
               try {
                 const verRes = await fetch(baseUrl + '/r_edu_catalog/' + channelKey + '/updatedAt.json?t=' + Date.now(), { cache: 'no-store' });
@@ -4446,6 +4449,10 @@
           btnSwitchRoleText.textContent = 'Admin Mode (Active)';
           btnStudentLoginText.textContent = 'Student Login';
           btnStudentLoginTop.className = 'w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-emerald-50 text-slate-700 text-xs sm:text-sm font-semibold transition text-left';
+          if (typeof refreshPdfStatsFromCloud === 'function' && !window._lastStatsRefreshAt || (Date.now() - window._lastStatsRefreshAt > 15000)) {
+            window._lastStatsRefreshAt = Date.now();
+            refreshPdfStatsFromCloud(true);
+          }
           btnAdminUploadTop.classList.remove('hidden');
           btnAdminUploadTop.classList.add('inline-flex');
           const btnChPin = document.getElementById('btnChangePin');
@@ -12066,13 +12073,31 @@
         } catch (e) {}
       }
 
+      async function refreshPdfStatsFromCloud(silentRender) {
+        try {
+          const cfg = getCloudConfig();
+          const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+          const stRes = await fetch(baseUrl + '/r_edu_pdf_stats.json?t=' + Date.now(), { cache: 'no-store' });
+          if (stRes.ok) {
+            const stData = await stRes.json();
+            if (stData && typeof stData === 'object') {
+              state.pdfStats = stData;
+              safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
+              if (silentRender && state.isAdmin && typeof renderPdfs === 'function') {
+                renderPdfs();
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
       async function trackPdfActivity(pdf, actionType) {
         if (!pdf || !pdf.id) return;
         const now = Date.now();
         const isStudent = !state.isAdmin;
         const actionLabel = actionType === 'gallery' ? 'Downloaded / Gallery' : 'Opened in App';
 
-        // 1. Update local PDF stats immediately
+        // 1. Update local PDF stats immediately (only students increment global student counters)
         if (!state.pdfStats || typeof state.pdfStats !== 'object') state.pdfStats = {};
         const curStat = state.pdfStats[pdf.id] || { title: pdf.title, studentOpens: 0, studentDownloads: 0 };
         if (isStudent) {
@@ -12087,7 +12112,7 @@
         const cfg = getCloudConfig();
         const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
 
-        // 2. Sync PDF view/download stats to Firebase
+        // 2. Sync global PDF view/download stats atomically to Firebase (with GET+PUT fallback)
         if (isStudent) {
           try {
             const stUrl = baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pdf.id) + '.json';
@@ -12098,39 +12123,86 @@
               studentDownloads: { '.sv': { increment: actionType === 'gallery' ? 1 : 0 } },
               lastUpdated: now
             };
-            await fetch(stUrl, {
+            const pRes = await fetch(stUrl, {
               method: 'PATCH',
+              keepalive: true,
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(patchStat)
             });
+            if (!pRes.ok) {
+              const gRes = await fetch(stUrl + '?t=' + now, { cache: 'no-store' });
+              const prevSt = (gRes.ok ? await gRes.json() : null) || {};
+              const nextSt = {
+                id: pdf.id,
+                title: pdf.title || prevSt.title || 'PDF',
+                studentOpens: Number(prevSt.studentOpens || 0) + (actionType === 'gallery' ? 0 : 1),
+                studentDownloads: Number(prevSt.studentDownloads || 0) + (actionType === 'gallery' ? 1 : 0),
+                lastUpdated: now
+              };
+              await fetch(stUrl, {
+                method: 'PUT',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(nextSt)
+              });
+            }
           } catch (e) {}
         }
 
-        // 3. Log PDF activity under the active user's unique profile in Firebase
-        const uName = (state.activeUser && state.activeUser.name) ? state.activeUser.name : '';
+        // 3. Log PDF activity per-date under active user's profile (PATCH so sessions/dailyUsage are never overwritten)
+        const uName = (state.activeUser && state.activeUser.name) ? state.activeUser.name : ((state.studentUser && state.studentUser.name) ? state.studentUser.name : '');
         if (uName) {
           try {
             const uKey = normalizeUserKey(uName);
             const uUrl = getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json';
-            let uRec = null;
+            const myLogsKey = 'r_edu_my_pdf_logs_' + uKey;
+            const localLogs = safeGet(myLogsKey, []);
+            let remoteRec = null;
             try {
               const gr = await fetch(uUrl + '?t=' + now, { cache: 'no-store' });
-              if (gr.ok) uRec = await gr.json();
+              if (gr.ok) remoteRec = await gr.json();
             } catch (e) {}
-            if (!uRec || typeof uRec !== 'object') {
-              uRec = { key: uKey, name: uName, role: state.isAdmin ? 'Admin' : 'Student', firstLoginAt: now, lastActiveAt: now, loginCount: 1, pdfLogs: [] };
+            const cachedRec = registeredUsersList.find(function (u) { return normalizeUserKey(u.name) === uKey; }) || null;
+            const baseLogs = [].concat(
+              (remoteRec && Array.isArray(remoteRec.pdfLogs)) ? remoteRec.pdfLogs : [],
+              (cachedRec && Array.isArray(cachedRec.pdfLogs)) ? cachedRec.pdfLogs : [],
+              Array.isArray(localLogs) ? localLogs : []
+            );
+            baseLogs.unshift({ pdfId: pdf.id, title: pdf.title || 'PDF', action: actionLabel, at: now, cnt: 1 });
+            const mergedLogs = dedupePdfLogs(baseLogs);
+            safeSet(myLogsKey, mergedLogs);
+
+            // Update local registeredUsersList cache immediately so flushUsageSession never erases it
+            if (cachedRec) {
+              cachedRec.pdfLogs = mergedLogs;
+              cachedRec.lastActiveAt = now;
+              safeSet(STORAGE_KEY_USERS_CACHE, registeredUsersList);
             }
-            let logs = Array.isArray(uRec.pdfLogs) ? uRec.pdfLogs.filter(Boolean) : [];
-            logs = logs.filter(function (l) { return !(l.pdfId === pdf.id && l.action === actionLabel); });
-            logs.unshift({ pdfId: pdf.id, title: pdf.title || 'PDF', action: actionLabel, at: now });
-            if (logs.length > 40) logs = logs.slice(0, 40);
-            uRec.lastActiveAt = now;
-            uRec.pdfLogs = logs;
-            await fetch(uUrl, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(uRec)
-            });
+
+            if (remoteRec && typeof remoteRec === 'object') {
+              await fetch(uUrl, {
+                method: 'PATCH',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lastActiveAt: now, pdfLogs: mergedLogs })
+              });
+            } else {
+              const newRec = {
+                key: uKey,
+                name: uName,
+                role: state.isAdmin ? 'Admin' : 'Student',
+                firstLoginAt: now,
+                lastActiveAt: now,
+                loginCount: 1,
+                pdfLogs: mergedLogs
+              };
+              await fetch(uUrl, {
+                method: 'PUT',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(newRec)
+              });
+            }
           } catch (e) {}
         }
       }
@@ -12169,17 +12241,28 @@
         const out = [];
         (Array.isArray(logs) ? logs : []).forEach(function (l) {
           if (!l || (!l.pdfId && !l.title)) return;
-          const k = String(l.pdfId || l.title) + '::' + String(l.action || 'Opened');
-          if (!map[k] || (Number(l.at || 0) > Number(map[k].at || 0))) {
-            map[k] = l;
+          const atVal = Number(l.at || Date.now());
+          const dk = getLocalDateKey(atVal);
+          const k = dk + '::' + String(l.pdfId || l.title) + '::' + String(l.action || 'Opened');
+          if (!map[k]) {
+            map[k] = Object.assign({}, l, { at: atVal, cnt: Math.max(1, Number(l.cnt || 1)) });
+          } else {
+            const prevAt = Number(map[k].at || 0);
+            const prevCnt = Math.max(1, Number(map[k].cnt || 1));
+            const curCnt = Math.max(1, Number(l.cnt || 1));
+            if (atVal > prevAt) {
+              map[k] = Object.assign({}, l, { at: atVal, cnt: Math.max(prevCnt, curCnt) + (atVal !== prevAt ? 1 : 0) });
+            } else {
+              map[k].cnt = Math.max(prevCnt, curCnt);
+            }
           }
         });
         Object.keys(map).forEach(function (k) { out.push(map[k]); });
         out.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
-        return out.slice(0, 40);
+        return out.slice(0, 120);
       }
 
-      function dedupeSessions(sessions) {
+      function dedupeSessions(sessions, maxLen) {
         const map = {};
         const out = [];
         (Array.isArray(sessions) ? sessions : []).forEach(function (s) {
@@ -12197,11 +12280,11 @@
         });
         Object.keys(map).forEach(function (k) { out.push(map[k]); });
         out.sort(function (a, b) { return (b.startAt || 0) - (a.startAt || 0); });
-        return out.slice(0, 20);
+        return out.slice(0, maxLen || 80);
       }
 
       function computeTotalUsageSec(u) {
-        const sessions = dedupeSessions(u && u.sessions);
+        const sessions = dedupeSessions(u && u.sessions, 80);
         const sumSess = sessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0);
         return Math.max(sumSess, Number(u && u.totalUsageSec ? u.totalUsageSec : 0));
       }
@@ -12210,21 +12293,30 @@
         const map = {};
         (Array.isArray(arr) ? arr : []).forEach(function (x) {
           if (!x || !x.id) return;
-          const k = String(x.id);
-          const at = Number(x.at || 0);
-          if (!map[k] || at > Number(map[k].at || 0)) {
+          const at = Number(x.at || Date.now());
+          const dk = getLocalDateKey(at);
+          const k = dk + '::' + String(x.id);
+          if (!map[k]) {
             map[k] = {
-              id: k,
+              id: String(x.id),
               t: String(x.t || 'Item').slice(0, 45),
-              at: at || Date.now(),
+              at: at,
               cnt: Math.max(1, Number(x.cnt || 1))
+            };
+            if (x.s) map[k].s = String(x.s).slice(0, 14);
+          } else if (at > Number(map[k].at || 0)) {
+            map[k] = {
+              id: String(x.id),
+              t: String(x.t || 'Item').slice(0, 45),
+              at: at,
+              cnt: Math.max(Number(map[k].cnt || 1), Number(x.cnt || 1))
             };
             if (x.s) map[k].s = String(x.s).slice(0, 14);
           }
         });
         return Object.keys(map).map(function (k) { return map[k]; })
           .sort(function (a, b) { return (b.at || 0) - (a.at || 0); })
-          .slice(0, maxLen || 20);
+          .slice(0, maxLen || 60);
       }
 
       function mergeUserRecords(baseRec, extraRec, targetKey, targetName, targetRole) {
@@ -12301,10 +12393,7 @@
             totalSec,
             Object.keys(dailyUsage).reduce(function (acc, dk) { return acc + (Number(dailyUsage[dk]) || 0); }, 0)
           );
-          const todayKeyForPrune = getLocalDateKey(now);
-          const compactTodaySessions = sessions.filter(function (s) {
-            return getLocalDateKey(s.startAt) === todayKeyForPrune;
-          });
+          const keptSessions = dedupeSessions(sessions, 80);
           const uaStr = navigator.userAgent || '';
           const devCode = /android/i.test(uaStr) ? 'A' : (/iphone|ipad|ipod/i.test(uaStr) ? 'I' : (/windows/i.test(uaStr) ? 'W' : (/mac/i.test(uaStr) ? 'M' : 'O')));
           const modeCode = ((typeof window.REducationAndroid !== 'undefined') || /;\s*wv\)/i.test(uaStr)) ? 'K' : 'L';
@@ -12312,6 +12401,25 @@
           if (dailyKeys.length > 30) {
             dailyKeys.slice(0, dailyKeys.length - 30).forEach(function (oldDk) { delete dailyUsage[oldDk]; });
           }
+          const localMyPdfLogs = safeGet('r_edu_my_pdf_logs_' + snap.userKey, []);
+          const localMyVidLogs = safeGet('r_edu_my_video_logs_v1', []);
+          const localMyTstLogs = safeGet('r_edu_my_test_logs_v1', []);
+          const cachedUserRec = registeredUsersList.find(function (u) { return normalizeUserKey(u.name) === snap.userKey; }) || null;
+          const mergedFlushPdfLogs = dedupePdfLogs([].concat(
+            (existing && existing.pdfLogs) ? existing.pdfLogs : [],
+            (cachedUserRec && cachedUserRec.pdfLogs) ? cachedUserRec.pdfLogs : [],
+            Array.isArray(localMyPdfLogs) ? localMyPdfLogs : []
+          ));
+          const mergedFlushVidLogs = dedupeCompactLogs([].concat(
+            (existing && existing.videoLogs) ? existing.videoLogs : [],
+            (cachedUserRec && cachedUserRec.videoLogs) ? cachedUserRec.videoLogs : [],
+            Array.isArray(localMyVidLogs) ? localMyVidLogs : []
+          ), 60);
+          const mergedFlushTstLogs = dedupeCompactLogs([].concat(
+            (existing && existing.testLogs) ? existing.testLogs : [],
+            (cachedUserRec && cachedUserRec.testLogs) ? cachedUserRec.testLogs : [],
+            Array.isArray(localMyTstLogs) ? localMyTstLogs : []
+          ), 60);
           const payload = {
             key: snap.userKey,
             name: snap.name,
@@ -12323,10 +12431,10 @@
             loginCount: (existing && Number(existing.loginCount)) ? Number(existing.loginCount) : 1,
             totalUsageSec: mergedTotalSec,
             dailyUsage: dailyUsage,
-            sessions: compactTodaySessions,
-            pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : []).slice(0, 20),
-            videoLogs: dedupeCompactLogs(existing && existing.videoLogs ? existing.videoLogs : [], 20),
-            testLogs: dedupeCompactLogs(existing && existing.testLogs ? existing.testLogs : [], 20)
+            sessions: keptSessions,
+            pdfLogs: mergedFlushPdfLogs,
+            videoLogs: mergedFlushVidLogs,
+            testLogs: mergedFlushTstLogs
           };
           // Update local cache copy immediately
           const idx = registeredUsersList.findIndex(function (u) { return normalizeUserKey(u.name) === snap.userKey; });
@@ -12568,10 +12676,10 @@
         return dateKey || '-';
       }
 
-      // Groups all sessions by date: completed days automatically merge into 1 single row (Date -> Total Time used that day)!
+      // Groups all sessions by date and preserves/reconstructs back-date session windows so EVERY date box expands cleanly!
       function buildDailyUsageSummary(u) {
         const todayKey = getLocalDateKey(Date.now());
-        const sessions = dedupeSessions(u && u.sessions);
+        const sessions = dedupeSessions(u && u.sessions, 80);
         const byDate = {};
 
         // Include any previously saved dailyUsage totals
@@ -12601,7 +12709,36 @@
           byDate[dk].totalSec = Math.max(byDate[dk].totalSec, sessSumByDate[dk]);
         });
 
-        const days = Object.keys(byDate).map(function (dk) { return byDate[dk]; });
+        // For legacy back-dates that only stored totalSec (no sessions array), reconstruct time window from activity/login timestamps
+        const allActTs = []
+          .concat(Array.isArray(u && u.pdfLogs) ? u.pdfLogs.map(function (x) { return Number(x && x.at || 0); }) : [])
+          .concat(Array.isArray(u && u.testLogs) ? u.testLogs.map(function (x) { return Number(x && x.at || 0); }) : [])
+          .concat(Array.isArray(u && u.videoLogs) ? u.videoLogs.map(function (x) { return Number(x && x.at || 0); }) : []);
+        if (u && u.lastActiveAt) allActTs.push(Number(u.lastActiveAt));
+        if (u && u.firstLoginAt) allActTs.push(Number(u.firstLoginAt));
+
+        const days = Object.keys(byDate).map(function (dk) {
+          const day = byDate[dk];
+          if (day.sessions.length === 0 && day.totalSec > 0) {
+            const dayTs = allActTs.filter(function (ts) { return ts > 0 && getLocalDateKey(ts) === dk; });
+            if (dayTs.length > 0) {
+              const endTs = Math.max.apply(null, dayTs);
+              const parts = dk.split('-');
+              const dayStartMs = (parts.length === 3)
+                ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 0, 0, 0).getTime()
+                : (endTs - day.totalSec * 1000);
+              const startTs = Math.max(dayStartMs, endTs - day.totalSec * 1000);
+              day.sessions.push({
+                sessionId: 'legacy_' + dk,
+                startAt: startTs,
+                endAt: endTs,
+                durationSec: day.totalSec,
+                isEstimated: true
+              });
+            }
+          }
+          return day;
+        });
         days.sort(function (a, b) { return b.dateKey.localeCompare(a.dateKey); });
         return days;
       }
@@ -12666,26 +12803,28 @@
             const panelId = 'usageSessPanel_' + idx;
             const daysHtml = dailySummary.map(function (day, dIdx) {
               const borderCls = dIdx > 0 ? 'pt-1.5 mt-1.5 border-t border-slate-200/80' : '';
-              if (day.isToday && day.sessions.length > 0) {
-                // Today (in progress): show Today's merged total + individual live sessions (auto-merges to 1 line once day completes)
-                const subLines = day.sessions.map(function (s) {
-                  return '<div class="text-[10px] text-slate-500 whitespace-nowrap flex items-center justify-between gap-2 pl-2">' +
-                    '<span>' + formatTimeOnly(s.startAt) + ' &rarr; ' + formatTimeOnly(s.endAt) + '</span>' +
-                    '<span class="font-semibold text-slate-600">' + formatDurationShort(s.durationSec) + '</span>' +
+              const dayBoxId = 'usageDayBox_' + idx + '_' + dIdx;
+              const subLines = day.sessions.length > 0
+                ? day.sessions.map(function (s) {
+                    return '<div class="text-[10px] text-slate-500 whitespace-nowrap flex items-center justify-between gap-2 pl-2">' +
+                      '<span>' + formatTimeOnly(s.startAt) + ' &rarr; ' + formatTimeOnly(s.endAt) + (s.isEstimated ? ' <span class="text-[9px] text-slate-400">(Saved)</span>' : '') + '</span>' +
+                      '<span class="font-semibold text-slate-600">' + formatDurationShort(s.durationSec) + '</span>' +
+                    '</div>';
+                  }).join('')
+                : '<div class="text-[10px] text-slate-500 whitespace-nowrap flex items-center justify-between gap-2 pl-2">' +
+                    '<span>Total App Usage</span>' +
+                    '<span class="font-semibold text-slate-600">' + formatDurationShort(day.totalSec) + '</span>' +
                   '</div>';
-                }).join('');
-                return '<div class="' + borderCls + '">' +
-                  '<div class="text-[11px] font-bold text-slate-800 whitespace-nowrap flex items-center justify-between gap-2">' +
-                    '<span>' + formatDateKeyLabel(day.dateKey) + ' (Today)</span>' +
-                    '<span class="text-sky-700">' + formatDurationShort(day.totalSec) + '</span>' +
-                  '</div>' +
-                  '<div class="mt-0.5 space-y-0.5">' + subLines + '</div>' +
-                '</div>';
-              }
-              // Completed Day: single clean merged line showing Date -> Total Usage Time for the whole day!
-              return '<div class="' + borderCls + ' text-[11px] text-slate-700 whitespace-nowrap flex items-center justify-between gap-3">' +
-                '<span class="font-semibold">' + formatDateKeyLabel(day.dateKey) + '</span>' +
-                '<span class="font-bold text-sky-700">' + formatDurationShort(day.totalSec) + '</span>' +
+              const isOpenDefault = day.isToday;
+              return '<div class="' + borderCls + '">' +
+                '<button type="button" data-toggle-usageday="' + dayBoxId + '" class="w-full text-[11px] font-bold text-slate-800 hover:text-indigo-700 whitespace-nowrap flex items-center justify-between gap-2 py-0.5 rounded transition">' +
+                  '<span class="inline-flex items-center gap-1">' +
+                    '<span>' + formatDateKeyLabel(day.dateKey) + (day.isToday ? ' (Today)' : '') + '</span>' +
+                    '<span data-usagechev="' + dayBoxId + '" class="text-[10px] text-slate-400">' + (isOpenDefault ? '&#9652;' : '&#9662;') + '</span>' +
+                  '</span>' +
+                  '<span class="text-sky-700">' + formatDurationShort(day.totalSec) + '</span>' +
+                '</button>' +
+                '<div id="' + dayBoxId + '" class="' + (isOpenDefault ? '' : 'hidden ') + 'mt-0.5 space-y-0.5">' + subLines + '</div>' +
               '</div>';
             }).join('');
 
@@ -12703,8 +12842,8 @@
           }
 
           const pdfLogs = dedupePdfLogs(u.pdfLogs);
-          const testLogs = dedupeCompactLogs(u.testLogs, 20);
-          const videoLogs = dedupeCompactLogs(u.videoLogs, 20);
+          const testLogs = dedupeCompactLogs(u.testLogs, 60);
+          const videoLogs = dedupeCompactLogs(u.videoLogs, 60);
           const totalActCount = pdfLogs.length + testLogs.length + videoLogs.length;
 
           let activityHtml = '<span class="text-[11px] text-slate-400">No activity yet</span>';
@@ -12724,8 +12863,9 @@
               const pdfCol = dObj.pdf.length
                 ? dObj.pdf.map(function (lg) {
                     const isGal = String(lg.action || '').indexOf('Gallery') !== -1 || String(lg.action || '').indexOf('Download') !== -1;
+                    const cntBadge = (Number(lg.cnt || 1) > 1) ? (' ' + Number(lg.cnt) + 'x') : '';
                     return '<div class="text-[10px] leading-tight py-0.5 border-b border-slate-100 last:border-0">' +
-                      '<span class="font-bold ' + (isGal ? 'text-emerald-700' : 'text-indigo-700') + '">' + (isGal ? '[DL] ' : '[Open] ') + '</span>' +
+                      '<span class="font-bold ' + (isGal ? 'text-emerald-700' : 'text-indigo-700') + '">' + (isGal ? '[DL' + cntBadge + '] ' : '[Open' + cntBadge + '] ') + '</span>' +
                       '<span class="text-slate-800 break-words">' + escapeHtml(lg.title || 'PDF') + '</span>' +
                     '</div>';
                   }).join('')
@@ -12833,6 +12973,17 @@
               }
             });
           }
+          tr.querySelectorAll('[data-toggle-usageday]').forEach(function (uDayBtn) {
+            uDayBtn.addEventListener('click', function () {
+              const uId = uDayBtn.getAttribute('data-toggle-usageday');
+              const uBox = tr.querySelector('#' + uId);
+              const uChev = tr.querySelector('[data-usagechev="' + uId + '"]');
+              if (uBox) {
+                const nowOpen = uBox.classList.toggle('hidden') === false;
+                if (uChev) uChev.innerHTML = nowOpen ? '&#9652;' : '&#9662;';
+              }
+            });
+          });
           tr.querySelectorAll('[data-toggle-pdfday]').forEach(function (dayBtn) {
             dayBtn.addEventListener('click', function () {
               const dId = dayBtn.getAttribute('data-toggle-pdfday');
@@ -14118,7 +14269,8 @@
             const arr = Array.isArray(tLogs) ? tLogs.slice() : [];
             const shortT = String(t.title || 'Mock Test').slice(0, 45);
             const scoreStr = String(rawScore) + '/' + String(maxMarks);
-            const exIdx = arr.findIndex(function (x) { return x && x.id === t.id; });
+            const todayKeyT = getLocalDateKey(resObj.submittedAt);
+            const exIdx = arr.findIndex(function (x) { return x && x.id === t.id && getLocalDateKey(x.at || 0) === todayKeyT; });
             if (exIdx >= 0) {
               arr[exIdx].cnt = (Number(arr[exIdx].cnt) || 1) + 1;
               arr[exIdx].at = resObj.submittedAt;
@@ -14128,7 +14280,7 @@
             } else {
               arr.unshift({ id: t.id, t: shortT, s: scoreStr, at: resObj.submittedAt, cnt: 1 });
             }
-            const trimmedT = arr.slice(0, 20);
+            const trimmedT = arr.slice(0, 60);
             safeSet('r_edu_my_test_logs_v1', trimmedT);
             fetch(getUsersApiBase() + '/' + encodeURIComponent(normalizeUserKey(state.activeUser.name)) + '.json', {
               method: 'PATCH',
@@ -14887,7 +15039,8 @@
             const logs = safeGet('r_edu_my_video_logs_v1', []);
             const arr = Array.isArray(logs) ? logs.slice() : [];
             const shortT = String(v.title || 'Video').slice(0, 60);
-            const exIdx = arr.findIndex(function (x) { return x && x.id === v.id; });
+            const todayKeyV = getLocalDateKey(now);
+            const exIdx = arr.findIndex(function (x) { return x && x.id === v.id && getLocalDateKey(x.at || 0) === todayKeyV; });
             if (exIdx >= 0) {
               arr[exIdx].cnt = (Number(arr[exIdx].cnt) || 1) + 1;
               arr[exIdx].at = now;
@@ -14897,7 +15050,7 @@
             } else {
               arr.unshift({ id: v.id, t: shortT, at: now, cnt: 1 });
             }
-            const trimmed = arr.slice(0, 20);
+            const trimmed = arr.slice(0, 60);
             safeSet('r_edu_my_video_logs_v1', trimmed);
             const uUrl = getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json';
             await fetch(uUrl, {
