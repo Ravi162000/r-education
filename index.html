@@ -15994,7 +15994,16 @@
         });
       }
       const HOSTED_DR_EDU_APK_URL = 'https://ravi162000.github.io/r-education/DR_Education.apk';
+      const EXTERNAL_BROWSER_APK_URL = 'https://raw.githubusercontent.com/Ravi162000/r-education/main/DR_Education.apk';
+      function isInsideAndroidWebView() {
+        try {
+          if (window.AndroidBridge || window.AndroidDownloader) return true;
+          const ua = navigator.userAgent || '';
+          return /;\s*wv\)/i.test(ua) || (/Android/i.test(ua) && /Version\/\d+\.\d+/i.test(ua) && !/Chrome\/\d+/i.test(ua));
+        } catch (e) { return false; }
+      }
       function getDirectApkDownloadUrl() {
+        if (isInsideAndroidWebView()) return EXTERNAL_BROWSER_APK_URL;
         if (location.protocol === 'http:' || location.protocol === 'https:') {
           try { return new URL('./DR_Education.apk', location.href).href; } catch (e) {}
         }
@@ -16100,28 +16109,48 @@
           const sizeEl = document.getElementById('apkDlSizeText');
           const etaEl = document.getElementById('apkDlEtaText');
 
+          // Inside Android APK WebView: hand off to Chrome/External Browser via raw.githubusercontent.com
+          // so the WebView's PDF-only DownloadListener is bypassed and real DR_Education.apk downloads cleanly!
+          if (isInsideAndroidWebView()) {
+            try {
+              const a = document.createElement('a');
+              a.href = EXTERNAL_BROWSER_APK_URL;
+              a.rel = 'noopener';
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+
+              if (card) card.classList.remove('hidden');
+              if (title) title.textContent = 'Downloading DR_Education.apk in Browser...';
+              if (pctEl) pctEl.textContent = 'Live';
+              if (bar) bar.style.width = '100%';
+              if (sizeEl) sizeEl.innerHTML = 'Check phone Notification bar &bull; <a href="' + EXTERNAL_BROWSER_APK_URL + '" rel="noopener" class="underline text-sky-300 font-bold">Tap here if not started</a>';
+              if (etaEl) etaEl.textContent = '2.82 MB';
+              showToast('Downloading DR_Education.apk — check phone Notification bar!');
+              return;
+            } catch (e) {}
+          }
+
           if (location.protocol === 'http:' || location.protocol === 'https:') {
             try {
               const absApkUrl = new URL('./DR_Education.apk', location.href).href;
               const headRes = await fetch(absApkUrl, { method: 'HEAD', cache: 'no-store' });
               if (headRes.ok) {
-                // Trigger NATIVE browser/Android DownloadManager directly via real HTTPS URL
-                // (Shows live progress + completion in phone Notification Center & saves to File Manager!)
                 const a = document.createElement('a');
                 a.href = absApkUrl;
-                a.download = 'DR_Education_v2_1.apk';
+                a.download = 'DR_Education.apk';
                 a.rel = 'noopener';
                 document.body.appendChild(a);
                 a.click();
                 a.remove();
 
                 if (card) card.classList.remove('hidden');
-                if (title) title.textContent = 'Downloading via System Download Manager...';
+                if (title) title.textContent = 'Downloading DR_Education.apk...';
                 if (pctEl) pctEl.textContent = 'Live';
                 if (bar) bar.style.width = '100%';
                 if (sizeEl) sizeEl.innerHTML = 'Check phone Notification bar &bull; <a href="' + absApkUrl + '" target="_blank" rel="noopener" class="underline text-sky-300 font-bold">Tap here if not started</a>';
                 if (etaEl) etaEl.textContent = '2.82 MB';
-                showToast('Downloading DR_Education_v2_1.apk — check phone Notification bar!');
+                showToast('Downloading DR_Education.apk — check phone Notification bar!');
                 return;
               }
             } catch (e) {}
