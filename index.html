@@ -12280,13 +12280,49 @@
         });
         Object.keys(map).forEach(function (k) { out.push(map[k]); });
         out.sort(function (a, b) { return (b.startAt || 0) - (a.startAt || 0); });
-        return out.slice(0, maxLen || 80);
+        return out.slice(0, maxLen || 400);
+      }
+
+      function flattenDailySessions(dailySessionsObj) {
+        const out = [];
+        if (dailySessionsObj && typeof dailySessionsObj === 'object') {
+          Object.keys(dailySessionsObj).forEach(function (dk) {
+            const val = dailySessionsObj[dk];
+            if (Array.isArray(val)) {
+              val.forEach(function (s) { if (s) out.push(s); });
+            } else if (val && typeof val === 'object') {
+              Object.keys(val).forEach(function (k) { if (val[k]) out.push(val[k]); });
+            }
+          });
+        }
+        return out;
+      }
+
+      function buildDailySessionsMap(dailySessionsObj, flatSessions) {
+        const combined = dedupeSessions([].concat(flattenDailySessions(dailySessionsObj), Array.isArray(flatSessions) ? flatSessions : []), 800);
+        const byDate = {};
+        combined.forEach(function (s) {
+          const dk = getLocalDateKey(s.startAt);
+          if (!byDate[dk]) byDate[dk] = [];
+          byDate[dk].push(s);
+        });
+        const keys = Object.keys(byDate).sort();
+        if (keys.length > 30) {
+          keys.slice(0, keys.length - 30).forEach(function (oldDk) { delete byDate[oldDk]; });
+        }
+        Object.keys(byDate).forEach(function (dk) {
+          byDate[dk] = dedupeSessions(byDate[dk], 60);
+        });
+        return { dailySessions: byDate, allSessions: dedupeSessions(combined, 400) };
       }
 
       function computeTotalUsageSec(u) {
-        const sessions = dedupeSessions(u && u.sessions, 80);
+        const sessions = dedupeSessions([].concat(flattenDailySessions(u && u.dailySessions), (u && u.sessions) ? u.sessions : []), 400);
         const sumSess = sessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0);
-        return Math.max(sumSess, Number(u && u.totalUsageSec ? u.totalUsageSec : 0));
+        const dailySum = (u && u.dailyUsage && typeof u.dailyUsage === 'object')
+          ? Object.keys(u.dailyUsage).reduce(function (acc, dk) { return acc + (Number(u.dailyUsage[dk]) || 0); }, 0)
+          : 0;
+        return Math.max(sumSess, dailySum, Number(u && u.totalUsageSec ? u.totalUsageSec : 0));
       }
 
       function dedupeCompactLogs(arr, maxLen) {
@@ -12325,12 +12361,29 @@
         const b = (extraRec && typeof extraRec === 'object') ? extraRec : {};
         const firsts = [a.firstLoginAt, b.firstLoginAt].filter(function (v) { return Number(v) > 0; });
         const lasts = [a.lastActiveAt, b.lastActiveAt, now].filter(function (v) { return Number(v) > 0; });
-        const mergedSessions = dedupeSessions([].concat(a.sessions || [], b.sessions || []));
+        const sessPack = buildDailySessionsMap(
+          Object.assign({}, a.dailySessions || {}, b.dailySessions || {}),
+          [].concat(flattenDailySessions(a.dailySessions), flattenDailySessions(b.dailySessions), a.sessions || [], b.sessions || [])
+        );
+        const mergedSessions = sessPack.allSessions;
+        const mergedDailySessions = sessPack.dailySessions;
+        const mergedDailyUsage = Object.assign({}, a.dailyUsage || {});
+        if (b.dailyUsage && typeof b.dailyUsage === 'object') {
+          Object.keys(b.dailyUsage).forEach(function (dk) {
+            mergedDailyUsage[dk] = Math.max(Number(mergedDailyUsage[dk] || 0), Number(b.dailyUsage[dk] || 0));
+          });
+        }
+        Object.keys(mergedDailySessions).forEach(function (dk) {
+          const daySum = mergedDailySessions[dk].reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0);
+          mergedDailyUsage[dk] = Math.max(Number(mergedDailyUsage[dk] || 0), daySum);
+        });
         const mergedLogs = dedupePdfLogs([].concat(a.pdfLogs || [], b.pdfLogs || []));
-        const mergedVideoLogs = dedupeCompactLogs([].concat(a.videoLogs || [], b.videoLogs || []), 20);
-        const mergedTestLogs = dedupeCompactLogs([].concat(a.testLogs || [], b.testLogs || []), 20);
+        const mergedVideoLogs = dedupeCompactLogs([].concat(a.videoLogs || [], b.videoLogs || []), 60);
+        const mergedTestLogs = dedupeCompactLogs([].concat(a.testLogs || [], b.testLogs || []), 60);
+        const dailyUsageSum = Object.keys(mergedDailyUsage).reduce(function (acc, dk) { return acc + (Number(mergedDailyUsage[dk]) || 0); }, 0);
         const totalSec = Math.max(
           mergedSessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0),
+          dailyUsageSum,
           Number(a.totalUsageSec || 0),
           Number(b.totalUsageSec || 0)
         );
@@ -12344,6 +12397,8 @@
           lastActiveAt: Math.max.apply(null, lasts),
           loginCount: Math.max(1, Number(a.loginCount || 0) + Number(b.loginCount || 0)),
           totalUsageSec: totalSec,
+          dailyUsage: mergedDailyUsage,
+          dailySessions: mergedDailySessions,
           sessions: mergedSessions,
           pdfLogs: mergedLogs,
           videoLogs: mergedVideoLogs,
@@ -12357,7 +12412,16 @@
         activeUsageSession.endAt = now;
         activeUsageSession.durationSec = Math.max(1, Math.round((now - activeUsageSession.startAt) / 1000));
         const snap = Object.assign({}, activeUsageSession);
-        const url = getUsersApiBase() + '/' + encodeURIComponent(snap.userKey) + '.json';
+        const baseUserUrl = getUsersApiBase() + '/' + encodeURIComponent(snap.userKey);
+        const url = baseUserUrl + '.json';
+        const selfCacheKey = 'r_edu_my_user_record_' + snap.userKey;
+        const curSessObj = {
+          sessionId: snap.sessionId,
+          role: snap.role,
+          startAt: snap.startAt,
+          endAt: snap.endAt,
+          durationSec: snap.durationSec
+        };
         try {
           let existing = null;
           if (!isClosing) {
@@ -12365,35 +12429,50 @@
               const g = await fetch(url + '?t=' + now, { cache: 'no-store' });
               if (g.ok) existing = await g.json();
             } catch (e) {}
-          } else {
-            // Use cached record if available so keepalive PUT finishes reliably before app closes
-            existing = registeredUsersList.find(function (u) { return normalizeUserKey(u.name) === snap.userKey; }) || null;
           }
-          const sessions = dedupeSessions([].concat(existing && existing.sessions ? existing.sessions : [], [{
-            sessionId: snap.sessionId,
-            role: snap.role,
-            startAt: snap.startAt,
-            endAt: snap.endAt,
-            durationSec: snap.durationSec
-          }]));
+          if (!existing) {
+            existing = registeredUsersList.find(function (u) { return normalizeUserKey(u.name) === snap.userKey; })
+              || safeGet(selfCacheKey, null);
+          }
+          // If closing before any cached record exists, PATCH only today's session node so back-dates in Firebase are NEVER overwritten!
+          if (isClosing && !existing) {
+            const dkToday = getLocalDateKey(snap.startAt);
+            try {
+              fetch(baseUserUrl + '/dailySessions/' + encodeURIComponent(dkToday) + '/' + encodeURIComponent(snap.sessionId) + '.json', {
+                method: 'PUT',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(curSessObj)
+              });
+              fetch(url, {
+                method: 'PATCH',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lastActiveAt: now })
+              });
+            } catch (e) {}
+            return;
+          }
+          const sessPack = buildDailySessionsMap(
+            existing && existing.dailySessions ? existing.dailySessions : {},
+            [].concat(existing && existing.sessions ? existing.sessions : [], [curSessObj])
+          );
+          const sessions = sessPack.allSessions;
+          const dailySessions = sessPack.dailySessions;
           const totalSec = Math.max(
             sessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0),
             Number(existing && existing.totalUsageSec ? existing.totalUsageSec : 0)
           );
           const dailyUsage = Object.assign({}, (existing && existing.dailyUsage) ? existing.dailyUsage : {});
-          const daySums = {};
-          sessions.forEach(function (s) {
-            const dk = getLocalDateKey(s.startAt);
-            daySums[dk] = (daySums[dk] || 0) + (Number(s.durationSec) || 0);
-          });
-          Object.keys(daySums).forEach(function (dk) {
-            dailyUsage[dk] = Math.max(Number(dailyUsage[dk] || 0), daySums[dk]);
+          Object.keys(dailySessions).forEach(function (dk) {
+            const dkSum = dailySessions[dk].reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0);
+            dailyUsage[dk] = Math.max(Number(dailyUsage[dk] || 0), dkSum);
           });
           const mergedTotalSec = Math.max(
             totalSec,
             Object.keys(dailyUsage).reduce(function (acc, dk) { return acc + (Number(dailyUsage[dk]) || 0); }, 0)
           );
-          const keptSessions = dedupeSessions(sessions, 80);
+          const keptSessions = sessions;
           const uaStr = navigator.userAgent || '';
           const devCode = /android/i.test(uaStr) ? 'A' : (/iphone|ipad|ipod/i.test(uaStr) ? 'I' : (/windows/i.test(uaStr) ? 'W' : (/mac/i.test(uaStr) ? 'M' : 'O')));
           const modeCode = ((typeof window.REducationAndroid !== 'undefined') || /;\s*wv\)/i.test(uaStr)) ? 'K' : 'L';
@@ -12431,12 +12510,14 @@
             loginCount: (existing && Number(existing.loginCount)) ? Number(existing.loginCount) : 1,
             totalUsageSec: mergedTotalSec,
             dailyUsage: dailyUsage,
+            dailySessions: dailySessions,
             sessions: keptSessions,
             pdfLogs: mergedFlushPdfLogs,
             videoLogs: mergedFlushVidLogs,
             testLogs: mergedFlushTstLogs
           };
-          // Update local cache copy immediately
+          // Update local self-cache & registry cache immediately so closing never loses back-dates
+          safeSet(selfCacheKey, payload);
           const idx = registeredUsersList.findIndex(function (u) { return normalizeUserKey(u.name) === snap.userKey; });
           if (idx >= 0) registeredUsersList[idx] = payload;
           else registeredUsersList.unshift(payload);
@@ -12473,6 +12554,11 @@
           durationSec: 1
         };
         if (usageHeartbeatTimer) clearInterval(usageHeartbeatTimer);
+        setTimeout(function () {
+          if (activeUsageSession && activeUsageSession.userKey === userKey) {
+            flushUsageSession(false);
+          }
+        }, 4000);
         usageHeartbeatTimer = setInterval(function () {
           if (document.visibilityState === 'visible' && activeUsageSession) {
             flushUsageSession(false);
@@ -12520,9 +12606,21 @@
             endAt: now,
             durationSec: Math.max(1, Math.round((now - activeUsageSession.startAt) / 1000))
           }] : [];
-          const sessions = dedupeSessions([].concat(existing && existing.sessions ? existing.sessions : [], curSess));
+          const sessPackR = buildDailySessionsMap(
+            existing && existing.dailySessions ? existing.dailySessions : {},
+            [].concat(existing && existing.sessions ? existing.sessions : [], curSess)
+          );
+          const sessions = sessPackR.allSessions;
+          const dailySessionsR = sessPackR.dailySessions;
+          const dailyUsageR = Object.assign({}, (existing && existing.dailyUsage) ? existing.dailyUsage : {});
+          Object.keys(dailySessionsR).forEach(function (dk) {
+            const dkSum = dailySessionsR[dk].reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0);
+            dailyUsageR[dk] = Math.max(Number(dailyUsageR[dk] || 0), dkSum);
+          });
+          const dailyUsageSumR = Object.keys(dailyUsageR).reduce(function (acc, dk) { return acc + (Number(dailyUsageR[dk]) || 0); }, 0);
           const totalSec = Math.max(
             sessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0),
+            dailyUsageSumR,
             Number(existing && existing.totalUsageSec ? existing.totalUsageSec : 0)
           );
 
@@ -12539,11 +12637,19 @@
             lastActiveAt: now,
             loginCount: (existing && Number(existing.loginCount)) ? (Number(existing.loginCount) + 1) : 1,
             totalUsageSec: totalSec,
+            dailyUsage: dailyUsageR,
+            dailySessions: dailySessionsR,
             sessions: sessions,
             pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : []),
-            videoLogs: dedupeCompactLogs(existing && existing.videoLogs ? existing.videoLogs : [], 20),
-            testLogs: dedupeCompactLogs(existing && existing.testLogs ? existing.testLogs : [], 20)
+            videoLogs: dedupeCompactLogs(existing && existing.videoLogs ? existing.videoLogs : [], 60),
+            testLogs: dedupeCompactLogs(existing && existing.testLogs ? existing.testLogs : [], 60)
           };
+
+          safeSet('r_edu_my_user_record_' + userKey, record);
+          const regIdx = registeredUsersList.findIndex(function (u) { return normalizeUserKey(u.name) === userKey; });
+          if (regIdx >= 0) registeredUsersList[regIdx] = record;
+          else registeredUsersList.unshift(record);
+          safeSet(STORAGE_KEY_USERS_CACHE, registeredUsersList);
 
           await fetch(url, {
             method: 'PUT',
@@ -12630,11 +12736,13 @@
                 if (u && u.name) {
                   const nk = normalizeUserKey(u.name);
                   if (!mergedMap[nk]) {
+                    const uPack = buildDailySessionsMap(u.dailySessions || {}, u.sessions || []);
                     mergedMap[nk] = Object.assign({}, u, {
-                      sessions: dedupeSessions(u.sessions),
+                      dailySessions: uPack.dailySessions,
+                      sessions: uPack.allSessions,
                       pdfLogs: dedupePdfLogs(u.pdfLogs),
-                      videoLogs: dedupeCompactLogs(u.videoLogs, 20),
-                      testLogs: dedupeCompactLogs(u.testLogs, 20)
+                      videoLogs: dedupeCompactLogs(u.videoLogs, 60),
+                      testLogs: dedupeCompactLogs(u.testLogs, 60)
                     });
                     mergedMap[nk].totalUsageSec = computeTotalUsageSec(mergedMap[nk]);
                   } else {
@@ -12676,10 +12784,10 @@
         return dateKey || '-';
       }
 
-      // Groups all sessions by date and preserves/reconstructs back-date session windows so EVERY date box expands cleanly!
+      // Groups all sessions by date (from dailySessions + sessions) and reconstructs back-date session windows so EVERY date box expands cleanly!
       function buildDailyUsageSummary(u) {
         const todayKey = getLocalDateKey(Date.now());
-        const sessions = dedupeSessions(u && u.sessions, 80);
+        const sessions = dedupeSessions([].concat(flattenDailySessions(u && u.dailySessions), (u && u.sessions) ? u.sessions : []), 800);
         const byDate = {};
 
         // Include any previously saved dailyUsage totals
@@ -12694,7 +12802,7 @@
           });
         }
 
-        // Aggregate sessions per date
+        // Aggregate all exact sessions per date
         const sessSumByDate = {};
         sessions.forEach(function (s) {
           const dk = getLocalDateKey(s.startAt);
@@ -12709,7 +12817,7 @@
           byDate[dk].totalSec = Math.max(byDate[dk].totalSec, sessSumByDate[dk]);
         });
 
-        // For legacy back-dates that only stored totalSec (no sessions array), reconstruct time window from activity/login timestamps
+        // For legacy back-dates that only stored totalSec (before dailySessions), reconstruct session windows from activity/login timestamps
         const allActTs = []
           .concat(Array.isArray(u && u.pdfLogs) ? u.pdfLogs.map(function (x) { return Number(x && x.at || 0); }) : [])
           .concat(Array.isArray(u && u.testLogs) ? u.testLogs.map(function (x) { return Number(x && x.at || 0); }) : [])
@@ -12720,21 +12828,47 @@
         const days = Object.keys(byDate).map(function (dk) {
           const day = byDate[dk];
           if (day.sessions.length === 0 && day.totalSec > 0) {
-            const dayTs = allActTs.filter(function (ts) { return ts > 0 && getLocalDateKey(ts) === dk; });
+            const dayTs = allActTs
+              .filter(function (ts) { return ts > 0 && getLocalDateKey(ts) === dk; })
+              .sort(function (a, b) { return a - b; });
+            const parts = dk.split('-');
+            const dayStartMs = (parts.length === 3)
+              ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 0, 0, 0).getTime()
+              : 0;
             if (dayTs.length > 0) {
-              const endTs = Math.max.apply(null, dayTs);
-              const parts = dk.split('-');
-              const dayStartMs = (parts.length === 3)
-                ? new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 0, 0, 0).getTime()
-                : (endTs - day.totalSec * 1000);
-              const startTs = Math.max(dayStartMs, endTs - day.totalSec * 1000);
-              day.sessions.push({
-                sessionId: 'legacy_' + dk,
-                startAt: startTs,
-                endAt: endTs,
-                durationSec: day.totalSec,
-                isEstimated: true
+              // Cluster timestamps separated by > 5 min into separate study sessions
+              const clusters = [];
+              dayTs.forEach(function (ts) {
+                const lastCl = clusters.length ? clusters[clusters.length - 1] : null;
+                if (!lastCl || (ts - lastCl.end) > 300000) {
+                  clusters.push({ start: ts, end: ts, count: 1 });
+                } else {
+                  lastCl.end = ts;
+                  lastCl.count += 1;
+                }
               });
+              const rawSpanSec = clusters.reduce(function (acc, c) {
+                return acc + Math.max(60, Math.round((c.end - c.start) / 1000) + 60);
+              }, 0);
+              let remainingSec = day.totalSec;
+              clusters.forEach(function (c, cIdx) {
+                const isLast = cIdx === clusters.length - 1;
+                const estWeight = Math.max(60, Math.round((c.end - c.start) / 1000) + 60);
+                const segSec = isLast
+                  ? Math.max(1, remainingSec)
+                  : Math.max(1, Math.round((day.totalSec * estWeight) / Math.max(1, rawSpanSec)));
+                remainingSec = Math.max(0, remainingSec - segSec);
+                const segEnd = c.end;
+                const segStart = Math.max(dayStartMs || (segEnd - segSec * 1000), segEnd - segSec * 1000);
+                day.sessions.push({
+                  sessionId: 'legacy_' + dk + '_' + cIdx,
+                  startAt: segStart,
+                  endAt: segEnd,
+                  durationSec: segSec,
+                  isEstimated: true
+                });
+              });
+              day.sessions.sort(function (a, b) { return (b.startAt || 0) - (a.startAt || 0); });
             }
           }
           return day;
@@ -12812,7 +12946,7 @@
                     '</div>';
                   }).join('')
                 : '<div class="text-[10px] text-slate-500 whitespace-nowrap flex items-center justify-between gap-2 pl-2">' +
-                    '<span>Total App Usage</span>' +
+                    '<span>Session Recorded (Legacy log)</span>' +
                     '<span class="font-semibold text-slate-600">' + formatDurationShort(day.totalSec) + '</span>' +
                   '</div>';
               const isOpenDefault = day.isToday;
