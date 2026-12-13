@@ -95,6 +95,23 @@
     body.dark-mode #homeDailyQuoteText {
       color: #fef3c7 !important;
     }
+    body.dark-mode #homeStudyStreakBar {
+      background: linear-gradient(135deg, #172554 0%, #0f172a 60%, #1e1b4b 100%) !important;
+      border-color: #38bdf8 !important;
+    }
+    body.dark-mode #homeStudyStreakMsg {
+      color: #e0f2fe !important;
+    }
+    body.dark-mode #homeBroadcastBanner {
+      background: linear-gradient(135deg, #3b0764 0%, #1e1b4b 60%, #0f172a 100%) !important;
+      border-color: #a855f7 !important;
+    }
+    body.dark-mode #homeBroadcastTitle {
+      color: #f5d0fe !important;
+    }
+    body.dark-mode #homeBroadcastBody {
+      color: #f8fafc !important;
+    }
     body.dark-mode #adminPanel {
       background-color: #1e1b4b !important;
       border-color: #3730a3 !important;
@@ -326,15 +343,43 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
     <!-- === NEW BRANDED HOME PAGE (DR.Education Logo + Time Greeting + Editable PDF Notes & Test Boxes) === -->
     <section id="homeDashboardSection" class="space-y-4 animate-fade-in">
-      <!-- Left-Aligned Bold Greeting ABOVE the Blue Box (synced with Phone Clock) -->
+      <!-- Left-Aligned Bold Greeting + Snapchat-Style Study Streak Pill (synced with Phone Clock) -->
       <div class="text-left space-y-1 px-1">
-        <div class="flex items-center gap-2 flex-wrap">
-          <h2 id="homeGreetingLine" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Good Morning, Student!</h2>
-          <button id="btnHomeEditMyName" type="button" title="Change Your Name" class="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-          </button>
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <h2 id="homeGreetingLine" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Good Morning, Student!</h2>
+            <button id="btnHomeEditMyName" type="button" title="Change Your Name" class="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnHomeStreakPill" type="button" title="Daily Study Streak (Tap for Milestones &amp; Restores)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-orange-500 to-rose-500 text-white text-xs sm:text-sm font-extrabold shadow-md hover:scale-105 active:scale-95 transition">
+              <span class="text-[11px] sm:text-xs font-bold opacity-95">Study Streak</span>
+              <span id="homeStreakFlame">&#128293;</span>
+              <span id="homeStreakNum" class="font-black">1</span>
+              <span id="homeStreakTierIcon" class="hidden text-xs"></span>
+            </button>
+            <button id="btnQuickRestoreStreak" type="button" title="Restore Broken Streak" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-900 text-[11px] font-extrabold shadow-sm animate-pulse transition">
+              &#8635; Restore
+            </button>
+          </div>
         </div>
         <p id="homeGreetingSub" class="text-xs sm:text-sm text-slate-600 font-medium">Welcome to DR.Education &mdash; Choose a section below to start studying.</p>
+      </div>
+
+      <!-- Official Broadcast / Smart Study Alert Banner (Visible to BOTH Students & Admin) -->
+      <div id="homeBroadcastBanner" class="hidden w-full rounded-2xl bg-gradient-to-r from-fuchsia-50 via-indigo-50 to-sky-50 border-2 border-indigo-400/90 px-4 py-3 shadow-md flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0 flex-1">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-fuchsia-600 text-white flex items-center justify-center shrink-0 shadow-sm text-base">&#128226;</div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <p id="homeBroadcastTitle" class="text-xs sm:text-sm font-extrabold text-indigo-900">DR.Education Alert</p>
+              <span id="homeBroadcastTime" class="text-[10px] font-semibold text-slate-500"></span>
+            </div>
+            <p id="homeBroadcastBody" class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug mt-0.5 break-words"></p>
+          </div>
+        </div>
+        <button id="btnDismissBroadcastBanner" type="button" title="Dismiss Alert" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-white/60 shrink-0 transition">&#10005;</button>
       </div>
 
       <!-- Daily Motivational Quote Box (High-Contrast Spotlight in Light & Dark Mode) -->
@@ -346,6 +391,7 @@
           <p id="homeDailyQuoteText" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug"></p>
         </div>
       </div>
+
 
       <!-- Top Branded Card: Centered DR.Education Logo + Home Boxes -->
       <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-7 shadow-xl space-y-5">
@@ -366,6 +412,10 @@
           <button id="btnHomeOpenUsersReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-sm transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             Users Report
+          </button>
+          <button id="btnHomeOpenBroadcastModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold shadow-sm transition">
+            <span>&#128226;</span>
+            Send Alert
           </button>
           <span class="text-[11px] text-indigo-200 font-medium">Tap pencil on any box to Edit or Remove</span>
         </div>
@@ -938,10 +988,11 @@
           </label>
         </div>
 
-        <!-- Optional Online PDF Link (Google Drive / Telegram / Direct Link for large PDFs) -->
+        <!-- Optional Online PDF or Whole Google Drive Folder Link (1-Click Folder Import!) -->
         <div>
-          <label for="pdfRemoteUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">Or Paste Online PDF / Google Drive Link (Optional for very large PDFs)</label>
-          <input id="pdfRemoteUrlInput" type="url" placeholder="https://drive.google.com/... or direct .pdf URL (optional)" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label for="pdfRemoteUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">Or Paste Google Drive PDF / <span class="text-indigo-600 font-bold">Whole Folder Link</span> (0 KB Firebase Storage)</label>
+          <input id="pdfRemoteUrlInput" type="url" placeholder="Google Drive Folder link (.../drive/folders/...) ya single PDF link" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p id="driveFolderDetectedHint" class="hidden text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5 mt-1.5">&#128193; Google Drive Folder detected! Publish dabate hi folder ke andar ki saari PDFs automatically import ho jayengi (Subject blank chhodne par Drive Folder ke naam ka box ban jayega).</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2193,6 +2244,100 @@
   </div>
 
   <!-- Install App Modal (Android APK + Add to Home Screen + Apple iPhone/iPad Safari PWA) -->
+  <!-- Snapchat-Style Daily Study Streak & 5 Monthly Restores Modal -->
+  <div id="studyStreakModal" class="hidden fixed inset-0 z-[82] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div id="streakModalHeader" class="bg-gradient-to-br from-orange-500 via-rose-500 to-amber-500 text-white p-5 text-center relative">
+        <button id="closeStudyStreakModal" type="button" class="absolute top-3 right-3 p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition">&#10005;</button>
+        <div id="streakModalBigIcon" class="text-4xl leading-none mb-1">&#128293;</div>
+        <div id="streakModalBigCount" class="text-4xl font-black tracking-tight">1</div>
+        <div id="streakModalTierTitle" class="text-xs font-extrabold uppercase tracking-wider text-white/90 mt-0.5">Day Study Streak</div>
+      </div>
+      <div class="p-5 space-y-4">
+        <p id="streakModalMessage" class="text-xs sm:text-sm font-semibold text-slate-700 text-center leading-relaxed"></p>
+
+        <!-- Stats Row: Best Streak + Monthly Restores Left -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-2xl bg-slate-50 border border-slate-200 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Best Streak</div>
+            <div id="streakModalBestVal" class="text-lg font-extrabold text-slate-900 mt-0.5">&#128293; 1</div>
+          </div>
+          <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-center">
+            <div class="text-[10px] font-bold uppercase text-amber-700">Monthly Restores</div>
+            <div id="streakModalRestoresVal" class="text-lg font-extrabold text-amber-900 mt-0.5">5 / 5</div>
+          </div>
+        </div>
+
+        <!-- Restore Broken Streak Action Box (Shown when a streak broke & monthly restores remain) -->
+        <div id="streakModalRestoreBox" class="hidden rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 p-3.5 text-center space-y-2">
+          <p id="streakModalRestoreDesc" class="text-xs font-bold text-amber-900"></p>
+          <button id="btnModalRestoreStreak" type="button" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">&#8635; Restore My Streak Now</button>
+        </div>
+
+        <!-- Milestone Tiers Preview (10, 20, 30, 50, 100+) -->
+        <div class="space-y-1.5">
+          <p class="text-[11px] font-extrabold text-slate-500 uppercase tracking-wide">Streak Milestones</p>
+          <div id="streakMilestonesGrid" class="grid grid-cols-5 gap-1.5 text-center"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Broadcast Notification & Auto Daily Reminder Modal -->
+  <div id="adminBroadcastModal" class="hidden fixed inset-0 z-[82] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in max-h-[90vh] flex flex-col">
+      <div class="bg-gradient-to-r from-indigo-900 via-fuchsia-800 to-indigo-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold flex items-center gap-2"><span>&#128226;</span> Send Alert to All Users</h3>
+          <p class="text-[11px] text-indigo-100 mt-0.5">Students + Admin dono ke phone par alert jayega</p>
+        </div>
+        <button id="closeAdminBroadcastModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition">&#10005;</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
+        <!-- Auto Daily Smart Reminder Toggle -->
+        <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-xs font-extrabold text-emerald-900">Auto Daily Study Reminder</p>
+            <p class="text-[11px] text-emerald-800/80 leading-snug">Subah &amp; Shaam smart study alert sabhi ko automatically bhejta hai (active users ko positive target, inactive ko comeback reminder).</p>
+          </div>
+          <label class="inline-flex items-center cursor-pointer shrink-0">
+            <input id="toggleAutoDailyReminder" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
+          </label>
+        </div>
+
+        <!-- 1-Tap Quick Templates -->
+        <div>
+          <p class="text-[11px] font-bold text-slate-600 mb-1.5">Quick Templates (1-Tap Fill):</p>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-bc-tpl="revision" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-bold text-amber-800 transition">&#128293; 10-Min Revision</button>
+            <button type="button" data-bc-tpl="newpdf" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-bold text-indigo-800 transition">&#128218; New Notes Alert</button>
+            <button type="button" data-bc-tpl="streak" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-800 transition">&#127919; Evening Target</button>
+            <button type="button" data-bc-tpl="comeback" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[11px] font-bold text-rose-800 transition">&#128170; Motivation Push</button>
+          </div>
+        </div>
+
+        <form id="adminBroadcastForm" class="space-y-3">
+          <div>
+            <label for="broadcastTitleInput" class="block text-xs font-bold text-slate-700 mb-1">Alert Title *</label>
+            <input id="broadcastTitleInput" type="text" required maxlength="80" placeholder="e.g., 🔥 Daily Study Reminder" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="broadcastMsgInput" class="block text-xs font-bold text-slate-700 mb-1">Alert Message *</label>
+            <textarea id="broadcastMsgInput" rows="3" required maxlength="280" placeholder="Apna custom message likhein..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input id="broadcastPushClosedPhones" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
+            <span>Band phones ke Notification bar me bhi push bhejein</span>
+          </label>
+          <div class="flex items-center gap-2 pt-1">
+            <button id="btnSendBroadcastNow" type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">Send Alert to All</button>
+            <button id="btnClearActiveBroadcast" type="button" class="py-2.5 px-3 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs font-bold transition">Clear Banner</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <div id="installAppModal" class="hidden fixed inset-0 z-[76] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
       <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2 bg-gradient-to-r from-indigo-600 to-slate-900 text-white">
@@ -4298,19 +4443,59 @@
           ? Math.max(0, Math.min(100, Math.round(opts.percent)))
           : (total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 0);
         const pending = total > received ? (total - received) : 0;
+        const speedBps = Math.max(0, Number(opts && opts.speedBps ? opts.speedBps : 0));
+        const etaSec = (opts && typeof opts.etaSec === 'number' && isFinite(opts.etaSec)) ? Math.max(0, Math.ceil(opts.etaSec)) : -1;
+
         const fmtMb = function (b) {
           if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(2) + ' MB';
           if (b >= 1024) return (b / 1024).toFixed(0) + ' KB';
           return b + ' B';
         };
+        const fmtSpeed = function (bps) {
+          if (bps >= 1024 * 1024) return (bps / (1024 * 1024)).toFixed(2) + ' MB/s';
+          if (bps >= 1024) return (bps / 1024).toFixed(0) + ' KB/s';
+          return '';
+        };
+        const fmtEta = function (sec) {
+          if (pct >= 100) return 'Opening...';
+          if (sec < 0) return 'Calculating time...';
+          if (sec <= 1) return '~1s left';
+          if (sec < 60) return '~' + sec + 's left';
+          const mins = Math.floor(sec / 60);
+          const rem = sec % 60;
+          return '~' + mins + 'm ' + (rem > 0 ? (rem + 's ') : '') + 'left';
+        };
+
         const circ = 2 * Math.PI * 26;
         const dashOff = (circ * (1 - pct / 100)).toFixed(1);
-        const detailLine = total > 0
-          ? '<span class="text-emerald-300 font-bold">' + fmtMb(received) + ' downloaded</span> &bull; <span class="text-amber-300 font-bold">' + fmtMb(pending) + ' pending</span> <span class="text-slate-400">(' + fmtMb(total) + ')</span>'
-          : (received > 0 ? '<span class="text-emerald-300 font-bold">' + fmtMb(received) + ' downloaded...</span>' : '<span class="text-slate-400">Connecting to server...</span>');
+        const speedText = fmtSpeed(speedBps);
+        const etaText = fmtEta(etaSec);
+
+        const statsGridHtml = total > 0
+          ? '<div class="grid grid-cols-3 gap-1.5 pt-1">' +
+              '<div class="rounded-xl bg-slate-900/70 border border-slate-700/80 px-2 py-1.5">' +
+                '<div class="text-[9px] uppercase font-bold text-slate-400">Total</div>' +
+                '<div class="text-[11px] font-extrabold text-white">' + fmtMb(total) + '</div>' +
+              '</div>' +
+              '<div class="rounded-xl bg-slate-900/70 border border-emerald-500/30 px-2 py-1.5">' +
+                '<div class="text-[9px] uppercase font-bold text-emerald-400">Downloaded</div>' +
+                '<div class="text-[11px] font-extrabold text-emerald-300">' + fmtMb(received) + '</div>' +
+              '</div>' +
+              '<div class="rounded-xl bg-slate-900/70 border border-amber-500/30 px-2 py-1.5">' +
+                '<div class="text-[9px] uppercase font-bold text-amber-400">Pending</div>' +
+                '<div class="text-[11px] font-extrabold text-amber-300">' + fmtMb(pending) + '</div>' +
+              '</div>' +
+            '</div>'
+          : '<div class="text-xs leading-relaxed pt-0.5">' + (received > 0 ? '<span class="text-emerald-300 font-bold">' + fmtMb(received) + ' downloaded...</span>' : '<span class="text-slate-400">Connecting to server...</span>') + '</div>';
+
+        const speedEtaPill =
+          '<div class="inline-flex items-center justify-center gap-2 px-3 py-1 rounded-full bg-slate-900/85 border border-sky-500/35 text-[11px] font-bold text-sky-200">' +
+            (speedText ? ('<span>&#9889; ' + speedText + '</span><span class="text-slate-500">&bull;</span>') : '') +
+            '<span class="text-amber-300">&#9201; ' + etaText + '</span>' +
+          '</div>';
 
         containerEl.innerHTML =
-          '<div class="max-w-sm mx-auto my-10 p-5 rounded-2xl bg-slate-800/95 border border-slate-700 shadow-2xl space-y-4 text-center">' +
+          '<div class="max-w-sm mx-auto my-10 p-5 rounded-2xl bg-slate-800/95 border border-slate-700 shadow-2xl space-y-3.5 text-center">' +
             '<div class="relative w-16 h-16 mx-auto flex items-center justify-center">' +
               '<svg class="w-16 h-16 -rotate-90" viewBox="0 0 60 60">' +
                 '<circle cx="30" cy="30" r="26" fill="none" stroke="#334155" stroke-width="5"></circle>' +
@@ -4318,12 +4503,13 @@
               '</svg>' +
               '<span class="absolute text-sm font-extrabold text-white">' + pct + '%</span>' +
             '</div>' +
-            '<div class="space-y-1.5">' +
+            '<div class="space-y-2">' +
               '<div class="text-sm font-bold text-white">' + escapeHtml(label) + '</div>' +
               '<div class="w-full h-2 rounded-full bg-slate-700 overflow-hidden">' +
                 '<div class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 rounded-full" style="width:' + pct + '%;transition:width 0.18s ease;"></div>' +
               '</div>' +
-              '<div class="text-xs leading-relaxed pt-0.5">' + detailLine + '</div>' +
+              statsGridHtml +
+              '<div class="pt-0.5">' + speedEtaPill + '</div>' +
             '</div>' +
           '</div>';
       }
@@ -4337,8 +4523,9 @@
           let fullB64 = '';
           let downloadedBytes = 0;
           let estTotal = expectedBytes || 0;
+          const dlStartTime = Date.now();
           if (typeof onStatus === 'function') {
-            onStatus({ label: 'Downloading PDF from DR.Education Cloud...', receivedBytes: 0, totalBytes: estTotal, percent: 2 });
+            onStatus({ label: 'Downloading PDF from DR.Education Cloud...', receivedBytes: 0, totalBytes: estTotal, percent: 2, speedBps: 0, etaSec: -1 });
           }
           for (let i = 0; i < count; i++) {
             const r = await fetch(base + '/chunks/' + i + '.json');
@@ -4350,12 +4537,18 @@
               if (!estTotal) estTotal = Math.round((downloadedBytes / (i + 1)) * count);
             }
             if (typeof onStatus === 'function') {
+              const totNow = Math.max(estTotal, downloadedBytes);
               const pct = Math.min(99, Math.round(((i + 1) / count) * 100));
+              const elapsedSec = Math.max(0.2, (Date.now() - dlStartTime) / 1000);
+              const speedBps = downloadedBytes / elapsedSec;
+              const etaSec = speedBps > 0 ? Math.max(0, (totNow - downloadedBytes) / speedBps) : -1;
               onStatus({
                 label: 'Downloading PDF from Cloud...',
                 receivedBytes: downloadedBytes,
-                totalBytes: Math.max(estTotal, downloadedBytes),
-                percent: pct
+                totalBytes: totNow,
+                percent: pct,
+                speedBps: speedBps,
+                etaSec: etaSec
               });
             }
           }
@@ -6438,6 +6631,7 @@
                 const chunks = [];
                 let received = 0;
                 let lastUiUpdate = 0;
+                const dlStartTime = Date.now();
                 while (true) {
                   const step = await reader.read();
                   if (step.done) break;
@@ -6448,7 +6642,10 @@
                     if (typeof onStatus === 'function' && (nowTs - lastUiUpdate > 120 || (totalLen > 0 && received >= totalLen))) {
                       lastUiUpdate = nowTs;
                       const pct = totalLen > 0 ? Math.min(99, Math.round((received / totalLen) * 100)) : Math.min(95, Math.round(received / 250000));
-                      onStatus({ label: 'Downloading Google Drive PDF...', receivedBytes: received, totalBytes: totalLen, percent: pct });
+                      const elapsedSec = Math.max(0.2, (nowTs - dlStartTime) / 1000);
+                      const speedBps = received / elapsedSec;
+                      const etaSec = (totalLen > received && speedBps > 0) ? ((totalLen - received) / speedBps) : (totalLen > 0 ? 0 : -1);
+                      onStatus({ label: 'Downloading Google Drive PDF...', receivedBytes: received, totalBytes: totalLen, percent: pct, speedBps: speedBps, etaSec: etaSec });
                     }
                   }
                 }
@@ -7595,13 +7792,73 @@
         }
       });
 
+      function extractGoogleDriveFolderId(urlStr) {
+        const u = String(urlStr || '').trim();
+        if (!u) return null;
+        const m1 = u.match(/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?)?folders\/([a-zA-Z0-9_-]{10,})/i);
+        if (m1 && m1[1]) return m1[1];
+        const m2 = u.match(/drive\.google\.com\/open\?[^#]*id=([a-zA-Z0-9_-]{10,})/i);
+        if (m2 && m2[1] && /folder/i.test(u)) return m2[1];
+        return null;
+      }
+
+      const remoteUrlInpEl = document.getElementById('pdfRemoteUrlInput');
+      if (remoteUrlInpEl) {
+        remoteUrlInpEl.addEventListener('input', function () {
+          const isFolder = !!extractGoogleDriveFolderId(remoteUrlInpEl.value);
+          const hint = document.getElementById('driveFolderDetectedHint');
+          const titleInp = document.getElementById('pdfTitleInput');
+          if (hint) hint.classList.toggle('hidden', !isFolder);
+          if (titleInp) {
+            if (isFolder) titleInp.removeAttribute('required');
+            else titleInp.setAttribute('required', 'required');
+          }
+        });
+      }
+
+      async function fetchGoogleDriveFolderPdfs(folderId) {
+        const gdriveApiKey = ['AIzaSy', 'B0Ikkd4-', 'UiQGFH6yUN-', 'hJ_9hhBVsZOCpA'].join('');
+        let folderName = 'Google Drive Folder';
+        try {
+          const metaRes = await fetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(folderId) + '?fields=id,name&key=' + encodeURIComponent(gdriveApiKey));
+          if (metaRes.ok) {
+            const mj = await metaRes.json();
+            if (mj && mj.name) folderName = String(mj.name).trim();
+          }
+        } catch (e) {}
+
+        const allFiles = [];
+        let pageToken = '';
+        for (let page = 0; page < 10; page++) {
+          const q = "'" + folderId + "' in parents and mimeType='application/pdf' and trashed=false";
+          const listUrl = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) +
+            '&fields=' + encodeURIComponent('nextPageToken,files(id,name,size)') +
+            '&orderBy=name&pageSize=100&key=' + encodeURIComponent(gdriveApiKey) +
+            (pageToken ? ('&pageToken=' + encodeURIComponent(pageToken)) : '');
+          const r = await fetch(listUrl);
+          if (!r.ok) {
+            const errTxt = await r.text().catch(function () { return ''; });
+            throw new Error('Drive API error (' + r.status + ') ' + errTxt.slice(0, 80));
+          }
+          const j = await r.json();
+          if (j && Array.isArray(j.files)) {
+            j.files.forEach(function (f) {
+              if (f && f.id && f.name) allFiles.push(f);
+            });
+          }
+          if (j && j.nextPageToken) pageToken = j.nextPageToken;
+          else break;
+        }
+        return { folderName: folderName, files: allFiles };
+      }
+
       document.getElementById('uploadForm').addEventListener('submit', async function (e) {
         e.preventDefault();
         if (!state.isAdmin) return;
         const file = pdfFileInput.files[0];
         const manualUrl = (document.getElementById('pdfRemoteUrlInput').value || '').trim();
         if (!file && !manualUrl) {
-          showToast('Please select a PDF file or paste an online PDF link');
+          showToast('Please select a PDF file or paste an online PDF / Drive Folder link');
           return;
         }
         if (file && file.size > MAX_DIRECT_UPLOAD_BYTES) {
@@ -7615,6 +7872,139 @@
           return;
         }
         const selectedExamObj = state.exams.find(function (ex) { return ex.name === selectedExamName; });
+
+        // === 1-Click Google Drive Whole Folder Import ===
+        const driveFolderId = (!file && manualUrl) ? extractGoogleDriveFolderId(manualUrl) : null;
+        if (driveFolderId && selectedExamObj) {
+          const btn = document.getElementById('btnSubmitUpload');
+          const progressBox = document.getElementById('playStoreUploadProgress');
+          btn.disabled = true;
+          btn.textContent = 'Importing Drive Folder...';
+          if (progressBox) progressBox.classList.remove('hidden');
+          setUploadProgressState(15, 1024, 3, 'Reading Google Drive folder PDFs...');
+          try {
+            const resData = await fetchGoogleDriveFolderPdfs(driveFolderId);
+            if (!resData.files || resData.files.length === 0) {
+              resetUploadProgressUI();
+              showToast('Folder me koi public PDF nahi mili — Drive folder par "Anyone with the link" ON karein!');
+              btn.disabled = false;
+              btn.textContent = 'Publish PDF to DR.Education';
+              return;
+            }
+            setUploadProgressState(60, 1024, 2, 'Found ' + resData.files.length + ' PDFs in "' + resData.folderName + '"...');
+
+            // Resolve or auto-create Subject Folder Box using selected Subject, inline new folder, or exact Drive Folder name!
+            let targetSubjId = (document.getElementById('pdfSubjectInput').value || '').trim();
+            const customFolderName = (document.getElementById('uploadNewSubjectNameInput') ? document.getElementById('uploadNewSubjectNameInput').value : '').trim()
+              || (document.getElementById('pdfTitleInput') ? document.getElementById('pdfTitleInput').value : '').trim()
+              || resData.folderName;
+            if (!targetSubjId) {
+              const normName = customFolderName.toLowerCase();
+              let existingSubj = state.subjects.find(function (s) {
+                return s.examId === selectedExamObj.id && (s.name || '').trim().toLowerCase() === normName;
+              });
+              if (!existingSubj) {
+                existingSubj = {
+                  id: customFolderName.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_' + selectedExamObj.id + '_' + Date.now().toString(36).slice(-4),
+                  examId: selectedExamObj.id,
+                  name: customFolderName,
+                  tagline: 'Google Drive Folder (' + resData.files.length + ' PDFs)',
+                  color: 'indigo'
+                };
+                state.subjects.push(existingSubj);
+                safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
+              }
+              targetSubjId = existingSubj.id;
+            }
+
+            // Optional common-exam subject links
+            const linkedSubjIds = [targetSubjId];
+            const commonWrap = document.getElementById('commonExamsCheckboxes');
+            if (commonWrap) {
+              commonWrap.querySelectorAll('input[type="checkbox"]:checked').forEach(function (cb) {
+                const extraExId = cb.value;
+                if (!extraExId || extraExId === selectedExamObj.id) return;
+                const extraSel = document.querySelector('[data-common-exam-subj="' + extraExId + '"]');
+                if (extraSel && extraSel.value && linkedSubjIds.indexOf(extraSel.value) === -1) {
+                  linkedSubjIds.push(extraSel.value);
+                }
+              });
+            }
+
+            const adminNameVal = (document.getElementById('pdfAdminNameInput') ? document.getElementById('pdfAdminNameInput').value : '').trim() || 'Admin';
+            const uniquePass = (document.getElementById('pdfDownloadPassInput') ? document.getElementById('pdfDownloadPassInput').value : '').trim();
+            const descVal = (document.getElementById('pdfDescInput') ? document.getElementById('pdfDescInput').value : '').trim();
+            const subjObjForLog = state.subjects.find(function (s) { return s.id === targetSubjId; });
+            const subjNameForLog = subjObjForLog ? subjObjForLog.name : customFolderName;
+
+            let addedCount = 0;
+            const nowBase = Date.now();
+            // Insert in reverse order so first PDF in folder appears #1 at top
+            for (let fi = resData.files.length - 1; fi >= 0; fi--) {
+              const df = resData.files[fi];
+              const fileUrl = 'https://drive.google.com/file/d/' + df.id + '/view';
+              const alreadyExists = state.pdfs.some(function (p) {
+                return p && p.remoteUrl && p.remoteUrl.indexOf(df.id) !== -1 && pdfBelongsToSubject(p, targetSubjId);
+              });
+              if (alreadyExists) continue;
+              const cleanTitle = String(df.name || 'Study PDF').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim();
+              const sizeNum = parseInt(df.size || '0', 10) || 0;
+              const pdfId = 'pdf_' + (nowBase + fi) + '_' + Math.random().toString(36).slice(2, 6);
+              const item = {
+                id: pdfId,
+                subjectId: targetSubjId,
+                subjectIds: linkedSubjIds.slice(),
+                title: cleanTitle,
+                exam: selectedExamObj.name,
+                description: descVal,
+                fileName: df.name,
+                sizeLabel: sizeNum > 0 ? formatSize(sizeNum) : 'Drive PDF',
+                remoteUrl: fileUrl,
+                downloadPassword: uniquePass,
+                uploadedBy: adminNameVal,
+                uploadedAt: nowBase + (resData.files.length - fi)
+              };
+              state.pdfs.unshift(item);
+              addedCount++;
+            }
+
+            if (addedCount > 0) {
+              appendAdminReportRow({
+                pdfId: 'folder_' + driveFolderId,
+                adminName: adminNameVal,
+                examName: selectedExamObj.name,
+                subjectName: subjNameForLog,
+                pdfName: '📁 ' + resData.folderName + ' (' + addedCount + ' PDFs)',
+                fileName: resData.folderName,
+                uploadedAt: Date.now()
+              });
+            }
+
+            setUploadProgressState(90, 1024, 1, 'Syncing ' + addedCount + ' PDFs to all students...');
+            safeSet(STORAGE_KEY_META, state.pdfs);
+            const synced = await pushCatalogToCloud();
+            setUploadProgressState(100, 1024, 0, synced ? ('Imported ' + addedCount + ' PDFs Live!') : 'Saved Locally');
+            await new Promise(function (r) { setTimeout(r, 450); });
+            resetUploadProgressUI();
+            const hint = document.getElementById('driveFolderDetectedHint');
+            if (hint) hint.classList.add('hidden');
+            const titleInp = document.getElementById('pdfTitleInput');
+            if (titleInp) titleInp.setAttribute('required', 'required');
+            document.getElementById('uploadModal').classList.add('hidden');
+            state.selectedExam = selectedExamObj.id;
+            state.selectedSubject = 'ALL';
+            renderAll();
+            showToast(addedCount > 0 ? ('📁 "' + subjNameForLog + '" imported with ' + addedCount + ' PDFs (0 KB Firebase used)!') : 'Is folder ki saari PDFs pehle se added hain!');
+          } catch (folderErr) {
+            console.error(folderErr);
+            resetUploadProgressUI();
+            showToast('Drive folder import failed — check folder is "Anyone with the link"');
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'Publish PDF to DR.Education';
+          }
+          return;
+        }
         let selectedSubjIdPre = (document.getElementById('pdfSubjectInput').value || '').trim();
         const inlineNewFolderName = (document.getElementById('uploadNewSubjectNameInput') ? document.getElementById('uploadNewSubjectNameInput').value : '').trim();
         if (!selectedSubjIdPre && inlineNewFolderName && selectedExamObj) {
@@ -16468,6 +16858,504 @@
           btnPwaPrompt.classList.add('hidden');
         });
       }
+
+      // === Daily Study Streak (Students + Admin • 0 KB Firebase) & Admin/Auto Broadcast Alert Engine ===
+      const STORAGE_KEY_STREAK = 'r_edu_study_streak_v1';
+      const STORAGE_KEY_DISMISSED_BC = 'r_edu_dismissed_bc_id_v1';
+      const STORAGE_KEY_SEEN_BC = 'r_edu_seen_bc_id_v1';
+
+      function getLocalYmd(d) {
+        const dt = d || new Date();
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const day = String(dt.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function computeDayDiff(ymdA, ymdB) {
+        if (!ymdA || !ymdB) return 0;
+        const a = new Date(ymdA + 'T00:00:00');
+        const b = new Date(ymdB + 'T00:00:00');
+        return Math.round((b.getTime() - a.getTime()) / (24 * 60 * 60 * 1000));
+      }
+
+      const MAX_MONTHLY_STREAK_RESTORES = 5;
+
+      function getStreakTierMeta(cnt) {
+        const n = Number(cnt) || 1;
+        if (n >= 100) {
+          return {
+            flame: '💯🔥',
+            badgeIcon: '🏆',
+            label: 'Century Legend Streak',
+            pillClass: 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 via-yellow-500 to-rose-600 text-slate-950 text-xs sm:text-sm font-black shadow-lg ring-2 ring-yellow-300 hover:scale-105 active:scale-95 transition',
+            headerClass: 'bg-gradient-to-br from-amber-500 via-yellow-500 to-rose-600 text-white p-5 text-center relative'
+          };
+        }
+        if (n >= 50) {
+          return {
+            flame: '💎🔥',
+            badgeIcon: '✨',
+            label: '50+ Diamond Streak',
+            pillClass: 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white text-xs sm:text-sm font-black shadow-lg ring-2 ring-emerald-300 hover:scale-105 active:scale-95 transition',
+            headerClass: 'bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-600 text-white p-5 text-center relative'
+          };
+        }
+        if (n >= 30) {
+          return {
+            flame: '👑🔥',
+            badgeIcon: '⭐',
+            label: '30+ Royal Streak',
+            pillClass: 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-fuchsia-600 via-purple-600 to-indigo-600 text-white text-xs sm:text-sm font-black shadow-lg ring-2 ring-amber-300 hover:scale-105 active:scale-95 transition',
+            headerClass: 'bg-gradient-to-br from-fuchsia-600 via-purple-700 to-indigo-700 text-white p-5 text-center relative'
+          };
+        }
+        if (n >= 20) {
+          return {
+            flame: '⚡🔥',
+            badgeIcon: '⚡',
+            label: '20+ Super Streak',
+            pillClass: 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600 text-white text-xs sm:text-sm font-black shadow-md ring-2 ring-sky-300 hover:scale-105 active:scale-95 transition',
+            headerClass: 'bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 text-white p-5 text-center relative'
+          };
+        }
+        if (n >= 10) {
+          return {
+            flame: '🔥',
+            badgeIcon: '✨',
+            label: '10+ Rising Star Streak',
+            pillClass: 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white text-xs sm:text-sm font-black shadow-md ring-2 ring-amber-300 hover:scale-105 active:scale-95 transition',
+            headerClass: 'bg-gradient-to-br from-amber-500 via-orange-600 to-red-600 text-white p-5 text-center relative'
+          };
+        }
+        return {
+          flame: '🔥',
+          badgeIcon: '',
+          label: 'Day Study Streak',
+          pillClass: 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-orange-500 to-rose-500 text-white text-xs sm:text-sm font-extrabold shadow-md hover:scale-105 active:scale-95 transition',
+          headerClass: 'bg-gradient-to-br from-orange-500 via-rose-500 to-amber-500 text-white p-5 text-center relative'
+        };
+      }
+
+      function renderStudyStreakUI(st) {
+        if (!st) return;
+        const tier = getStreakTierMeta(st.count);
+        const pill = document.getElementById('btnHomeStreakPill');
+        const flameEl = document.getElementById('homeStreakFlame');
+        const numEl = document.getElementById('homeStreakNum');
+        const tierIconEl = document.getElementById('homeStreakTierIcon');
+        const quickRestoreBtn = document.getElementById('btnQuickRestoreStreak');
+
+        if (pill) pill.className = tier.pillClass;
+        if (flameEl) flameEl.textContent = tier.flame;
+        if (numEl) numEl.textContent = String(st.count);
+        if (tierIconEl) {
+          if (tier.badgeIcon) {
+            tierIconEl.textContent = tier.badgeIcon;
+            tierIconEl.classList.remove('hidden');
+          } else {
+            tierIconEl.classList.add('hidden');
+          }
+        }
+
+        const restoresLeft = Math.max(0, MAX_MONTHLY_STREAK_RESTORES - (Number(st.restoresUsed) || 0));
+        if (quickRestoreBtn) {
+          if (st.canRestore && st.brokenCount > 0 && restoresLeft > 0) {
+            quickRestoreBtn.textContent = '↻ Restore 🔥' + st.brokenCount;
+            quickRestoreBtn.classList.remove('hidden');
+          } else {
+            quickRestoreBtn.classList.add('hidden');
+          }
+        }
+
+        // Sync Modal details
+        const hdr = document.getElementById('streakModalHeader');
+        const bigIcon = document.getElementById('streakModalBigIcon');
+        const bigCount = document.getElementById('streakModalBigCount');
+        const tierTitle = document.getElementById('streakModalTierTitle');
+        const msgEl = document.getElementById('streakModalMessage');
+        const bestEl = document.getElementById('streakModalBestVal');
+        const restVal = document.getElementById('streakModalRestoresVal');
+        const restBox = document.getElementById('streakModalRestoreBox');
+        const restDesc = document.getElementById('streakModalRestoreDesc');
+        const msGrid = document.getElementById('streakMilestonesGrid');
+
+        if (hdr) hdr.className = tier.headerClass;
+        if (bigIcon) bigIcon.textContent = tier.flame + (tier.badgeIcon ? (' ' + tier.badgeIcon) : '');
+        if (bigCount) bigCount.textContent = String(st.count);
+        if (tierTitle) tierTitle.textContent = tier.label;
+        if (bestEl) bestEl.textContent = '🔥 ' + (st.best || st.count);
+        if (restVal) restVal.textContent = restoresLeft + ' / ' + MAX_MONTHLY_STREAK_RESTORES;
+
+        if (msgEl) {
+          if (st.canRestore && st.brokenCount > 0 && restoresLeft > 0) {
+            msgEl.textContent = 'Aapki ' + st.brokenCount + '-day streak toot gayi thi! Is mahine aapke paas ' + restoresLeft + ' restore baaki hain — neeche tap karke turant wapas le aayein.';
+          } else if (st.missedDays >= 1 && restoresLeft === 0) {
+            msgEl.textContent = 'Is mahine ke 5 restores use ho chuke hain (agle mahine 1 tarikh ko phir 5 milenge). Aaj se nayi streak shuru karein!';
+          } else if (st.count >= 10 && st.count % 10 === 0) {
+            msgEl.textContent = '🎉 Badhai ho! Aapne ' + st.count + ' din ka special milestone unlock kar liya — aise hi roz padhte rahein!';
+          } else {
+            msgEl.textContent = 'Roz app khol kar padhai karein aur Snapchat ki tarah apni 🔥 Study Streak badhayein! Busy din ke liye har mahine 5 Restores milte hain.';
+          }
+        }
+
+        if (restBox && restDesc) {
+          if (st.canRestore && st.brokenCount > 0 && restoresLeft > 0) {
+            restDesc.textContent = '🔥 ' + st.brokenCount + ' → ' + (st.brokenCount + 1) + ' Days Restore karein (' + restoresLeft + ' of 5 restores left this month)';
+            restBox.classList.remove('hidden');
+          } else {
+            restBox.classList.add('hidden');
+          }
+        }
+
+        if (msGrid) {
+          const milestones = [
+            { n: 10, icon: '🔥✨', lbl: '10d' },
+            { n: 20, icon: '⚡🔥', lbl: '20d' },
+            { n: 30, icon: '👑🔥', lbl: '30d' },
+            { n: 50, icon: '💎🔥', lbl: '50d' },
+            { n: 100, icon: '🏆💯', lbl: '100d' }
+          ];
+          const maxReached = Math.max(Number(st.count) || 1, Number(st.best) || 1);
+          msGrid.innerHTML = milestones.map(function (m) {
+            const unlocked = maxReached >= m.n;
+            return '<div class="rounded-xl p-1.5 border ' + (unlocked ? 'bg-amber-50 border-amber-300 shadow-sm' : 'bg-slate-50 border-slate-200 opacity-55') + '">' +
+              '<div class="text-sm leading-tight">' + m.icon + '</div>' +
+              '<div class="text-[10px] font-extrabold mt-0.5 ' + (unlocked ? 'text-amber-800' : 'text-slate-500') + '">' + m.lbl + '</div>' +
+            '</div>';
+          }).join('');
+        }
+      }
+
+      function restoreBrokenStudyStreak() {
+        const st = safeGet(STORAGE_KEY_STREAK, null);
+        if (!st || !st.canRestore || !st.brokenCount) return;
+        const curYm = getLocalYmd(new Date()).slice(0, 7);
+        if (st.restoreMonth !== curYm) {
+          st.restoreMonth = curYm;
+          st.restoresUsed = 0;
+        }
+        if ((Number(st.restoresUsed) || 0) >= MAX_MONTHLY_STREAK_RESTORES) {
+          showToast('Is mahine ke 5 restores khatam ho chuke hain');
+          return;
+        }
+        st.count = Number(st.brokenCount) + 1;
+        st.best = Math.max(Number(st.best) || 1, st.count);
+        st.restoresUsed = (Number(st.restoresUsed) || 0) + 1;
+        st.canRestore = false;
+        st.brokenCount = 0;
+        st.missedDays = 0;
+        safeSet(STORAGE_KEY_STREAK, st);
+        renderStudyStreakUI(st);
+        const left = MAX_MONTHLY_STREAK_RESTORES - st.restoresUsed;
+        showToast('🔥 Streak Restored to ' + st.count + ' Days! (' + left + '/5 restores left this month)');
+      }
+
+      function updateAndRenderStudyStreak() {
+        const today = getLocalYmd(new Date());
+        const curYm = today.slice(0, 7);
+        let st = safeGet(STORAGE_KEY_STREAK, null);
+        if (!st || typeof st !== 'object') {
+          st = { count: 1, best: 1, lastDate: today, missedDays: 0, opensToday: 1, brokenCount: 0, canRestore: false, restoreMonth: curYm, restoresUsed: 0 };
+        } else {
+          if (st.restoreMonth !== curYm) {
+            st.restoreMonth = curYm;
+            st.restoresUsed = 0;
+          }
+          if (st.lastDate === today) {
+            st.opensToday = (Number(st.opensToday) || 1) + 1;
+            if (st.opensToday > 1) st.missedDays = 0;
+          } else {
+            const diff = computeDayDiff(st.lastDate, today);
+            if (diff === 1) {
+              st.count = (Number(st.count) || 0) + 1;
+              st.missedDays = 0;
+              st.canRestore = false;
+              st.brokenCount = 0;
+            } else if (diff > 1) {
+              const prevCnt = Number(st.count) || 1;
+              st.missedDays = diff - 1;
+              st.count = 1;
+              if (prevCnt >= 1 && (Number(st.restoresUsed) || 0) < MAX_MONTHLY_STREAK_RESTORES) {
+                st.brokenCount = prevCnt;
+                st.canRestore = true;
+              } else {
+                st.brokenCount = 0;
+                st.canRestore = false;
+              }
+            } else {
+              st.missedDays = 0;
+            }
+            st.best = Math.max(Number(st.best) || 1, st.count);
+            st.lastDate = today;
+            st.opensToday = 1;
+          }
+        }
+        safeSet(STORAGE_KEY_STREAK, st);
+        renderStudyStreakUI(st);
+        return st;
+      }
+
+      const btnStreakPill = document.getElementById('btnHomeStreakPill');
+      if (btnStreakPill) {
+        btnStreakPill.addEventListener('click', function () {
+          renderStudyStreakUI(safeGet(STORAGE_KEY_STREAK, null));
+          document.getElementById('studyStreakModal').classList.remove('hidden');
+        });
+      }
+      const btnCloseStreakModal = document.getElementById('closeStudyStreakModal');
+      if (btnCloseStreakModal) {
+        btnCloseStreakModal.addEventListener('click', function () {
+          document.getElementById('studyStreakModal').classList.add('hidden');
+        });
+      }
+      const btnQuickRestore = document.getElementById('btnQuickRestoreStreak');
+      if (btnQuickRestore) {
+        btnQuickRestore.addEventListener('click', function () {
+          renderStudyStreakUI(safeGet(STORAGE_KEY_STREAK, null));
+          document.getElementById('studyStreakModal').classList.remove('hidden');
+        });
+      }
+      const btnModalRestore = document.getElementById('btnModalRestoreStreak');
+      if (btnModalRestore) {
+        btnModalRestore.addEventListener('click', function () {
+          restoreBrokenStudyStreak();
+        });
+      }
+
+      const AUTO_DAILY_REMINDERS = [
+        { title: '🔥 Daily 10-Min Study Target', body: 'Aaj ka 10-minute revision baaki hai! SSC/HSSC ka naya PDF ya Video Class open karke apni streak aage badhayein.' },
+        { title: '🎯 Aaj ka Study Goal Ready Hai', body: 'Roz thoda-thoda padhne wale hi exam crack karte hain! Abhi DR.Education par 1 topic revise karein.' },
+        { title: '📚 Exam Preparation Reminder', body: 'Aaj ke naye Study Notes aur Practice Videos ready hain — sirf 10 min nikaal kar revision complete karein!' },
+        { title: '💪 Keep Your Study Streak Alive!', body: 'Kal ka selection aaj ki consistency se banta hai! Apna DR.Education app open karke aaj ka target pura karein.' }
+      ];
+
+      function getBroadcastApiBase() {
+        const cfg = getCloudConfig();
+        return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_broadcast';
+      }
+
+      function renderBroadcastBanner(bc) {
+        const banner = document.getElementById('homeBroadcastBanner');
+        const titleEl = document.getElementById('homeBroadcastTitle');
+        const bodyEl = document.getElementById('homeBroadcastBody');
+        const timeEl = document.getElementById('homeBroadcastTime');
+        if (!banner) return;
+        if (!bc || !bc.id || !bc.body) {
+          banner.classList.add('hidden');
+          return;
+        }
+        const dismissedId = localStorage.getItem(STORAGE_KEY_DISMISSED_BC) || '';
+        if (dismissedId === String(bc.id)) {
+          banner.classList.add('hidden');
+          return;
+        }
+        // Smart active-user safeguard: never show a "2 din se ruki" text to someone already active today
+        let displayBody = String(bc.body);
+        const st = safeGet(STORAGE_KEY_STREAK, null);
+        const isActiveDaily = st && st.lastDate === getLocalYmd(new Date()) && Number(st.missedDays || 0) === 0;
+        if (isActiveDaily && /2\s*din|ruki\s*hui|miss\s*ki/i.test(displayBody)) {
+          displayBody = '🔥 Aaj ka 10-minute revision complete karein! Aapki ' + (st.count || 1) + '-day study streak active hai — SSC/HSSC ke notes revise karein!';
+        }
+        if (titleEl) titleEl.textContent = bc.title || 'DR.Education Alert';
+        if (bodyEl) bodyEl.textContent = displayBody;
+        if (timeEl && bc.ts) {
+          try {
+            timeEl.textContent = new Date(bc.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          } catch (e) { timeEl.textContent = ''; }
+        }
+        banner.setAttribute('data-bc-id', String(bc.id));
+        banner.classList.remove('hidden');
+
+        // Notify user (BOTH Students & Admin!) once per unique broadcast ID
+        const lastSeenId = localStorage.getItem(STORAGE_KEY_SEEN_BC) || '';
+        if (lastSeenId !== String(bc.id)) {
+          try { localStorage.setItem(STORAGE_KEY_SEEN_BC, String(bc.id)); } catch (e) {}
+          showToast((bc.title || 'DR.Education') + ': ' + displayBody.slice(0, 75));
+          try {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              new Notification(bc.title || 'DR.Education Alert', { body: displayBody });
+            }
+          } catch (e) {}
+        }
+      }
+
+      async function publishBroadcastAlert(title, body, pushToClosedPhones, isAuto) {
+        const cleanTitle = String(title || 'DR.Education Alert').trim();
+        const cleanBody = String(body || '').trim();
+        if (!cleanBody) return false;
+        const bcObj = {
+          id: 'bc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title: cleanTitle,
+          body: cleanBody,
+          isAuto: !!isAuto,
+          ts: Date.now()
+        };
+        const r = await fetch(getBroadcastApiBase() + '/latest.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bcObj)
+        });
+        if (!r.ok) return false;
+        if (pushToClosedPhones) {
+          try {
+            await fetch(getChatApiBase() + '.json', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                sender: '📢 ' + cleanTitle,
+                clientId: 'dr_edu_official_broadcast',
+                tag: 'Official Alert',
+                isAdmin: true,
+                text: cleanBody,
+                ts: Date.now()
+              })
+            });
+          } catch (e) {}
+        }
+        renderBroadcastBanner(bcObj);
+        return true;
+      }
+
+      async function syncBroadcastAndAutoReminder() {
+        try {
+          const r = await fetch(getBroadcastApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' });
+          let data = null;
+          if (r.ok) data = await r.json();
+          const latest = data && data.latest ? data.latest : null;
+          const autoEnabled = !(data && data.autoEnabled === false);
+          const autoToggle = document.getElementById('toggleAutoDailyReminder');
+          if (autoToggle) autoToggle.checked = autoEnabled;
+
+          if (latest && latest.id && latest.ts && (Date.now() - latest.ts) < 36 * 60 * 60 * 1000) {
+            renderBroadcastBanner(latest);
+          } else {
+            renderBroadcastBanner(null);
+          }
+
+          // Auto Daily Smart Reminder (Morning 7-11 AM / Evening 5-9 PM • max 1 per slot globally!)
+          if (autoEnabled) {
+            const nowDt = new Date();
+            const hr = nowDt.getHours();
+            const slot = (hr >= 7 && hr <= 11) ? 'AM' : ((hr >= 17 && hr <= 21) ? 'PM' : '');
+            if (slot) {
+              const slotKey = getLocalYmd(nowDt) + '_' + slot;
+              if (!data || data.lastAutoSlot !== slotKey) {
+                await fetch(getBroadcastApiBase() + '/lastAutoSlot.json', {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(slotKey)
+                });
+                const pick = AUTO_DAILY_REMINDERS[(nowDt.getDate() + (slot === 'PM' ? 1 : 0)) % AUTO_DAILY_REMINDERS.length];
+                await publishBroadcastAlert(pick.title, pick.body, true, true);
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      const btnDismissBc = document.getElementById('btnDismissBroadcastBanner');
+      if (btnDismissBc) {
+        btnDismissBc.addEventListener('click', function () {
+          const banner = document.getElementById('homeBroadcastBanner');
+          if (banner) {
+            const id = banner.getAttribute('data-bc-id') || '';
+            if (id) { try { localStorage.setItem(STORAGE_KEY_DISMISSED_BC, id); } catch (e) {} }
+            banner.classList.add('hidden');
+          }
+        });
+      }
+
+      const btnOpenBcModal = document.getElementById('btnHomeOpenBroadcastModal');
+      if (btnOpenBcModal) {
+        btnOpenBcModal.addEventListener('click', function () {
+          if (!state.isAdmin) return;
+          document.getElementById('adminBroadcastModal').classList.remove('hidden');
+        });
+      }
+      const btnCloseBcModal = document.getElementById('closeAdminBroadcastModal');
+      if (btnCloseBcModal) {
+        btnCloseBcModal.addEventListener('click', function () {
+          document.getElementById('adminBroadcastModal').classList.add('hidden');
+        });
+      }
+
+      document.querySelectorAll('[data-bc-tpl]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const k = btn.getAttribute('data-bc-tpl');
+          const tInp = document.getElementById('broadcastTitleInput');
+          const mInp = document.getElementById('broadcastMsgInput');
+          const map = {
+            revision: ['🔥 Daily 10-Min Revision', 'Aaj ka 10-minute revision baaki hai! SSC/HSSC ka naya PDF padh lo — DR.Education'],
+            newpdf: ['📚 New Study Notes Uploaded!', 'Naye important Exam PDFs aur Notes add ho gaye hain — abhi open karke revise karein!'],
+            streak: ['🎯 Evening Study Target', 'Shaam ka study target complete karein! 1 PDF ya Video Class dekh kar apni daily streak aage badhayein!'],
+            comeback: ['💪 Padhai Rukni Nahi Chahiye!', 'Aaj sirf 10 minute DR.Education par revision kar lo — har din ki chhoti mehnat hi selection dilati hai!']
+          };
+          if (map[k] && tInp && mInp) {
+            tInp.value = map[k][0];
+            mInp.value = map[k][1];
+          }
+        });
+      });
+
+      const autoToggleEl = document.getElementById('toggleAutoDailyReminder');
+      if (autoToggleEl) {
+        autoToggleEl.addEventListener('change', async function () {
+          if (!state.isAdmin) return;
+          try {
+            await fetch(getBroadcastApiBase() + '/autoEnabled.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(!!autoToggleEl.checked)
+            });
+            showToast(autoToggleEl.checked ? 'Auto Daily Smart Reminder ON!' : 'Auto Daily Reminder Paused');
+          } catch (e) {}
+        });
+      }
+
+      const bcForm = document.getElementById('adminBroadcastForm');
+      if (bcForm) {
+        bcForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          if (!state.isAdmin) return;
+          const t = (document.getElementById('broadcastTitleInput').value || '').trim();
+          const m = (document.getElementById('broadcastMsgInput').value || '').trim();
+          const pushClosed = !!(document.getElementById('broadcastPushClosedPhones') && document.getElementById('broadcastPushClosedPhones').checked);
+          const sendBtn = document.getElementById('btnSendBroadcastNow');
+          if (!m) return;
+          if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending...'; }
+          try {
+            const ok = await publishBroadcastAlert(t, m, pushClosed, false);
+            if (ok) {
+              document.getElementById('adminBroadcastModal').classList.add('hidden');
+              bcForm.reset();
+              const chk = document.getElementById('broadcastPushClosedPhones');
+              if (chk) chk.checked = true;
+              showToast('Alert sent to ALL Students & Admin!');
+            } else {
+              showToast('Could not send alert — check internet');
+            }
+          } finally {
+            if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Send Alert to All'; }
+          }
+        });
+      }
+
+      const btnClearBc = document.getElementById('btnClearActiveBroadcast');
+      if (btnClearBc) {
+        btnClearBc.addEventListener('click', async function () {
+          if (!state.isAdmin) return;
+          try {
+            await fetch(getBroadcastApiBase() + '/latest.json', { method: 'DELETE' });
+            renderBroadcastBanner(null);
+            document.getElementById('adminBroadcastModal').classList.add('hidden');
+            showToast('Home alert banner cleared');
+          } catch (e) {}
+        });
+      }
+
+      updateAndRenderStudyStreak();
+      syncBroadcastAndAutoReminder();
 
       // Hydrate secondary logo images from single inline header logo (keeps HTML lightweight for SEO & fast loading)
       (function hydrateDrLogos() {
