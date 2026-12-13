@@ -2319,16 +2319,17 @@
         <form id="adminBroadcastForm" class="space-y-3">
           <div>
             <label for="broadcastTitleInput" class="block text-xs font-bold text-slate-700 mb-1">Alert Title *</label>
-            <input id="broadcastTitleInput" type="text" required maxlength="80" placeholder="e.g., 🔥 Daily Study Reminder" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="broadcastTitleInput" type="text" required maxlength="160" placeholder="e.g., 🔥 Daily Study Reminder" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
             <label for="broadcastMsgInput" class="block text-xs font-bold text-slate-700 mb-1">Alert Message *</label>
-            <textarea id="broadcastMsgInput" rows="3" required maxlength="280" placeholder="Apna custom message likhein..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            <textarea id="broadcastMsgInput" rows="4" required maxlength="1500" placeholder="Apna custom message likhein..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
           </div>
           <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
             <input id="broadcastPushClosedPhones" type="checkbox" checked class="w-4 h-4 accent-indigo-600 rounded" />
-            <span>Band phones ke Notification bar me bhi push bhejein</span>
+            <span>App band hone par bhi Notification bar me push bhejein</span>
           </label>
+          <div id="broadcastSendStatus" class="hidden text-xs font-semibold px-3 py-2 rounded-xl"></div>
           <div class="flex items-center gap-2 pt-1">
             <button id="btnSendBroadcastNow" type="submit" class="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">Send Alert to All</button>
             <button id="btnClearActiveBroadcast" type="button" class="py-2.5 px-3 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs font-bold transition">Clear Banner</button>
@@ -2993,7 +2994,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="hidden fixed bottom-20 right-5 z-50 px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg animate-fade-in"></div>
+  <div id="toast" class="hidden fixed bottom-20 right-5 z-[120] px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg animate-fade-in"></div>
 
   <script>
     (function () {
@@ -17180,10 +17181,35 @@
         }
       }
 
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        let timer = null;
+        if (ctrl) {
+          timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, timeoutMs || 10000);
+        }
+        try {
+          const opts = Object.assign({}, options || {});
+          if (ctrl) opts.signal = ctrl.signal;
+          return await fetch(url, opts);
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }
+
+      function getBroadcastSecondaryBase() {
+        const sec = (typeof FIREBASE_STORAGE_POOL !== 'undefined' && FIREBASE_STORAGE_POOL[1]) ? FIREBASE_STORAGE_POOL[1] : '';
+        return sec ? (sec.replace(/\/+$/, '') + '/r_edu_broadcast') : '';
+      }
+
+      function getBroadcastFallbackUrl() {
+        const cfg = getCloudConfig();
+        return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_chat/broadcast_latest.json';
+      }
+
       async function publishBroadcastAlert(title, body, pushToClosedPhones, isAuto) {
         const cleanTitle = String(title || 'DR.Education Alert').trim();
         const cleanBody = String(body || '').trim();
-        if (!cleanBody) return false;
+        if (!cleanBody) return { ok: false, error: 'Message khaali hai.' };
         const bcObj = {
           id: 'bc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
           title: cleanTitle,
@@ -17191,38 +17217,152 @@
           isAuto: !!isAuto,
           ts: Date.now()
         };
-        const r = await fetch(getBroadcastApiBase() + '/latest.json', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(bcObj)
-        });
-        if (!r.ok) return false;
-        if (pushToClosedPhones) {
+        let saved = false;
+        let pushedToChat = false;
+        let lastErr = '';
+
+        // Tier 1: Primary DB /r_edu_broadcast/latest.json
+        try {
+          const r = await fetchWithTimeout(getBroadcastApiBase() + '/latest.json', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bcObj)
+          }, 9000);
+          if (r && r.ok) {
+            saved = true;
+          } else {
+            lastErr = 'Primary HTTP ' + (r ? r.status : 'ERR');
+          }
+        } catch (e) {
+          lastErr = (e && e.name === 'AbortError') ? 'Timeout' : ((e && e.message) || 'Network error');
+        }
+
+        // Tier 2: Secondary DB /r_edu_broadcast/latest.json
+        const secBase = getBroadcastSecondaryBase();
+        if (!saved && secBase) {
           try {
-            await fetch(getChatApiBase() + '.json', {
+            const rSec = await fetchWithTimeout(secBase + '/latest.json', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(bcObj)
+            }, 9000);
+            if (rSec && rSec.ok) {
+              saved = true;
+              lastErr = '';
+            } else {
+              lastErr = 'Sec HTTP ' + (rSec ? rSec.status : 'ERR');
+            }
+          } catch (eSec) {
+            lastErr = (eSec && eSec.name === 'AbortError') ? 'Timeout' : ((eSec && eSec.message) || lastErr);
+          }
+        }
+
+        // Tier 3: Primary /r_edu_chat/broadcast_latest.json
+        if (!saved) {
+          try {
+            const r2 = await fetchWithTimeout(getBroadcastFallbackUrl(), {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(bcObj)
+            }, 8000);
+            if (r2 && r2.ok) {
+              saved = true;
+              lastErr = '';
+            }
+          } catch (e2) {}
+        }
+
+        // Push to /r_edu_chat/messages (also acts as Tier 4 guaranteed storage if all above failed!)
+        if (pushToClosedPhones || !saved) {
+          try {
+            const rChat = await fetchWithTimeout(getChatApiBase() + '.json', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 sender: '📢 ' + cleanTitle,
                 clientId: 'dr_edu_official_broadcast',
                 tag: 'Official Alert',
+                bcId: bcObj.id,
+                bcTitle: cleanTitle,
                 isAdmin: true,
                 text: cleanBody,
-                ts: Date.now()
+                ts: bcObj.ts
               })
-            });
-          } catch (e) {}
+            }, 8000);
+            if (rChat && rChat.ok) {
+              pushedToChat = true;
+              saved = true;
+              lastErr = '';
+            }
+          } catch (eChat) {}
         }
-        renderBroadcastBanner(bcObj);
-        return true;
+
+        if (!saved) return { ok: false, error: lastErr || 'Internet ya Firebase error' };
+
+        try { renderBroadcastBanner(bcObj); } catch (e) {}
+        return { ok: true, pushedToChat: pushedToChat };
       }
 
       async function syncBroadcastAndAutoReminder() {
         try {
-          const r = await fetch(getBroadcastApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' });
           let data = null;
-          if (r.ok) data = await r.json();
-          const latest = data && data.latest ? data.latest : null;
+          let latest = null;
+          try {
+            const r = await fetchWithTimeout(getBroadcastApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' }, 7000);
+            if (r && r.ok) data = await r.json();
+            if (data && data.latest && data.latest.id && data.latest.body) latest = data.latest;
+          } catch (e) {}
+
+          // Check Secondary DB /r_edu_broadcast.json
+          const secBase = getBroadcastSecondaryBase();
+          if (secBase) {
+            try {
+              const rSec = await fetchWithTimeout(secBase + '/latest.json?t=' + Date.now(), { cache: 'no-store' }, 6000);
+              if (rSec && rSec.ok) {
+                const secLatest = await rSec.json();
+                if (secLatest && secLatest.id && secLatest.body && (!latest || Number(secLatest.ts || 0) > Number(latest.ts || 0))) {
+                  latest = secLatest;
+                }
+              }
+            } catch (e) {}
+          }
+
+          // Check fallback /r_edu_chat/broadcast_latest.json
+          if (!latest) {
+            try {
+              const rFb = await fetchWithTimeout(getBroadcastFallbackUrl() + '?t=' + Date.now(), { cache: 'no-store' }, 6000);
+              if (rFb && rFb.ok) {
+                const fbData = await rFb.json();
+                if (fbData && fbData.id && fbData.body) latest = fbData;
+              }
+            } catch (e) {}
+          }
+
+          // Tier 4 fallback: latest official broadcast posted in /r_edu_chat/messages
+          if (!latest) {
+            try {
+              const rChat = await fetchWithTimeout(getChatApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' }, 6000);
+              if (rChat && rChat.ok) {
+                const chatObj = await rChat.json();
+                if (chatObj && typeof chatObj === 'object') {
+                  Object.keys(chatObj).forEach(function (k) {
+                    const m = chatObj[k];
+                    if (m && m.clientId === 'dr_edu_official_broadcast' && m.text) {
+                      const ts = Number(m.ts || 0);
+                      if (!latest || ts > Number(latest.ts || 0)) {
+                        latest = {
+                          id: m.bcId || ('bc_chat_' + k),
+                          title: m.bcTitle || String(m.sender || 'DR.Education Alert').replace(/^📢\s*/, ''),
+                          body: m.text,
+                          ts: ts
+                        };
+                      }
+                    }
+                  });
+                }
+              }
+            } catch (e) {}
+          }
           const autoEnabled = !(data && data.autoEnabled === false);
           const autoToggle = document.getElementById('toggleAutoDailyReminder');
           if (autoToggle) autoToggle.checked = autoEnabled;
@@ -17322,19 +17462,36 @@
           const m = (document.getElementById('broadcastMsgInput').value || '').trim();
           const pushClosed = !!(document.getElementById('broadcastPushClosedPhones') && document.getElementById('broadcastPushClosedPhones').checked);
           const sendBtn = document.getElementById('btnSendBroadcastNow');
+          const statusEl = document.getElementById('broadcastSendStatus');
           if (!m) return;
+          if (statusEl) {
+            statusEl.className = 'hidden text-xs font-semibold px-3 py-2 rounded-xl';
+            statusEl.textContent = '';
+          }
           if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending...'; }
           try {
-            const ok = await publishBroadcastAlert(t, m, pushClosed, false);
-            if (ok) {
+            const res = await publishBroadcastAlert(t, m, pushClosed, false);
+            if (res && res.ok) {
               document.getElementById('adminBroadcastModal').classList.add('hidden');
               bcForm.reset();
               const chk = document.getElementById('broadcastPushClosedPhones');
               if (chk) chk.checked = true;
-              showToast('Alert sent to ALL Students & Admin!');
+              showToast('✅ Alert sent to ALL Students & Admin!');
             } else {
-              showToast('Could not send alert — check internet');
+              const errMsg = (res && res.error) ? res.error : 'Internet check karein';
+              if (statusEl) {
+                statusEl.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200';
+                statusEl.textContent = 'Alert send nahi hua (' + errMsg + '). Dobara try karein.';
+              }
+              showToast('Alert send nahi hua: ' + errMsg);
             }
+          } catch (err) {
+            const errMsg = (err && err.message) ? err.message : 'Network error';
+            if (statusEl) {
+              statusEl.className = 'text-xs font-semibold px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200';
+              statusEl.textContent = 'Alert send nahi hua (' + errMsg + '). Dobara try karein.';
+            }
+            showToast('Alert send nahi hua: ' + errMsg);
           } finally {
             if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Send Alert to All'; }
           }
@@ -17346,7 +17503,13 @@
         btnClearBc.addEventListener('click', async function () {
           if (!state.isAdmin) return;
           try {
-            await fetch(getBroadcastApiBase() + '/latest.json', { method: 'DELETE' });
+            const clrTasks = [
+              fetchWithTimeout(getBroadcastApiBase() + '/latest.json', { method: 'DELETE' }, 8000),
+              fetchWithTimeout(getBroadcastFallbackUrl(), { method: 'DELETE' }, 8000)
+            ];
+            const secClr = getBroadcastSecondaryBase();
+            if (secClr) clrTasks.push(fetchWithTimeout(secClr + '/latest.json', { method: 'DELETE' }, 8000));
+            await Promise.allSettled(clrTasks);
             renderBroadcastBanner(null);
             document.getElementById('adminBroadcastModal').classList.add('hidden');
             showToast('Home alert banner cleared');
