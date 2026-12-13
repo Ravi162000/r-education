@@ -362,6 +362,11 @@
             <button id="btnQuickRestoreStreak" type="button" title="Restore Broken Streak" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-400 text-amber-900 text-[11px] font-extrabold shadow-sm animate-pulse transition">
               &#8635; Restore
             </button>
+            <button id="btnAdminAlertChip" type="button" title="View / Remove Latest Sent Alert (Admin Only)" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white text-xs sm:text-sm font-extrabold shadow-md hover:scale-105 active:scale-95 transition">
+              <span>&#128226;</span>
+              <span class="text-[11px] sm:text-xs font-bold">Alert</span>
+              <span id="adminAlertActiveDot" class="hidden w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+            </button>
           </div>
         </div>
         <p id="homeGreetingSub" class="text-xs sm:text-sm text-slate-600 font-medium">Welcome to DR.Education &mdash; Choose a section below to start studying.</p>
@@ -2284,6 +2289,38 @@
   </div>
 
   <!-- Admin Broadcast Notification & Auto Daily Reminder Modal -->
+  <div id="adminViewAlertModal" class="hidden fixed inset-0 z-[83] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="bg-gradient-to-r from-indigo-900 via-fuchsia-800 to-indigo-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-base">&#128226;</span>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold">Latest Sent Alert (Admin)</h3>
+            <p class="text-[11px] text-indigo-100">Dekhein kya alert gaya hai ya use remove karein</p>
+          </div>
+        </div>
+        <button id="closeAdminViewAlertModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition">&#10005;</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-4">
+        <div id="adminViewAlertContent" class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span id="adminViewAlertBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-100 text-indigo-800">Active Alert</span>
+            <span id="adminViewAlertTime" class="text-[11px] font-semibold text-slate-500"></span>
+          </div>
+          <p id="adminViewAlertTitle" class="text-sm font-extrabold text-slate-900"></p>
+          <p id="adminViewAlertBody" class="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed whitespace-pre-line break-words"></p>
+        </div>
+        <div id="adminViewAlertEmpty" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs sm:text-sm font-semibold text-slate-500">
+          Abhi koi active alert nahi gaya hai.
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnAdminDeleteLatestAlert" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">&#128465; Remove Alert</button>
+          <button id="btnAdminOpenNewAlertFromView" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">&#128226; Send New</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="adminBroadcastModal" class="hidden fixed inset-0 z-[82] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in max-h-[90vh] flex flex-col">
       <div class="bg-gradient-to-r from-indigo-900 via-fuchsia-800 to-indigo-900 text-white px-5 py-4 flex items-center justify-between">
@@ -13786,6 +13823,10 @@
         if (adminHomeCtrls) {
           adminHomeCtrls.classList.toggle('hidden', !state.isAdmin);
         }
+        const adminAlertChip = document.getElementById('btnAdminAlertChip');
+        if (adminAlertChip) {
+          adminAlertChip.classList.toggle('hidden', !state.isAdmin);
+        }
 
         if (!grid) return;
         grid.innerHTML = '';
@@ -17136,19 +17177,53 @@
         return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_broadcast';
       }
 
-      function renderBroadcastBanner(bc) {
-        const banner = document.getElementById('homeBroadcastBanner');
-        const titleEl = document.getElementById('homeBroadcastTitle');
-        const bodyEl = document.getElementById('homeBroadcastBody');
-        const timeEl = document.getElementById('homeBroadcastTime');
-        if (!banner) return;
-        if (!bc || !bc.id || !bc.body) {
-          banner.classList.add('hidden');
+      let latestActiveBroadcast = null;
+
+      function updateAdminAlertChipUI() {
+        const chip = document.getElementById('btnAdminAlertChip');
+        const dot = document.getElementById('adminAlertActiveDot');
+        if (chip) chip.classList.toggle('hidden', !state.isAdmin);
+        if (dot) dot.classList.toggle('hidden', !(latestActiveBroadcast && latestActiveBroadcast.body));
+      }
+
+      function populateAdminViewAlertModal() {
+        const contentBox = document.getElementById('adminViewAlertContent');
+        const emptyBox = document.getElementById('adminViewAlertEmpty');
+        const badgeEl = document.getElementById('adminViewAlertBadge');
+        const timeEl = document.getElementById('adminViewAlertTime');
+        const titleEl = document.getElementById('adminViewAlertTitle');
+        const bodyEl = document.getElementById('adminViewAlertBody');
+        const delBtn = document.getElementById('btnAdminDeleteLatestAlert');
+        const bc = latestActiveBroadcast;
+        if (!bc || !bc.body) {
+          if (contentBox) contentBox.classList.add('hidden');
+          if (emptyBox) emptyBox.classList.remove('hidden');
+          if (delBtn) delBtn.classList.add('hidden');
           return;
         }
-        const dismissedId = localStorage.getItem(STORAGE_KEY_DISMISSED_BC) || '';
-        if (dismissedId === String(bc.id)) {
-          banner.classList.add('hidden');
+        if (contentBox) contentBox.classList.remove('hidden');
+        if (emptyBox) emptyBox.classList.add('hidden');
+        if (delBtn) delBtn.classList.remove('hidden');
+        if (badgeEl) {
+          badgeEl.textContent = bc.isAuto ? 'Auto Daily Alert' : 'Manual Admin Alert';
+        }
+        if (timeEl) {
+          try {
+            timeEl.textContent = bc.ts ? new Date(bc.ts).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+          } catch (e) { timeEl.textContent = ''; }
+        }
+        if (titleEl) titleEl.textContent = bc.title || 'DR.Education Alert';
+        if (bodyEl) bodyEl.textContent = bc.body || '';
+      }
+
+      function renderBroadcastBanner(bc) {
+        // Keep Home Screen clean with only Motivational Quote (never show big alert card on Home Screen)
+        const banner = document.getElementById('homeBroadcastBanner');
+        if (banner) banner.classList.add('hidden');
+
+        if (!bc || !bc.id || !bc.body) {
+          latestActiveBroadcast = null;
+          updateAdminAlertChipUI();
           return;
         }
         // Smart active-user safeguard: never show a "2 din se ruki" text to someone already active today
@@ -17158,17 +17233,10 @@
         if (isActiveDaily && /2\s*din|ruki\s*hui|miss\s*ki/i.test(displayBody)) {
           displayBody = '🔥 Aaj ka 10-minute revision complete karein! Aapki ' + (st.count || 1) + '-day study streak active hai — SSC/HSSC ke notes revise karein!';
         }
-        if (titleEl) titleEl.textContent = bc.title || 'DR.Education Alert';
-        if (bodyEl) bodyEl.textContent = displayBody;
-        if (timeEl && bc.ts) {
-          try {
-            timeEl.textContent = new Date(bc.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-          } catch (e) { timeEl.textContent = ''; }
-        }
-        banner.setAttribute('data-bc-id', String(bc.id));
-        banner.classList.remove('hidden');
+        latestActiveBroadcast = Object.assign({}, bc, { body: displayBody });
+        updateAdminAlertChipUI();
 
-        // Notify user (BOTH Students & Admin!) once per unique broadcast ID
+        // Notify user (BOTH Students & Admin!) once per unique broadcast ID via Notification / Toast
         const lastSeenId = localStorage.getItem(STORAGE_KEY_SEEN_BC) || '';
         if (lastSeenId !== String(bc.id)) {
           try { localStorage.setItem(STORAGE_KEY_SEEN_BC, String(bc.id)); } catch (e) {}
@@ -17279,7 +17347,7 @@
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                sender: '📢 ' + cleanTitle,
+                sender: cleanTitle,
                 clientId: 'dr_edu_official_broadcast',
                 tag: 'Official Alert',
                 bcId: bcObj.id,
@@ -17498,21 +17566,84 @@
         });
       }
 
+      async function deleteActiveBroadcastEverywhere() {
+        const clrTasks = [
+          fetchWithTimeout(getBroadcastApiBase() + '/latest.json', { method: 'DELETE' }, 8000),
+          fetchWithTimeout(getBroadcastFallbackUrl(), { method: 'DELETE' }, 8000)
+        ];
+        const secClr = getBroadcastSecondaryBase();
+        if (secClr) clrTasks.push(fetchWithTimeout(secClr + '/latest.json', { method: 'DELETE' }, 8000));
+        // Also remove official broadcast messages from /r_edu_chat/messages so deleted alert never resurfaces
+        try {
+          const rChat = await fetchWithTimeout(getChatApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' }, 6000);
+          if (rChat && rChat.ok) {
+            const chatObj = await rChat.json();
+            if (chatObj && typeof chatObj === 'object') {
+              Object.keys(chatObj).forEach(function (k) {
+                const m = chatObj[k];
+                if (m && m.clientId === 'dr_edu_official_broadcast') {
+                  clrTasks.push(fetchWithTimeout(getChatApiBase() + '/' + encodeURIComponent(k) + '.json', { method: 'DELETE' }, 6000));
+                }
+              });
+            }
+          }
+        } catch (e) {}
+        await Promise.allSettled(clrTasks);
+        renderBroadcastBanner(null);
+      }
+
+      const btnAdminAlertChipEl = document.getElementById('btnAdminAlertChip');
+      if (btnAdminAlertChipEl) {
+        btnAdminAlertChipEl.addEventListener('click', function () {
+          if (!state.isAdmin) return;
+          populateAdminViewAlertModal();
+          const m = document.getElementById('adminViewAlertModal');
+          if (m) m.classList.remove('hidden');
+        });
+      }
+      const btnCloseViewAlert = document.getElementById('closeAdminViewAlertModal');
+      if (btnCloseViewAlert) {
+        btnCloseViewAlert.addEventListener('click', function () {
+          const m = document.getElementById('adminViewAlertModal');
+          if (m) m.classList.add('hidden');
+        });
+      }
+      const btnOpenNewFromView = document.getElementById('btnAdminOpenNewAlertFromView');
+      if (btnOpenNewFromView) {
+        btnOpenNewFromView.addEventListener('click', function () {
+          const vm = document.getElementById('adminViewAlertModal');
+          if (vm) vm.classList.add('hidden');
+          const bm = document.getElementById('adminBroadcastModal');
+          if (bm) bm.classList.remove('hidden');
+        });
+      }
+      const btnDelLatestAlert = document.getElementById('btnAdminDeleteLatestAlert');
+      if (btnDelLatestAlert) {
+        btnDelLatestAlert.addEventListener('click', async function () {
+          if (!state.isAdmin) return;
+          btnDelLatestAlert.disabled = true;
+          btnDelLatestAlert.textContent = 'Removing...';
+          try {
+            await deleteActiveBroadcastEverywhere();
+            populateAdminViewAlertModal();
+            const vm = document.getElementById('adminViewAlertModal');
+            if (vm) vm.classList.add('hidden');
+            showToast('Alert remove ho gaya!');
+          } finally {
+            btnDelLatestAlert.disabled = false;
+            btnDelLatestAlert.innerHTML = '&#128465; Remove Alert';
+          }
+        });
+      }
+
       const btnClearBc = document.getElementById('btnClearActiveBroadcast');
       if (btnClearBc) {
         btnClearBc.addEventListener('click', async function () {
           if (!state.isAdmin) return;
           try {
-            const clrTasks = [
-              fetchWithTimeout(getBroadcastApiBase() + '/latest.json', { method: 'DELETE' }, 8000),
-              fetchWithTimeout(getBroadcastFallbackUrl(), { method: 'DELETE' }, 8000)
-            ];
-            const secClr = getBroadcastSecondaryBase();
-            if (secClr) clrTasks.push(fetchWithTimeout(secClr + '/latest.json', { method: 'DELETE' }, 8000));
-            await Promise.allSettled(clrTasks);
-            renderBroadcastBanner(null);
+            await deleteActiveBroadcastEverywhere();
             document.getElementById('adminBroadcastModal').classList.add('hidden');
-            showToast('Home alert banner cleared');
+            showToast('Active alert remove ho gaya!');
           } catch (e) {}
         });
       }
