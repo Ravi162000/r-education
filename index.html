@@ -353,7 +353,7 @@
             </button>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="btnHomeStreakPill" type="button" title="Daily Study Streak (Tap for Milestones &amp; Restores)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-orange-500 to-rose-500 text-white text-xs sm:text-sm font-extrabold shadow-md hover:scale-105 active:scale-95 transition">
+            <button id="btnHomeStreakPill" type="button" title="Daily Study Streak (Tap for Milestones &amp; Restores)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 border border-amber-400/80 text-white text-xs sm:text-sm font-extrabold shadow-md hover:scale-105 active:scale-95 transition">
               <span class="text-[11px] sm:text-xs font-bold opacity-95">Study Streak</span>
               <span id="homeStreakFlame">&#128293;</span>
               <span id="homeStreakNum" class="font-black">1</span>
@@ -13661,9 +13661,63 @@
               '</div>';
           }
 
+          const streakInfo = (function computeReportStreak(userObj) {
+            const todayStr = getLocalDateKey(Date.now());
+            const dayDiff = function (d1, d2) {
+              if (!d1 || !d2) return 999;
+              const p1 = String(d1).split('-').map(Number);
+              const p2 = String(d2).split('-').map(Number);
+              if (p1.length !== 3 || p2.length !== 3) return 999;
+              const t1 = Date.UTC(p1[0], p1[1] - 1, p1[2]);
+              const t2 = Date.UTC(p2[0], p2[1] - 1, p2[2]);
+              return Math.round((t2 - t1) / 86400000);
+            };
+            // Prefer synced u.streak if present
+            if (userObj && userObj.streak && typeof userObj.streak === 'object') {
+              const s = userObj.streak;
+              const diff = dayDiff(s.lastDate, todayStr);
+              const rawCnt = Number(s.count) || 0;
+              const bestCnt = Math.max(Number(s.best) || 0, rawCnt);
+              if (diff > 1 && rawCnt > 0) {
+                return { current: 0, best: bestCnt, brokenFrom: rawCnt, brokenState: 'inactive' };
+              }
+              return { current: rawCnt, best: bestCnt, brokenFrom: Number(s.lastBrokenCount) || 0, brokenState: Number(s.lastBrokenCount) > 0 ? 'restarted' : '' };
+            }
+            // Fallback: compute from dailySessions dates for users who haven't synced streak yet
+            const ds = (userObj && userObj.dailySessions && typeof userObj.dailySessions === 'object') ? Object.keys(userObj.dailySessions).filter(function (k) { return /^\d{4}-\d{2}-\d{2}$/.test(k); }).sort() : [];
+            if (!ds.length) {
+              if (userObj && userObj.lastActiveAt) {
+                const ld = getLocalDateKey(userObj.lastActiveAt);
+                const df = dayDiff(ld, todayStr);
+                return df <= 1 ? { current: 1, best: 1, brokenFrom: 0, brokenState: '' } : { current: 0, best: 1, brokenFrom: 1, brokenState: 'inactive' };
+              }
+              return { current: 0, best: 0, brokenFrom: 0, brokenState: '' };
+            }
+            let bestRun = 1, curRun = 1, lastBroken = 0;
+            for (let i = 1; i < ds.length; i++) {
+              const dGap = dayDiff(ds[i - 1], ds[i]);
+              if (dGap === 1) {
+                curRun++;
+              } else if (dGap > 1) {
+                lastBroken = curRun;
+                curRun = 1;
+              }
+              if (curRun > bestRun) bestRun = curRun;
+            }
+            const lastGap = dayDiff(ds[ds.length - 1], todayStr);
+            if (lastGap > 1) {
+              return { current: 0, best: bestRun, brokenFrom: curRun, brokenState: 'inactive' };
+            }
+            return { current: curRun, best: bestRun, brokenFrom: lastBroken, brokenState: lastBroken > 0 ? 'restarted' : '' };
+          })(u);
+
+          const streakBadgeHtml = streakInfo.current > 0
+            ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-slate-900 text-amber-300 border border-amber-400/70 text-[10px] font-black ml-1.5 align-middle">&#128293;' + streakInfo.current + '</span>'
+            : '<span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold ml-1.5 align-middle">&#128293;0</span>';
+
           tr.innerHTML =
             '<td class="px-3 py-2.5 text-center font-mono text-slate-500">' + (idx + 1) + '</td>' +
-            '<td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">' + escapeHtml(u.name) + '</td>' +
+            '<td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">' + escapeHtml(u.name) + streakBadgeHtml + '</td>' +
             '<td class="px-3 py-2.5 text-slate-600 text-[11px]">' +
               '<div class="flex items-center gap-1.5 flex-wrap">' +
                 '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-bold text-[10px]">Today: ' + formatDurationShort(todaySec) + '</span>' +
@@ -16966,16 +17020,16 @@
             flame: '🔥',
             badgeIcon: '✨',
             label: '10+ Rising Star Streak',
-            pillClass: 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-red-500 text-white text-xs sm:text-sm font-black shadow-md ring-2 ring-amber-300 hover:scale-105 active:scale-95 transition',
-            headerClass: 'bg-gradient-to-br from-amber-500 via-orange-600 to-red-600 text-white p-5 text-center relative'
+            pillClass: 'inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-slate-900 via-purple-900 to-indigo-900 border border-amber-400 text-white text-xs sm:text-sm font-black shadow-md ring-2 ring-amber-300/70 hover:scale-105 active:scale-95 transition',
+            headerClass: 'bg-gradient-to-br from-slate-900 via-purple-900 to-indigo-900 text-white p-5 text-center relative'
           };
         }
         return {
           flame: '🔥',
           badgeIcon: '',
           label: 'Day Study Streak',
-          pillClass: 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-orange-500 to-rose-500 text-white text-xs sm:text-sm font-extrabold shadow-md hover:scale-105 active:scale-95 transition',
-          headerClass: 'bg-gradient-to-br from-orange-500 via-rose-500 to-amber-500 text-white p-5 text-center relative'
+          pillClass: 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-800 border border-amber-400/80 text-white text-xs sm:text-sm font-extrabold shadow-md hover:scale-105 active:scale-95 transition',
+          headerClass: 'bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-800 text-white p-5 text-center relative'
         };
       }
 
@@ -17037,7 +17091,7 @@
           } else if (st.count >= 10 && st.count % 10 === 0) {
             msgEl.textContent = '🎉 Badhai ho! Aapne ' + st.count + ' din ka special milestone unlock kar liya — aise hi roz padhte rahein!';
           } else {
-            msgEl.textContent = 'Roz app khol kar padhai karein aur Snapchat ki tarah apni 🔥 Study Streak badhayein! Busy din ke liye har mahine 5 Restores milte hain.';
+            msgEl.textContent = 'Roz app khol kar padhai karein aur apni 🔥 Study Streak badhayein! Busy din ke liye har mahine 5 Restores milte hain.';
           }
         }
 
@@ -17086,11 +17140,40 @@
         st.restoresUsed = (Number(st.restoresUsed) || 0) + 1;
         st.canRestore = false;
         st.brokenCount = 0;
+        st.lastBrokenCount = 0;
         st.missedDays = 0;
         safeSet(STORAGE_KEY_STREAK, st);
         renderStudyStreakUI(st);
+        syncUserStreakToCloud(st, true);
         const left = MAX_MONTHLY_STREAK_RESTORES - st.restoresUsed;
         showToast('🔥 Streak Restored to ' + st.count + ' Days! (' + left + '/5 restores left this month)');
+      }
+
+      async function syncUserStreakToCloud(st, force) {
+        try {
+          if (!st || !state.activeUser || !state.activeUser.name) return;
+          const uKey = normalizeUserKey(state.activeUser.name);
+          if (!uKey || uKey === 'user') return;
+          const sig = uKey + '|' + (st.count || 1) + '|' + (st.best || 1) + '|' + (st.lastDate || '') + '|' + (st.lastBrokenCount || 0);
+          if (!force && localStorage.getItem('r_edu_streak_sync_sig_v1') === sig) return;
+          const cfg = getCloudConfig();
+          const url = cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_users/' + encodeURIComponent(uKey) + '/streak.json';
+          const payload = {
+            count: Number(st.count) || 1,
+            best: Number(st.best) || Number(st.count) || 1,
+            lastDate: st.lastDate || getLocalYmd(new Date()),
+            lastBrokenCount: Number(st.lastBrokenCount) || 0,
+            lastBrokenAt: st.lastBrokenAt || ''
+          };
+          const r = await fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (r && r.ok) {
+            try { localStorage.setItem('r_edu_streak_sync_sig_v1', sig); } catch (e) {}
+          }
+        } catch (e) {}
       }
 
       function updateAndRenderStudyStreak() {
@@ -17098,7 +17181,7 @@
         const curYm = today.slice(0, 7);
         let st = safeGet(STORAGE_KEY_STREAK, null);
         if (!st || typeof st !== 'object') {
-          st = { count: 1, best: 1, lastDate: today, missedDays: 0, opensToday: 1, brokenCount: 0, canRestore: false, restoreMonth: curYm, restoresUsed: 0 };
+          st = { count: 1, best: 1, lastDate: today, missedDays: 0, opensToday: 1, brokenCount: 0, lastBrokenCount: 0, lastBrokenAt: '', canRestore: false, restoreMonth: curYm, restoresUsed: 0 };
         } else {
           if (st.restoreMonth !== curYm) {
             st.restoreMonth = curYm;
@@ -17117,6 +17200,8 @@
             } else if (diff > 1) {
               const prevCnt = Number(st.count) || 1;
               st.missedDays = diff - 1;
+              st.lastBrokenCount = prevCnt;
+              st.lastBrokenAt = today;
               st.count = 1;
               if (prevCnt >= 1 && (Number(st.restoresUsed) || 0) < MAX_MONTHLY_STREAK_RESTORES) {
                 st.brokenCount = prevCnt;
@@ -17135,6 +17220,7 @@
         }
         safeSet(STORAGE_KEY_STREAK, st);
         renderStudyStreakUI(st);
+        syncUserStreakToCloud(st, false);
         return st;
       }
 
