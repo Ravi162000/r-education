@@ -122,8 +122,8 @@ jobs:
                   applicationId "com.reducation.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 3
-                  versionName "2.1"
+                  versionCode 4
+                  versionName "2.2"
               }
 
               signingConfigs {
@@ -170,6 +170,22 @@ jobs:
                   <item name="android:windowBackground">#ffffff</item>
               </style>
           </resources>
+          """)
+
+          write_file('android/app/src/main/res/drawable/ic_notif_dr.xml', """
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M2,5H7.2C10.1,5 12,6.9 12,12C12,17.1 10.1,19 7.2,19H2V5ZM4.6,7.4V16.6H7C8.5,16.6 9.4,15.5 9.4,12C9.4,8.5 8.5,7.4 7,7.4H4.6Z" />
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M13.6,5H18.8C21.1,5 22.5,6.4 22.5,8.9C22.5,10.8 21.6,12.1 20.1,12.7L22.8,19H20L17.6,13.2H16.2V19H13.6V5ZM16.2,7.3V10.9H18.5C19.4,10.9 19.9,10.3 19.9,9.1C19.9,7.9 19.4,7.3 18.5,7.3H16.2Z" />
+          </vector>
           """)
 
           icon_attr = 'android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"' if icon_bytes else ''
@@ -219,6 +235,8 @@ jobs:
           import android.app.PendingIntent;
           import android.content.Context;
           import android.content.Intent;
+          import android.graphics.Bitmap;
+          import android.graphics.BitmapFactory;
           import android.media.RingtoneManager;
           import android.os.Build;
           import androidx.core.app.NotificationCompat;
@@ -262,12 +280,18 @@ jobs:
                   }
                   PendingIntent pi = PendingIntent.getActivity(ctx, (int) (System.currentTimeMillis() & 0xffff), intent, flags);
 
-                  int smallIcon = ctx.getApplicationInfo().icon;
-                  if (smallIcon == 0) smallIcon = android.R.drawable.ic_dialog_info;
+                  Bitmap largeLogo = null;
+                  try {
+                      int appIconRes = ctx.getApplicationInfo().icon;
+                      if (appIconRes != 0) {
+                          largeLogo = BitmapFactory.decodeResource(ctx.getResources(), appIconRes);
+                      }
+                  } catch (Exception ignored) {}
 
                   NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, channelId)
-                      .setSmallIcon(smallIcon)
-                      .setContentTitle(title != null && !title.isEmpty() ? title : "R. Education")
+                      .setSmallIcon(R.drawable.ic_notif_dr)
+                      .setColor(0xFF312E81)
+                      .setContentTitle(title != null && !title.isEmpty() ? title : "DR.Education")
                       .setContentText(body != null ? body : "")
                       .setStyle(new NotificationCompat.BigTextStyle().bigText(body != null ? body : ""))
                       .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -276,6 +300,9 @@ jobs:
                       .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
                       .setAutoCancel(true)
                       .setContentIntent(pi);
+                  if (largeLogo != null) {
+                      builder.setLargeIcon(largeLogo);
+                  }
 
                   int notifId = (int) (System.currentTimeMillis() % 100000);
                   nm.notify(notifId, builder.build());
@@ -361,7 +388,7 @@ jobs:
                                       NotificationHelper.showHeadsUp(
                                           getApplicationContext(),
                                           "New PDF Uploaded",
-                                          newestTitle + " is now available on R. Education!",
+                                          newestTitle + " is now available on DR.Education!",
                                           "pdf"
                                       );
                                   }
@@ -377,6 +404,7 @@ jobs:
                               JSONObject msgs = new JSONObject(chatRaw);
                               long maxChatTs = 0;
                               String sender = "Student";
+                              String clientId = "";
                               String text = "New message in Doubt Chat";
                               Iterator<String> keys = msgs.keys();
                               while (keys.hasNext()) {
@@ -386,15 +414,18 @@ jobs:
                                   if (ts > maxChatTs) {
                                       maxChatTs = ts;
                                       sender = m.optString("sender", "Student");
+                                      clientId = m.optString("clientId", "");
                                       String t = m.optString("text", "");
                                       text = !t.isEmpty() ? t : "Sent a photo in Doubt Chat";
                                   }
                               }
                               long prevChatTs = sp.getLong("last_chat_ts", 0);
                               if (prevChatTs > 0 && maxChatTs > prevChatTs) {
+                                  boolean isOfficialAlert = "dr_edu_official_broadcast".equals(clientId);
+                                  String notifTitle = isOfficialAlert ? sender : ("Doubt Chat: " + sender);
                                   NotificationHelper.showHeadsUp(
                                       getApplicationContext(),
-                                      "Doubt Chat: " + sender,
+                                      notifTitle,
                                       text,
                                       "chat"
                                   );
