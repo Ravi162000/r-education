@@ -33,15 +33,24 @@ jobs:
               with open(path, 'w', encoding='utf-8') as f:
                   f.write(textwrap.dedent(content).lstrip())
 
-          # Extract 192x192 / 512x512 launcher icon from index.html if present
+          # Load crisp 512x512 / 192x192 DR.Education logo from repo files first, else extract inline Base64 logo from index.html
           icon_bytes = None
-          if os.path.exists('index.html'):
+          for candidate_icon in ['icon-512.png', 'icon-192.png']:
+              if os.path.exists(candidate_icon) and os.path.getsize(candidate_icon) > 1000:
+                  with open(candidate_icon, 'rb') as f:
+                      icon_bytes = f.read()
+                  print(f"Loaded DR.Education launcher icon from {candidate_icon} ({len(icon_bytes)} bytes)")
+                  break
+          if not icon_bytes and os.path.exists('index.html'):
               html = open('index.html', 'r', encoding='utf-8', errors='ignore').read()
               m = re.search(r'rel="icon"[^>]+href="data:image/png;base64,([A-Za-z0-9+/=]+)"', html)
               if not m:
                   m = re.search(r'href="data:image/png;base64,([A-Za-z0-9+/=]+)"', html)
+              if not m:
+                  m = re.search(r'src="data:image/png;base64,([A-Za-z0-9+/=]{5000,})"', html)
               if m:
                   icon_bytes = base64.b64decode(m.group(1))
+                  print(f"Extracted DR.Education launcher icon from index.html ({len(icon_bytes)} bytes)")
 
           if icon_bytes:
               for d in ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi']:
@@ -624,7 +633,8 @@ jobs:
               private void startExternalDownload(String url) {
                   try {
                       DownloadManager.Request req = new DownloadManager.Request(Uri.parse(url));
-                      String filename = URLUtil.guessFileName(url, null, "application/pdf");
+                      String mime = url.toLowerCase().contains(".apk") ? "application/vnd.android.package-archive" : "application/pdf";
+                      String filename = URLUtil.guessFileName(url, null, mime);
                       req.setTitle(filename);
                       req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
                       req.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
@@ -673,10 +683,12 @@ jobs:
 
       - name: Build Signed Release APK
         working-directory: android
-        run: gradle assembleRelease
+        run: |
+          gradle assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../DR_Education.apk
 
       - name: Upload DR_Education.apk
         uses: actions/upload-artifact@v4
         with:
           name: DR_Education_APK
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: DR_Education.apk
