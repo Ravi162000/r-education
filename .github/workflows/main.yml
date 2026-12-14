@@ -676,10 +676,17 @@ jobs:
           print("Generated Android project with Notification Bar system successfully!")
           PY
 
-      - name: Generate Release Signing Keystore
+      - name: Restore Permanent Release Signing Keystore
         working-directory: android/app
+        env:
+          DR_KEYSTORE_BASE64: ${{ secrets.DR_KEYSTORE_BASE64 }}
         run: |
-          rm -f dr_education_release.jks && keytool -genkeypair -v -keystore dr_education_release.jks -alias dreducation -keyalg RSA -keysize 2048 -validity 10000 -storepass "DREducation@2026" -keypass "DREducation@2026" -dname "CN=DR.Education, OU=Education, O=DR.Education, L=Fatehabad, S=Haryana, C=IN"
+          if [ -z "$DR_KEYSTORE_BASE64" ]; then
+            echo "ERROR: GitHub Secret DR_KEYSTORE_BASE64 is missing! Add it in Repo Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+          echo "$DR_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > dr_education_release.jks
+          ls -lh dr_education_release.jks
 
       - name: Build Signed Release APK
         working-directory: android
