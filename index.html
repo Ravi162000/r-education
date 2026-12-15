@@ -198,12 +198,7 @@
           </div>
           <div class="space-y-2">
             <input id="gatewayStudentNameInput" type="text" maxlength="40" placeholder="Enter Your Full Name *" class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-medium" required />
-            <input id="gatewayStudentCityInput" type="text" maxlength="50" placeholder="Village / City Name *" class="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm font-medium" required />
-            <div class="grid grid-cols-2 gap-2">
-              <input id="gatewayStudentDistrictInput" type="text" maxlength="40" placeholder="District *" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm font-medium" required />
-              <input id="gatewayStudentStateInput" type="text" maxlength="40" placeholder="State *" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm font-medium" required />
-            </div>
-            <div id="gatewayStudentNameError" class="hidden text-xs text-rose-600 font-semibold">Please enter your name, village/city, district and state.</div>
+            <div id="gatewayStudentNameError" class="hidden text-xs text-rose-600 font-semibold">Please enter your full name.</div>
             <button id="btnGatewayStudentLogin" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
               <span>Student Login</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
@@ -234,11 +229,6 @@
 
           <form id="gatewayAdminForm" class="space-y-2.5">
             <input id="gatewayAdminNameInput" type="text" maxlength="40" placeholder="Enter Admin Name *" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium" required />
-            <input id="gatewayAdminCityInput" type="text" maxlength="50" placeholder="Village / City Name *" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs sm:text-sm font-medium" required />
-            <div class="grid grid-cols-2 gap-2">
-              <input id="gatewayAdminDistrictInput" type="text" maxlength="40" placeholder="District *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs sm:text-sm font-medium" required />
-              <input id="gatewayAdminStateInput" type="text" maxlength="40" placeholder="State *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs sm:text-sm font-medium" required />
-            </div>
             <input id="gatewayAdminPassword" type="password" placeholder="Enter Admin Password *" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" required />
             <div id="gatewayAdminError" class="hidden text-xs text-red-600 font-medium">Incorrect Admin password. Please try again.</div>
             <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
@@ -258,22 +248,72 @@
   <!-- Compulsory One-Time Location Update Modal for Already-Active Students & Admins (NO Re-Login!) -->
   <div id="studentLocationPromptModal" class="hidden fixed inset-0 z-[125] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in border border-emerald-100">
-      <div class="space-y-1">
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
-          <span>&#128205;</span> <span id="locPromptStudentNameBadge">User</span>
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-base shrink-0">&#128205;</div>
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight truncate">Address</h3>
+            <p class="text-[11px] font-medium text-slate-500 leading-snug">One-time address setup &mdash; no need to log in again.</p>
+          </div>
         </div>
-        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Apna Address Update Karein</h3>
-        <p class="text-xs text-slate-500">Dobara login karne ki zaroorat nahi — app use karne se pehle apna Village/City, District aur State bharna zaroori hai.</p>
+        <span id="locPromptStudentNameBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold truncate max-w-[140px]">User</span>
       </div>
-      <form id="studentLocationPromptForm" class="space-y-2.5">
-        <input id="promptStudentCityInput" type="text" maxlength="50" placeholder="Village / City Name *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
-        <div class="grid grid-cols-2 gap-2">
-          <input id="promptStudentDistrictInput" type="text" maxlength="40" placeholder="District *" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
-          <input id="promptStudentStateInput" type="text" maxlength="40" placeholder="State *" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+      <form id="studentLocationPromptForm" class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">1. State <span class="text-rose-600">*</span></label>
+          <input id="promptStudentStateInput" type="hidden" value="" />
+          <button id="promptStudentStateBtn" type="button" data-addr-prefix="promptStudent" data-addr-step="state" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 hover:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-medium flex items-center justify-between gap-2 text-left transition">
+            <span id="promptStudentStateLabel" class="truncate text-slate-400">Select State *</span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
         </div>
-        <div id="promptStudentLocError" class="hidden text-xs text-rose-600 font-semibold">Please fill Village/City, District and State.</div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">2. District <span class="text-rose-600">*</span></label>
+          <input id="promptStudentDistrictInput" type="hidden" value="" />
+          <button id="promptStudentDistrictBtn" type="button" data-addr-prefix="promptStudent" data-addr-step="district" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 hover:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-medium flex items-center justify-between gap-2 text-left transition">
+            <span id="promptStudentDistrictLabel" class="truncate text-slate-400">Select District *</span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-wide text-slate-500 mb-1">3. Village / City <span class="text-rose-600">*</span></label>
+          <input id="promptStudentCityInput" type="hidden" value="" />
+          <button id="promptStudentCityBtn" type="button" data-addr-prefix="promptStudent" data-addr-step="city" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 hover:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-medium flex items-center justify-between gap-2 text-left transition">
+            <span id="promptStudentCityLabel" class="truncate text-slate-400">Select Village / City *</span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <input id="promptStudentOtherCityInput" type="text" maxlength="50" placeholder="Enter your Village / City Name *" class="hidden mt-2 w-full px-3.5 py-2.5 rounded-xl border border-emerald-400 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-medium" />
+        </div>
+        <div id="promptStudentLocError" class="hidden text-xs text-rose-600 font-semibold">Please select State, District and Village/City.</div>
         <button id="btnSaveStudentLocationPrompt" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm transition">Save &amp; Continue</button>
       </form>
+    </div>
+  </div>
+
+  <!-- Government-Exam-Style Cascading Searchable Address Picker Modal (State -> District -> Village/City + Other) -->
+  <div id="indiaLocationPickerModal" class="hidden fixed inset-0 z-[140] bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full shadow-2xl flex flex-col max-h-[82vh] animate-fade-in overflow-hidden">
+      <div class="px-4 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+        <div class="min-w-0">
+          <h3 id="locPickerTitle" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Select State</h3>
+          <p id="locPickerSub" class="text-[11px] font-medium text-slate-500 truncate">Choose from the list below</p>
+        </div>
+        <button id="closeIndiaLocPickerBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="p-3 border-b border-slate-100 bg-white">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/></svg>
+          <input id="locPickerSearchInput" type="text" autocomplete="off" placeholder="Search..." class="w-full pl-9 pr-8 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="locPickerClearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-bold px-1">&times;</button>
+        </div>
+        <div id="locPickerLoadingHint" class="hidden mt-1.5 text-[11px] font-semibold text-indigo-600 flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></span>
+          <span>Loading full village / post-office list for this district...</span>
+        </div>
+      </div>
+      <div id="locPickerList" class="flex-1 overflow-y-auto divide-y divide-slate-100 p-1.5"></div>
     </div>
   </div>
 
@@ -483,6 +523,23 @@
             </div>
             <span id="homeVisitorCountValue" class="px-2.5 py-0.5 rounded-full bg-slate-900/85 text-emerald-300 border border-emerald-400/50 text-xs sm:text-sm font-black tracking-wide shrink-0">...</span>
           </div>
+        </div>
+
+        <!-- Quick Study Tools Row: Daily CA & Quiz | Exam Countdown & Syllabus | My Revision Folder -->
+        <div class="grid grid-cols-3 gap-2 mt-2.5">
+          <button id="btnOpenDailyCaModal" type="button" class="flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-center transition">
+            <span class="text-base leading-none">&#128240;</span>
+            <span class="text-[11px] font-extrabold text-white leading-tight">Daily CA &amp; Quiz</span>
+          </button>
+          <button id="btnOpenExamTrackerModal" type="button" class="flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-center transition">
+            <span class="text-base leading-none">&#127919;</span>
+            <span id="homeExamTrackerBtnLabel" class="text-[11px] font-extrabold text-white leading-tight truncate max-w-full">Exam Tracker</span>
+          </button>
+          <button id="btnOpenRevisionFolderModal" type="button" class="relative flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-center transition">
+            <span class="text-base leading-none">&#128278;</span>
+            <span class="text-[11px] font-extrabold text-white leading-tight">My Revision</span>
+            <span id="homeRevisionCountBadge" class="hidden absolute top-1 right-1 px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black leading-tight">0</span>
+          </button>
         </div>
       </div>
     </section>
@@ -859,6 +916,13 @@
       </div>
     </section>
 
+    <!-- Quick Filter Pills: All Notes | Previous Year Papers (PYQ) | Saved PDFs -->
+    <div id="pdfQuickFilterBar" class="flex items-center gap-2 overflow-x-auto pb-0.5">
+      <button type="button" data-pdf-qfilter="ALL" class="pdf-qfilter-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-indigo-600 text-white shadow-sm shrink-0 transition">&#128218; All Notes</button>
+      <button type="button" data-pdf-qfilter="PYQ" class="pdf-qfilter-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white hover:bg-amber-50 text-amber-800 border border-amber-200 shrink-0 transition">&#128220; Previous Year Papers (PYQ)</button>
+      <button type="button" data-pdf-qfilter="SAVED" class="pdf-qfilter-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 shrink-0 transition">&#128278; Saved PDFs</button>
+    </div>
+
     <!-- PDF Library List -->
     <section id="pdfLibrarySection" class="space-y-3">
       <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -1150,6 +1214,15 @@
         <div>
           <label for="pdfDescInput" class="block text-xs font-semibold text-slate-700 mb-1">Short Description</label>
           <textarea id="pdfDescInput" rows="2" placeholder="Topics covered, chapter notes, or exam tips..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <!-- Previous Year Paper (PYQ) Optional Tag -->
+        <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 flex flex-wrap items-center justify-between gap-2">
+          <label class="inline-flex items-center gap-2 cursor-pointer">
+            <input id="pdfIsPyqCheckbox" type="checkbox" class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500" />
+            <span class="text-xs font-bold text-amber-950">&#128220; Mark as Previous Year Paper (PYQ)</span>
+          </label>
+          <input id="pdfPyqYearInput" type="text" maxlength="10" placeholder="Year (e.g. 2024)" class="w-28 px-2.5 py-1 rounded-lg border border-amber-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500" />
         </div>
 
         <div>
@@ -3293,24 +3366,165 @@
           <label for="editProfileNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Full Name <span class="text-rose-600">*</span></label>
           <input id="editProfileNameInput" type="text" maxlength="40" placeholder="Enter your full name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
         </div>
-        <div>
-          <label for="editProfileCityInput" class="block text-xs font-semibold text-slate-700 mb-1">Village / City <span class="text-rose-600">*</span></label>
-          <input id="editProfileCityInput" type="text" maxlength="50" placeholder="Enter village or city name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
-        </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label for="editProfileDistrictInput" class="block text-xs font-semibold text-slate-700 mb-1">District <span class="text-rose-600">*</span></label>
-            <input id="editProfileDistrictInput" type="text" maxlength="40" placeholder="District" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">State <span class="text-rose-600">*</span></label>
+            <input id="editProfileStateInput" type="hidden" value="" />
+            <button id="editProfileStateBtn" type="button" data-addr-prefix="editProfile" data-addr-step="state" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium flex items-center justify-between gap-1.5 text-left transition">
+              <span id="editProfileStateLabel" class="truncate text-slate-400">Select State *</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
           </div>
           <div>
-            <label for="editProfileStateInput" class="block text-xs font-semibold text-slate-700 mb-1">State <span class="text-rose-600">*</span></label>
-            <input id="editProfileStateInput" type="text" maxlength="40" placeholder="State" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+            <label class="block text-xs font-semibold text-slate-700 mb-1">District <span class="text-rose-600">*</span></label>
+            <input id="editProfileDistrictInput" type="hidden" value="" />
+            <button id="editProfileDistrictBtn" type="button" data-addr-prefix="editProfile" data-addr-step="district" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium flex items-center justify-between gap-1.5 text-left transition">
+              <span id="editProfileDistrictLabel" class="truncate text-slate-400">Select District *</span>
+              <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+            </button>
           </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Village / City <span class="text-rose-600">*</span></label>
+          <input id="editProfileCityInput" type="hidden" value="" />
+          <button id="editProfileCityBtn" type="button" data-addr-prefix="editProfile" data-addr-step="city" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium flex items-center justify-between gap-1.5 text-left transition">
+            <span id="editProfileCityLabel" class="truncate text-slate-400">Select Village / City *</span>
+            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+          </button>
+          <input id="editProfileOtherCityInput" type="text" maxlength="50" placeholder="Enter your Village / City Name *" class="hidden mt-2 w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium" />
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
           Save Changes
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- 1. Daily Current Affairs & 5-Min Quiz Modal -->
+  <div id="dailyCaModal" class="hidden fixed inset-0 z-[88] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[90vh] flex flex-col animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-1.5"><span>&#128240;</span> Daily Current Affairs &amp; Quiz</h3>
+          <p id="dailyCaDateSubtitle" class="text-[11px] font-semibold text-indigo-600">Today's Exam Capsule (SSC / HSSC / Railway)</p>
+        </div>
+        <button id="closeDailyCaModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Admin-only 1-Click AI Generate & Publish Controls -->
+      <div id="dailyCaAdminControls" class="hidden rounded-xl bg-gradient-to-r from-indigo-50 to-fuchsia-50 border border-indigo-200 p-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] font-extrabold text-indigo-900">&#10024; Admin Daily CA Publisher</span>
+        <div class="flex items-center gap-1.5">
+          <button id="btnAdminAiGenDailyCa" type="button" class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-[11px] font-extrabold shadow-sm transition">&#10024; AI Generate &amp; Publish</button>
+          <button id="btnAdminToggleManualCa" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-bold transition">&#9999;&#65039; Edit</button>
+        </div>
+      </div>
+
+      <!-- Admin Manual CA Editor (Hidden by default) -->
+      <div id="dailyCaManualEditor" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2 shrink-0">
+        <label class="block text-[11px] font-bold text-slate-700">Current Affairs Headlines (Har line me 1 point likhein):</label>
+        <textarea id="dailyCaManualLinesInput" rows="4" placeholder="1. India ne naya satellite launch kiya...&#10;2. Haryana me nayi yojana shuru..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        <div class="flex justify-end gap-2">
+          <button id="btnCancelManualCa" type="button" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+          <button id="btnSaveManualCa" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Publish Live</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
+        <button id="tabDailyCaNews" type="button" class="py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm">&#128240; Today's Headlines</button>
+        <button id="tabDailyCaQuiz" type="button" class="py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-white">&#9889; 5-Min Daily Quiz</button>
+      </div>
+
+      <div id="dailyCaNewsPanel" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
+      <div id="dailyCaQuizPanel" class="hidden flex-1 overflow-y-auto space-y-3 pr-0.5"></div>
+
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-slate-500 font-medium">Roz padhein, exam crack karein</span>
+        <button id="btnShareDailyCa" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">&#128228; Share with Friends</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Exam Countdown & Syllabus Tracker Modal -->
+  <div id="examTrackerModal" class="hidden fixed inset-0 z-[88] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[90vh] flex flex-col animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-1.5"><span>&#127919;</span> Exam Countdown &amp; Syllabus</h3>
+          <p class="text-[11px] text-slate-500">Apna target exam chunein aur syllabus cover karein</p>
+        </div>
+        <button id="closeExamTrackerModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 shrink-0">
+        <div>
+          <label for="trackerTargetExamSelect" class="block text-[11px] font-bold text-slate-700 mb-1">Target Exam</label>
+          <select id="trackerTargetExamSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="HSSC_CET">HSSC CET</option>
+            <option value="SSC_CGL">SSC CGL</option>
+            <option value="SSC_GD">SSC GD Constable</option>
+            <option value="RAILWAY_NTPC">Railway NTPC</option>
+            <option value="RAILWAY_GROUP_D">Railway Group D</option>
+            <option value="HARYANA_POLICE">Haryana Police</option>
+          </select>
+        </div>
+        <div>
+          <label for="trackerExamDateInput" class="block text-[11px] font-bold text-slate-700 mb-1">Exam Date (Target)</label>
+          <input id="trackerExamDateInput" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
+
+      <!-- Countdown + Overall Progress Banner -->
+      <div class="rounded-2xl bg-gradient-to-r from-indigo-600 to-slate-900 text-white p-3.5 space-y-2 shrink-0">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div id="trackerExamTitleDisplay" class="text-sm font-extrabold">HSSC CET</div>
+            <div id="trackerCountdownDisplay" class="text-[11px] text-amber-300 font-bold">Exam date select karein countdown ke liye</div>
+          </div>
+          <div id="trackerPercentBadge" class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-sm font-black text-emerald-300">0%</div>
+        </div>
+        <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+          <div id="trackerProgressBarFill" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Syllabus Checklist -->
+      <div id="trackerSyllabusList" class="flex-1 overflow-y-auto space-y-2 pr-0.5"></div>
+
+      <!-- Add Custom Topic -->
+      <form id="trackerAddTopicForm" class="flex items-center gap-2 pt-2 border-t border-slate-100 shrink-0">
+        <input id="trackerCustomTopicInput" type="text" maxlength="60" placeholder="+ Apna koi topic add karein..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <button type="submit" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">Add</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Bookmark & Weak-Topic Revision Folder Modal -->
+  <div id="revisionFolderModal" class="hidden fixed inset-0 z-[88] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[90vh] flex flex-col animate-fade-in">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-1.5"><span>&#128278;</span> My Saved &amp; Revision Folder</h3>
+          <p class="text-[11px] text-slate-500">Saved PDFs, AI Solutions aur Weak Test Questions ek jagah</p>
+        </div>
+        <button id="closeRevisionFolderModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
+        <button id="tabRevPdfs" type="button" class="py-2 rounded-lg text-[11px] sm:text-xs font-extrabold bg-indigo-600 text-white shadow-sm">&#128196; Saved PDFs</button>
+        <button id="tabRevAi" type="button" class="py-2 rounded-lg text-[11px] sm:text-xs font-extrabold text-slate-600 hover:bg-white">&#10024; AI Solutions</button>
+        <button id="tabRevWeak" type="button" class="py-2 rounded-lg text-[11px] sm:text-xs font-extrabold text-slate-600 hover:bg-white">&#10060; Weak Qs</button>
+      </div>
+
+      <div id="revPdfsPanel" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
+      <div id="revAiPanel" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
+      <div id="revWeakPanel" class="hidden flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
     </div>
   </div>
 
@@ -5923,19 +6137,24 @@
 
         const pdfLibSec = document.getElementById('pdfLibrarySection');
         const q = state.searchQuery.trim().toLowerCase();
-        const shouldShowPdfList = state.selectedSubject !== 'ALL' || !!q || state.examFilter !== 'ALL' || state.viewAllPdfsMode;
+        const qFilter = state.pdfQuickFilter || 'ALL';
+        const shouldShowPdfList = state.selectedSubject !== 'ALL' || !!q || state.examFilter !== 'ALL' || state.viewAllPdfsMode || qFilter !== 'ALL';
         if (pdfLibSec) {
           pdfLibSec.classList.toggle('hidden', !shouldShowPdfList);
         }
 
         let filtered = state.pdfs.filter(function (p) {
-          if (state.selectedSubject !== 'ALL' && !pdfBelongsToSubject(p, state.selectedSubject)) return false;
-          if (state.selectedSubject === 'ALL' && state.selectedExam && !state.viewAllPdfsMode) {
-            if (!pdfBelongsToExam(p, state.selectedExam)) return false;
+          if (qFilter === 'PYQ' && !(typeof isPdfPyqItem === 'function' && isPdfPyqItem(p))) return false;
+          if (qFilter === 'SAVED' && !(typeof isPdfBookmarked === 'function' && isPdfBookmarked(p.id))) return false;
+          if (qFilter === 'ALL') {
+            if (state.selectedSubject !== 'ALL' && !pdfBelongsToSubject(p, state.selectedSubject)) return false;
+            if (state.selectedSubject === 'ALL' && state.selectedExam && !state.viewAllPdfsMode) {
+              if (!pdfBelongsToExam(p, state.selectedExam)) return false;
+            }
           }
           if (state.examFilter !== 'ALL' && !pdfBelongsToExam(p, state.examFilter) && p.exam !== state.examFilter) return false;
           if (q) {
-            const hay = (p.title + ' ' + p.description + ' ' + p.exam + ' ' + p.fileName).toLowerCase();
+            const hay = (p.title + ' ' + p.description + ' ' + p.exam + ' ' + p.fileName + ' ' + (p.pyqYear || '')).toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -5967,7 +6186,9 @@
         }
 
         const activeSubjObj = state.subjects.find(function (s) { return s.id === state.selectedSubject; });
-        heading.textContent = activeSubjObj ? activeSubjObj.name + ' — Study PDFs' : 'All Study PDFs';
+        if (qFilter === 'PYQ') heading.textContent = '📜 Previous Year Papers (PYQ)';
+        else if (qFilter === 'SAVED') heading.textContent = '🔖 My Saved PDFs';
+        else heading.textContent = activeSubjObj ? activeSubjObj.name + ' — Study PDFs' : 'All Study PDFs';
         countLabel.textContent = filtered.length + (filtered.length === 1 ? ' PDF' : ' PDFs');
         const dragHintEl = document.getElementById('pdfDragHint');
         if (dragHintEl) {
@@ -6031,9 +6252,14 @@
                     escapeHtml(subj.name) +
                   '</span>' +
                 '</div>' +
-                '<span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">' +
-                  escapeHtml(displayExamLabel) +
-                '</span>' +
+                '<div class="flex items-center gap-1 shrink-0">' +
+                  ((typeof isPdfPyqItem === 'function' && isPdfPyqItem(pdf))
+                    ? '<span class="text-[10px] font-extrabold text-amber-800 bg-amber-100 border border-amber-200 px-1.5 py-0.5 rounded-md">&#128220; PYQ' + (pdf.pyqYear ? ' ' + escapeHtml(pdf.pyqYear) : '') + '</span>'
+                    : '') +
+                  '<span class="text-[11px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">' +
+                    escapeHtml(displayExamLabel) +
+                  '</span>' +
+                '</div>' +
               '</div>' +
               '<div class="flex items-start gap-3">' +
                 '<div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 border border-red-100 flex items-center justify-center shrink-0 font-bold text-xs">' +
@@ -6079,6 +6305,12 @@
                 renameBtnHtml +
                 transferBtnHtml +
                 deleteBtnHtml +
+                '<button data-action="bookmark" title="' + ((typeof isPdfBookmarked === 'function' && isPdfBookmarked(pdf.id)) ? 'Saved in My Revision (Tap to remove)' : 'Save PDF to My Revision') + '" class="p-2 rounded-xl border ' + ((typeof isPdfBookmarked === 'function' && isPdfBookmarked(pdf.id)) ? 'border-amber-300 bg-amber-50 text-amber-600' : 'border-slate-200 text-slate-500 hover:text-amber-600 hover:bg-amber-50 hover:border-amber-200') + ' transition">' +
+                  '<svg class="w-4 h-4" fill="' + ((typeof isPdfBookmarked === 'function' && isPdfBookmarked(pdf.id)) ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>' +
+                '</button>' +
+                '<button data-action="share" title="Share with Friends (DR.Education)" class="p-2 rounded-xl border border-slate-200 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 hover:border-indigo-200 transition">' +
+                  '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>' +
+                '</button>' +
                 '<button data-action="download" title="' + (pdf.downloadPassword ? 'Save to Phone / Gallery (Password Protected)' : 'Direct Download PDF') + '" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 hover:border-emerald-200 transition">' +
                   '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>' +
                 '</button>' +
@@ -6092,6 +6324,26 @@
           card.querySelector('[data-action="read"]').addEventListener('click', function () {
             openPdfReader(pdf);
           });
+
+          const bmBtn = card.querySelector('[data-action="bookmark"]');
+          if (bmBtn) {
+            bmBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              if (typeof togglePdfBookmark === 'function') togglePdfBookmark(pdf);
+            });
+          }
+          const shBtn = card.querySelector('[data-action="share"]');
+          if (shBtn) {
+            shBtn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              if (typeof shareDrEducation === 'function') {
+                shareDrEducation(
+                  pdf.title + ' — DR.Education',
+                  '📚 Free Exam PDF Notes: ' + pdf.title + ' (' + displayExamLabel + ')\nDR.Education App par free padhein aur download karein:'
+                );
+              }
+            });
+          }
 
           if (state.isAdmin) {
             const statOpensBtn = card.querySelector('[data-action="stat-opens"]');
@@ -7614,38 +7866,30 @@
         document.getElementById('zoomLabel').textContent = Math.round(readerState.scale * 100) + '%';
       }
 
-      // Gateway Student Login (Compulsory Name + Village/City + District + State)
+      // Gateway Student Login (Clean Name Login -> Compulsory Address Popup)
       document.getElementById('btnGatewayStudentLogin').addEventListener('click', function () {
         const nameInp = document.getElementById('gatewayStudentNameInput');
-        const cityInp = document.getElementById('gatewayStudentCityInput');
-        const distInp = document.getElementById('gatewayStudentDistrictInput');
-        const stateInp = document.getElementById('gatewayStudentStateInput');
         const errEl = document.getElementById('gatewayStudentNameError');
         const stuName = nameInp ? nameInp.value.trim() : '';
-        const stuCity = cityInp ? cityInp.value.trim() : '';
-        const stuDist = distInp ? distInp.value.trim() : '';
-        const stuState = stateInp ? stateInp.value.trim() : '';
-        if (!stuName || !stuCity || !stuDist || !stuState) {
+        if (!stuName) {
           if (errEl) errEl.classList.remove('hidden');
-          if (!stuName && nameInp) nameInp.focus();
-          else if (!stuCity && cityInp) cityInp.focus();
-          else if (!stuDist && distInp) distInp.focus();
-          else if (stateInp) stateInp.focus();
+          if (nameInp) nameInp.focus();
           return;
         }
         if (errEl) errEl.classList.add('hidden');
         state.isAdmin = false;
-        state.studentUser = { direct: true, name: stuName, city: stuCity, district: stuDist, state: stuState };
-        state.activeUser = { name: stuName, role: 'Student', city: stuCity, district: stuDist, state: stuState };
+        state.studentUser = { direct: true, name: stuName };
+        state.activeUser = { name: stuName, role: 'Student' };
         safeSet(STORAGE_KEY_STUDENT, state.studentUser);
         safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
         if (typeof registerUniqueAppUser === 'function') {
-          registerUniqueAppUser(stuName, 'Student', { city: stuCity, district: stuDist, state: stuState });
+          registerUniqueAppUser(stuName, 'Student');
         }
         document.getElementById('authGatewayModal').classList.add('hidden');
         state.activePage = 'home';
         renderAll();
         showToast('Welcome, ' + stuName + '!');
+        ensureCompulsoryUserLocation(stuName, 'Student');
       });
 
       function maybeShowUserLocationPrompt(userName, role, existingRec) {
@@ -7676,9 +7920,12 @@
         const cInp = document.getElementById('promptStudentCityInput');
         const dInp = document.getElementById('promptStudentDistrictInput');
         const sInp = document.getElementById('promptStudentStateInput');
-        if (cInp && hasCity) cInp.value = hasCity;
-        if (dInp && hasDist) dInp.value = hasDist;
-        if (sInp && hasState) sInp.value = hasState;
+        const oInp = document.getElementById('promptStudentOtherCityInput');
+        if (cInp) cInp.value = hasCity || '';
+        if (dInp) dInp.value = hasDist || '';
+        if (sInp) sInp.value = hasState || '';
+        if (oInp) { oInp.value = ''; oInp.classList.add('hidden'); }
+        if (typeof syncAddressPickerUi === 'function') syncAddressPickerUi('promptStudent');
         modal.classList.remove('hidden');
       }
 
@@ -7747,31 +7994,22 @@
       document.getElementById('gatewayAdminForm').addEventListener('submit', function (e) {
         e.preventDefault();
         const adminNameInp = document.getElementById('gatewayAdminNameInput');
-        const cityInp = document.getElementById('gatewayAdminCityInput');
-        const distInp = document.getElementById('gatewayAdminDistrictInput');
-        const stateInp = document.getElementById('gatewayAdminStateInput');
         const adminName = adminNameInp ? adminNameInp.value.trim() : '';
-        const admCity = cityInp ? cityInp.value.trim() : '';
-        const admDist = distInp ? distInp.value.trim() : '';
-        const admState = stateInp ? stateInp.value.trim() : '';
         const entered = document.getElementById('gatewayAdminPassword').value.trim();
-        if (!adminName || !admCity || !admDist || !admState) {
-          showToast('Please enter Admin Name, Village/City, District & State');
-          if (!adminName && adminNameInp) adminNameInp.focus();
-          else if (!admCity && cityInp) cityInp.focus();
-          else if (!admDist && distInp) distInp.focus();
-          else if (stateInp) stateInp.focus();
+        if (!adminName) {
+          showToast('Please enter Admin Name');
+          if (adminNameInp) adminNameInp.focus();
           return;
         }
         if (entered === state.adminPin) {
           state.isAdmin = true;
-          state.savedAdmin = { verified: true, name: adminName, verifiedPin: entered, city: admCity, district: admDist, state: admState };
-          state.activeUser = { name: adminName, role: 'Admin', city: admCity, district: admDist, state: admState };
+          state.savedAdmin = { verified: true, name: adminName, verifiedPin: entered };
+          state.activeUser = { name: adminName, role: 'Admin' };
           safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
           safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
           safeSet('r_edu_last_admin_name_v1', adminName);
           if (typeof registerUniqueAppUser === 'function') {
-            registerUniqueAppUser(adminName, 'Admin', { city: admCity, district: admDist, state: admState });
+            registerUniqueAppUser(adminName, 'Admin');
           }
           document.getElementById('gatewayAdminError').classList.add('hidden');
           document.getElementById('gatewayAdminPassword').value = '';
@@ -7779,6 +8017,7 @@
           state.activePage = 'home';
           renderAll();
           showToast('Welcome Admin, ' + adminName + '!');
+          ensureCompulsoryUserLocation(adminName, 'Admin');
         } else {
           document.getElementById('gatewayAdminError').classList.remove('hidden');
         }
@@ -8446,6 +8685,8 @@
                 sizeLabel: sizeNum > 0 ? formatSize(sizeNum) : 'Drive PDF',
                 remoteUrl: fileUrl,
                 downloadPassword: uniquePass,
+                isPyq: !!(document.getElementById('pdfIsPyqCheckbox') && document.getElementById('pdfIsPyqCheckbox').checked),
+                pyqYear: (document.getElementById('pdfPyqYearInput') ? document.getElementById('pdfPyqYearInput').value.trim() : ''),
                 uploadedBy: adminNameVal,
                 uploadedAt: nowBase + (resData.files.length - fi)
               };
@@ -8653,6 +8894,8 @@
             fileHash: cloudInfo.fileHash || '',
             inlineBase64: cloudInfo.inlineBase64 || '',
             downloadPassword: uniquePass,
+            isPyq: !!(document.getElementById('pdfIsPyqCheckbox') && document.getElementById('pdfIsPyqCheckbox').checked),
+            pyqYear: (document.getElementById('pdfPyqYearInput') ? document.getElementById('pdfPyqYearInput').value.trim() : ''),
             uploadedBy: adminNameVal,
             uploadedAt: Date.now()
           };
@@ -15110,6 +15353,7 @@
         if (cityInp) cityInp.value = String(srcObj.city || '').trim();
         if (distInp) distInp.value = String(srcObj.district || '').trim();
         if (stateInp) stateInp.value = String(srcObj.state || '').trim();
+        if (typeof syncAddressPickerUi === 'function') syncAddressPickerUi('editProfile');
         if (sub) sub.textContent = state.isAdmin ? 'Update your Admin name & address' : 'Update your Student name & address';
         document.getElementById('editProfileNameModal').classList.remove('hidden');
         setTimeout(function () { if (inp) inp.focus(); }, 60);
@@ -16573,7 +16817,8 @@
             '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><div class="text-xl font-extrabold text-rose-700">' + resObj.wrong + '</div><div class="text-[11px] font-bold text-rose-800">Wrong</div></div>' +
             '<div class="p-3 rounded-xl bg-slate-100 border border-slate-200"><div class="text-xl font-extrabold text-slate-700">' + resObj.skipped + '</div><div class="text-[11px] font-bold text-slate-600">Skipped</div></div>' +
           '</div>' +
-          '<div id="aiResultCoachCard" class="rounded-2xl border border-fuchsia-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 p-3.5 space-y-2">' +
+          '<button id="btnShareTestScore" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm flex items-center justify-center gap-2 transition">&#128228; Share My Score with Friends (DR.Education)</button>' +
+                    '<div id="aiResultCoachCard" class="rounded-2xl border border-fuchsia-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 p-3.5 space-y-2">' +
             '<div class="flex items-center justify-between gap-2">' +
               '<span class="text-xs font-extrabold text-indigo-900">&#10024; AI Study Coach (Weak-Topic Analysis)</span>' +
               '<button id="btnRunAiResultFeedback" type="button" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-[11px] font-extrabold shadow-sm transition">Analyze Score</button>' +
@@ -16583,6 +16828,18 @@
         const btnAiRes = document.getElementById('btnRunAiResultFeedback');
         if (btnAiRes && typeof runAiResultFeedback === 'function') {
           btnAiRes.addEventListener('click', function () { runAiResultFeedback(testObj, resObj); });
+        }
+        const btnShScore = document.getElementById('btnShareTestScore');
+        if (btnShScore && typeof shareDrEducation === 'function') {
+          btnShScore.addEventListener('click', function () {
+            shareDrEducation(
+              'My Test Score — DR.Education',
+              '🏆 Maine DR.Education par "' + (testObj.title || 'Mock Test') + '" me ' + resObj.score + '/' + resObj.maxMarks + ' score kiya (Accuracy: ' + resObj.accuracy + '%)!\nAap bhi free mock test aur PDF notes try karein:'
+            );
+          });
+        }
+        if (typeof autoSaveWrongTestQuestions === 'function') {
+          autoSaveWrongTestQuestions(testObj, resObj);
         }
 
         // 2. Solutions Panel
@@ -19474,7 +19731,7 @@
             '</div>';
           return;
         }
-        box.innerHTML = aiDoubtMessages.map(function (m) {
+        box.innerHTML = aiDoubtMessages.map(function (m, idx) {
           if (m.role === 'user') {
             const imgHtml = m.imageThumb
               ? '<img src="' + m.imageThumb + '" alt="Question" class="w-40 max-h-40 object-cover rounded-xl mb-1.5 border border-white/30" />'
@@ -19484,6 +19741,10 @@
           return '<div class="flex justify-start"><div class="max-w-[92%] rounded-2xl rounded-bl-sm bg-white border border-slate-200 text-slate-800 px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap shadow-sm">' +
                    '<div class="text-[10px] font-extrabold text-fuchsia-700 mb-1">&#10024; AI Tutor</div>' +
                    formatAiRichText(m.text) +
+                   '<div class="mt-2 pt-1.5 border-t border-slate-100 flex items-center gap-2">' +
+                     '<button type="button" data-ai-save-idx="' + idx + '" class="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold transition">&#128278; Save to Revision</button>' +
+                     '<button type="button" data-ai-share-idx="' + idx + '" class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition">&#128228; Share</button>' +
+                   '</div>' +
                  '</div></div>';
         }).join('');
         box.scrollTop = box.scrollHeight;
@@ -19815,6 +20076,1155 @@
           });
         }
       })();
+
+      
+      // === GOVERNMENT-EXAM-STYLE CASCADING SEARCHABLE INDIA ADDRESS PICKER (State -> District -> Village/City + Other) ===
+      const INDIA_STATES_DISTRICTS = {
+        "Andaman and Nicobar Islands": ["Nicobar", "North and Middle Andaman", "South Andaman"],
+        "Andhra Pradesh": ["Alluri Sitharama Raju", "Anakapalli", "Anantapur", "Annamayya", "Bapatla", "Chittoor", "Dr. B.R. Ambedkar Konaseema", "East Godavari", "Eluru", "Guntur", "Kakinada", "Krishna", "Kurnool", "Nandyal", "NTR", "Palnadu", "Parvathipuram Manyam", "Prakasam", "Sri Potti Sriramulu Nellore", "Sri Sathya Sai", "Srikakulam", "Tirupati", "Visakhapatnam", "Vizianagaram", "West Godavari", "YSR Kadapa"],
+        "Arunachal Pradesh": ["Anjaw", "Changlang", "Dibang Valley", "East Kameng", "East Siang", "Kamle", "Kra Daadi", "Kurung Kumey", "Lepa Rada", "Lohit", "Longding", "Lower Dibang Valley", "Lower Siang", "Lower Subansiri", "Namsai", "Pakke Kessang", "Papum Pare", "Shi Yomi", "Siang", "Tawang", "Tirap", "Upper Siang", "Upper Subansiri", "West Kameng", "West Siang"],
+        "Assam": ["Baksa", "Bajali", "Barpeta", "Biswanath", "Bongaigaon", "Cachar", "Charaideo", "Chirang", "Darrang", "Dhemaji", "Dhubri", "Dibrugarh", "Dima Hasao", "Goalpara", "Golaghat", "Hailakandi", "Hojai", "Jorhat", "Kamrup", "Kamrup Metropolitan", "Karbi Anglong", "Karimganj", "Kokrajhar", "Lakhimpur", "Majuli", "Morigaon", "Nagaon", "Nalbari", "Sivasagar", "Sonitpur", "South Salmara-Mankachar", "Tamulpur", "Tinsukia", "Udalguri", "West Karbi Anglong"],
+        "Bihar": ["Araria", "Arwal", "Aurangabad", "Banka", "Begusarai", "Bhagalpur", "Bhojpur", "Buxar", "Darbhanga", "East Champaran", "Gaya", "Gopalganj", "Jamui", "Jehanabad", "Kaimur", "Katihar", "Khagaria", "Kishanganj", "Lakhisarai", "Madhepura", "Madhubani", "Munger", "Muzaffarpur", "Nalanda", "Nawada", "Patna", "Purnia", "Rohtas", "Saharsa", "Samastipur", "Saran", "Sheikhpura", "Sheohar", "Sitamarhi", "Siwan", "Supaul", "Vaishali", "West Champaran"],
+        "Chandigarh": ["Chandigarh"],
+        "Chhattisgarh": ["Balod", "Baloda Bazar", "Balrampur", "Bastar", "Bemetara", "Bijapur", "Bilaspur", "Dantewada", "Dhamtari", "Durg", "Gariaband", "Gaurela-Pendra-Marwahi", "Janjgir-Champa", "Jashpur", "Kabirdham", "Kanker", "Khairagarh-Chhuikhadan-Gandai", "Kondagaon", "Korba", "Korea", "Mahasamund", "Manendragarh-Chirmiri-Bharatpur", "Mohla-Manpur-Ambagarh Chowki", "Mungeli", "Narayanpur", "Raigarh", "Raipur", "Rajnandgaon", "Sakti", "Sarangarh-Bilaigarh", "Sukma", "Surajpur", "Surguja"],
+        "Dadra and Nagar Haveli and Daman and Diu": ["Dadra and Nagar Haveli", "Daman", "Diu"],
+        "Delhi": ["Central Delhi", "East Delhi", "New Delhi", "North Delhi", "North East Delhi", "North West Delhi", "Shahdara", "South Delhi", "South East Delhi", "South West Delhi", "West Delhi"],
+        "Goa": ["North Goa", "South Goa"],
+        "Gujarat": ["Ahmedabad", "Amreli", "Anand", "Aravalli", "Banaskantha", "Bharuch", "Bhavnagar", "Botad", "Chhota Udaipur", "Dahod", "Dang", "Devbhoomi Dwarka", "Gandhinagar", "Gir Somnath", "Jamnagar", "Junagadh", "Kheda", "Kutch", "Mahisagar", "Mehsana", "Morbi", "Narmada", "Navsari", "Panchmahal", "Patan", "Porbandar", "Rajkot", "Sabarkantha", "Surat", "Surendranagar", "Tapi", "Vadodara", "Valsad"],
+        "Haryana": ["Ambala", "Bhiwani", "Charkhi Dadri", "Faridabad", "Fatehabad", "Gurugram", "Hisar", "Jhajjar", "Jind", "Kaithal", "Karnal", "Kurukshetra", "Mahendragarh", "Nuh", "Palwal", "Panchkula", "Panipat", "Rewari", "Rohtak", "Sirsa", "Sonipat", "Yamunanagar"],
+        "Himachal Pradesh": ["Bilaspur", "Chamba", "Hamirpur", "Kangra", "Kinnaur", "Kullu", "Lahaul and Spiti", "Mandi", "Shimla", "Sirmaur", "Solan", "Una"],
+        "Jammu and Kashmir": ["Anantnag", "Bandipora", "Baramulla", "Budgam", "Doda", "Ganderbal", "Jammu", "Kathua", "Kishtwar", "Kulgam", "Kupwara", "Poonch", "Pulwama", "Rajouri", "Ramban", "Reasi", "Samba", "Shopian", "Srinagar", "Udhampur"],
+        "Jharkhand": ["Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "East Singhbhum", "Garhwa", "Giridih", "Godda", "Gumla", "Hazaribagh", "Jamtara", "Khunti", "Koderma", "Latehar", "Lohardaga", "Pakur", "Palamu", "Ramgarh", "Ranchi", "Sahibganj", "Seraikela Kharsawan", "Simdega", "West Singhbhum"],
+        "Karnataka": ["Bagalkot", "Ballari", "Belagavi", "Bengaluru Rural", "Bengaluru Urban", "Bidar", "Chamarajanagar", "Chikkaballapur", "Chikkamagaluru", "Chitradurga", "Dakshina Kannada", "Davanagere", "Dharwad", "Gadag", "Hassan", "Haveri", "Kalaburagi", "Kodagu", "Kolar", "Koppal", "Mandya", "Mysuru", "Raichur", "Ramanagara", "Shivamogga", "Tumakuru", "Udupi", "Uttara Kannada", "Vijayanagara", "Vijayapura", "Yadgir"],
+        "Kerala": ["Alappuzha", "Ernakulam", "Idukki", "Kannur", "Kasaragod", "Kollam", "Kottayam", "Kozhikode", "Malappuram", "Palakkad", "Pathanamthitta", "Thiruvananthapuram", "Thrissur", "Wayanad"],
+        "Ladakh": ["Kargil", "Leh"],
+        "Lakshadweep": ["Lakshadweep"],
+        "Madhya Pradesh": ["Agar Malwa", "Alirajpur", "Anuppur", "Ashoknagar", "Balaghat", "Barwani", "Betul", "Bhind", "Bhopal", "Burhanpur", "Chhatarpur", "Chhindwara", "Damoh", "Datia", "Dewas", "Dhar", "Dindori", "Guna", "Gwalior", "Harda", "Indore", "Jabalpur", "Jhabua", "Katni", "Khandwa", "Khargone", "Maihar", "Mandla", "Mandsaur", "Mauganj", "Morena", "Narmadapuram", "Narsinghpur", "Neemuch", "Niwari", "Pandhurna", "Panna", "Raisen", "Rajgarh", "Ratlam", "Rewa", "Sagar", "Satna", "Sehore", "Seoni", "Shahdol", "Shajapur", "Sheopur", "Shivpuri", "Sidhi", "Singrauli", "Tikamgarh", "Ujjain", "Umaria", "Vidisha"],
+        "Maharashtra": ["Ahilyanagar", "Akola", "Amravati", "Beed", "Bhandara", "Buldhana", "Chandrapur", "Chhatrapati Sambhajinagar", "Dharashiv", "Dhule", "Gadchiroli", "Gondia", "Hingoli", "Jalgaon", "Jalna", "Kolhapur", "Latur", "Mumbai City", "Mumbai Suburban", "Nagpur", "Nanded", "Nandurbar", "Nashik", "Palghar", "Parbhani", "Pune", "Raigad", "Ratnagiri", "Sangli", "Satara", "Sindhudurg", "Solapur", "Thane", "Wardha", "Washim", "Yavatmal"],
+        "Manipur": ["Bishnupur", "Chandel", "Churachandpur", "Imphal East", "Imphal West", "Jiribam", "Kakching", "Kamjong", "Kangpokpi", "Noney", "Pherzawl", "Senapati", "Tamenglong", "Tengnoupal", "Thoubal", "Ukhrul"],
+        "Meghalaya": ["East Garo Hills", "East Jaintia Hills", "East Khasi Hills", "Eastern West Khasi Hills", "North Garo Hills", "Ri Bhoi", "South Garo Hills", "South West Garo Hills", "South West Khasi Hills", "West Garo Hills", "West Jaintia Hills", "West Khasi Hills"],
+        "Mizoram": ["Aizawl", "Champhai", "Hnahthial", "Khawzawl", "Kolasib", "Lawngtlai", "Lunglei", "Mamit", "Saiha", "Saitual", "Serchhip"],
+        "Nagaland": ["Chumoukedima", "Dimapur", "Kiphire", "Kohima", "Longleng", "Mokokchung", "Mon", "Niuland", "Noklak", "Peren", "Phek", "Shamator", "Tseminyu", "Tuensang", "Wokha", "Zunheboto"],
+        "Odisha": ["Angul", "Balangir", "Balasore", "Bargarh", "Bhadrak", "Boudh", "Cuttack", "Deogarh", "Dhenkanal", "Gajapati", "Ganjam", "Jagatsinghpur", "Jajpur", "Jharsuguda", "Kalahandi", "Kandhamal", "Kendrapara", "Kendujhar", "Khordha", "Koraput", "Malkangiri", "Mayurbhanj", "Nabarangpur", "Nayagarh", "Nuapada", "Puri", "Rayagada", "Sambalpur", "Subarnapur", "Sundargarh"],
+        "Puducherry": ["Karaikal", "Mahe", "Puducherry", "Yanam"],
+        "Punjab": ["Amritsar", "Barnala", "Bathinda", "Faridkot", "Fatehgarh Sahib", "Fazilka", "Ferozepur", "Gurdaspur", "Hoshiarpur", "Jalandhar", "Kapurthala", "Ludhiana", "Malerkotla", "Mansa", "Moga", "Pathankot", "Patiala", "Rupnagar", "Sahibzada Ajit Singh Nagar", "Sangrur", "Shaheed Bhagat Singh Nagar", "Sri Muktsar Sahib", "Tarn Taran"],
+        "Rajasthan": ["Ajmer", "Alwar", "Anupgarh", "Balotra", "Banswara", "Baran", "Barmer", "Beawar", "Bharatpur", "Bhilwara", "Bikaner", "Bundi", "Chittorgarh", "Churu", "Dausa", "Deeg", "Dholpur", "Didwana-Kuchaman", "Dudu", "Dungarpur", "Gangapur City", "Hanumangarh", "Jaipur", "Jaipur Rural", "Jaisalmer", "Jalore", "Jhalawar", "Jhunjhunu", "Jodhpur", "Jodhpur Rural", "Karauli", "Kekri", "Khairthal-Tijara", "Kota", "Kotputli-Behror", "Nagaur", "Neem Ka Thana", "Pali", "Phalodi", "Pratapgarh", "Rajsamand", "Salumbar", "Sanchore", "Sawai Madhopur", "Shahpura", "Sikar", "Sirohi", "Sri Ganganagar", "Tonk", "Udaipur"],
+        "Sikkim": ["Gangtok", "Gyalshing", "Mangan", "Namchi", "Pakyong", "Soreng"],
+        "Tamil Nadu": ["Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", "Dindigul", "Erode", "Kallakurichi", "Kanchipuram", "Kanyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai", "Nagapattinam", "Namakkal", "Nilgiris", "Perambalur", "Pudukkottai", "Ramanathapuram", "Ranipet", "Salem", "Sivaganga", "Tenkasi", "Thanjavur", "Theni", "Thoothukudi", "Tiruchirappalli", "Tirunelveli", "Tirupathur", "Tiruppur", "Tiruvallur", "Tiruvannamalai", "Tiruvarur", "Vellore", "Viluppuram", "Virudhunagar"],
+        "Telangana": ["Adilabad", "Bhadradri Kothagudem", "Hanumakonda", "Hyderabad", "Jagtial", "Jangaon", "Jayashankar Bhupalpally", "Jogulamba Gadwal", "Kamareddy", "Karimnagar", "Khammam", "Kumuram Bheem Asifabad", "Mahabubabad", "Mahabubnagar", "Mancherial", "Medak", "Medchal-Malkajgiri", "Mulugu", "Nagarkurnool", "Nalgonda", "Narayanpet", "Nirmal", "Nizamabad", "Peddapalli", "Rajanna Sircilla", "Rangareddy", "Sangareddy", "Siddipet", "Suryapet", "Vikarabad", "Wanaparthy", "Warangal", "Yadadri Bhuvanagiri"],
+        "Tripura": ["Dhalai", "Gomati", "Khowai", "North Tripura", "Sepahijala", "South Tripura", "Unakoti", "West Tripura"],
+        "Uttar Pradesh": ["Agra", "Aligarh", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Ayodhya", "Azamgarh", "Baghpat", "Bahraich", "Ballia", "Balrampur", "Banda", "Barabanki", "Bareilly", "Basti", "Bhadohi", "Bijnor", "Budaun", "Bulandshahr", "Chandauli", "Chitrakoot", "Deoria", "Etah", "Etawah", "Farrukhabad", "Fatehpur", "Firozabad", "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda", "Gorakhpur", "Hamirpur", "Hapur", "Hardoi", "Hathras", "Jalaun", "Jaunpur", "Jhansi", "Kannauj", "Kanpur Dehat", "Kanpur Nagar", "Kasganj", "Kaushambi", "Kushinagar", "Lakhimpur Kheri", "Lalitpur", "Lucknow", "Maharajganj", "Mahoba", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur", "Moradabad", "Muzaffarnagar", "Pilibhit", "Pratapgarh", "Prayagraj", "Raebareli", "Rampur", "Saharanpur", "Sambhal", "Sant Kabir Nagar", "Shahjahanpur", "Shamli", "Shravasti", "Siddharthnagar", "Sitapur", "Sonbhadra", "Sultanpur", "Unnao", "Varanasi"],
+        "Uttarakhand": ["Almora", "Bageshwar", "Chamoli", "Champawat", "Dehradun", "Haridwar", "Nainital", "Pauri Garhwal", "Pithoragarh", "Rudraprayag", "Tehri Garhwal", "Udham Singh Nagar", "Uttarkashi"],
+        "West Bengal": ["Alipurduar", "Bankura", "Birbhum", "Cooch Behar", "Dakshin Dinajpur", "Darjeeling", "Hooghly", "Howrah", "Jalpaiguri", "Jhargram", "Kalimpong", "Kolkata", "Malda", "Murshidabad", "Nadia", "North 24 Parganas", "Paschim Bardhaman", "Paschim Medinipur", "Purba Bardhaman", "Purba Medinipur", "Purulia", "South 24 Parganas", "Uttar Dinajpur"]
+      };
+
+      const INDIA_LOCAL_PLACES = {
+        "Haryana|Fatehabad": ["Fatehabad", "Tohana", "Ratia", "Bhuna", "Bhattu Kalan", "Jakhal", "Gorakhpur", "Badopal", "Dhanger", "Bighar", "Bhodiakhera", "Kulan", "Nagpur", "Aherwan", "Daryapur", "Dharsul Kalan", "Hizrawan Kalan", "Jamalpur Sheikhan", "Jandli Kalan", "Kanhari", "Khairati Khera", "Lali", "Madh", "Majra", "Mehmara", "Nehla", "Pirthala", "Sanchla", "Saniana", "Shakar Pura", "Sirdhan"],
+        "Haryana|Hisar": ["Hisar", "Hansi", "Barwala", "Narnaund", "Uklana Mandi", "Adampur", "Agroha", "Bass", "Balsamand", "Kheri Jalab", "Mandi Adampur", "Mirchpur", "Satrod", "Sisai", "Thurana"],
+        "Haryana|Sirsa": ["Sirsa", "Dabwali", "Ellenabad", "Rania", "Kalanwali", "Nathusari Chopta", "Odhan", "Baragudha", "Ding", "Jiwan Nagar", "Rori"],
+        "Haryana|Jind": ["Jind", "Narwana", "Safidon", "Julana", "Uchana", "Alewa", "Pillukhera", "Dhamtan Sahib", "Kalwa", "Khatkar"],
+        "Haryana|Rohtak": ["Rohtak", "Meham", "Kalanaur", "Sampla", "Lakhan Majra", "Kiloi", "Bahu Akbarpur", "Sanghi"],
+        "Haryana|Bhiwani": ["Bhiwani", "Loharu", "Siwani", "Tosham", "Bawani Khera", "Behal", "Kairu", "Chang"],
+        "Haryana|Charkhi Dadri": ["Charkhi Dadri", "Badhra", "Bond Kalan", "Jhojhu Kalan", "Satnali"],
+        "Haryana|Jhajjar": ["Jhajjar", "Bahadurgarh", "Beri", "Matanhail", "Badli", "Salhawas", "Dujana"],
+        "Haryana|Karnal": ["Karnal", "Gharaunda", "Assandh", "Indri", "Nilokheri", "Taraori", "Nissing", "Kunjpura"],
+        "Haryana|Panipat": ["Panipat", "Samalkha", "Israna", "Madlauda", "Bapoli", "Sanoli Khurd"],
+        "Haryana|Sonipat": ["Sonipat", "Gohana", "Ganaur", "Kharkhoda", "Rai", "Mundlana", "Kathura", "Murthal"],
+        "Haryana|Kaithal": ["Kaithal", "Cheeka", "Pundri", "Kalayat", "Rajound", "Siwan", "Guhla", "Dhand"],
+        "Haryana|Kurukshetra": ["Kurukshetra", "Thanesar", "Pehowa", "Shahabad", "Ladwa", "Babain", "Ismailabad"],
+        "Haryana|Ambala": ["Ambala City", "Ambala Cantt", "Naraingarh", "Barara", "Saha", "Shahzadpur", "Mullana"],
+        "Haryana|Panchkula": ["Panchkula", "Kalka", "Pinjore", "Barwala", "Raipur Rani", "Morni"],
+        "Haryana|Yamunanagar": ["Yamunanagar", "Jagadhri", "Radaur", "Chhachhrauli", "Bilaspur", "Sadhaura", "Mustafabad"],
+        "Haryana|Gurugram": ["Gurugram", "Sohna", "Pataudi", "Manesar", "Farrukhnagar", "Badshahpur"],
+        "Haryana|Faridabad": ["Faridabad", "Ballabgarh", "Tigaon", "Badkhal", "Mohna"],
+        "Haryana|Palwal": ["Palwal", "Hodal", "Hathin", "Hassanpur", "Prithla"],
+        "Haryana|Nuh": ["Nuh", "Ferozepur Jhirka", "Punhana", "Taoru", "Nagina"],
+        "Haryana|Rewari": ["Rewari", "Bawal", "Kosli", "Dharuhera", "Nahar", "Jatusana"],
+        "Haryana|Mahendragarh": ["Narnaul", "Mahendragarh", "Kanina", "Ateli", "Nangal Choudhary", "Satnali"],
+        "Chandigarh|Chandigarh": ["Chandigarh", "Manimajra", "Dhanas", "Burail", "Mauli Jagran", "Hallomajra"],
+        "Delhi|New Delhi": ["New Delhi", "Connaught Place", "Chanakyapuri", "Vasant Vihar", "Delhi Cantt"],
+        "Rajasthan|Hanumangarh": ["Hanumangarh", "Nohar", "Bhadra", "Sangaria", "Rawatsar", "Pilibanga", "Tibi"],
+        "Rajasthan|Sri Ganganagar": ["Sri Ganganagar", "Suratgarh", "Raisinghnagar", "Padampur", "Sadulshahar", "Karanpur"],
+        "Rajasthan|Jaipur": ["Jaipur", "Sanganer", "Amer", "Chomu", "Bassi", "Chaksu"],
+        "Punjab|Bathinda": ["Bathinda", "Rampura Phul", "Talwandi Sabo", "Maur", "Goniana", "Bhucho Mandi"],
+        "Punjab|Mansa": ["Mansa", "Budhlada", "Sardulgarh", "Bareta", "Bhikhi"],
+        "Punjab|Sangrur": ["Sangrur", "Sunam", "Dhuri", "Lehragaga", "Moonak", "Dirba", "Bhawanigarh"],
+        "Punjab|Patiala": ["Patiala", "Rajpura", "Nabha", "Samana", "Patran", "Ghanaur"]
+      };
+
+      const indiaPostOfficeCache = {};
+      let activeLocPicker = { prefix: '', step: 'state', items: [], loading: false };
+
+      function syncAddressPickerUi(prefix) {
+        const sInp = document.getElementById(prefix + 'StateInput');
+        const dInp = document.getElementById(prefix + 'DistrictInput');
+        const cInp = document.getElementById(prefix + 'CityInput');
+        const sLbl = document.getElementById(prefix + 'StateLabel');
+        const dLbl = document.getElementById(prefix + 'DistrictLabel');
+        const cLbl = document.getElementById(prefix + 'CityLabel');
+        const dBtn = document.getElementById(prefix + 'DistrictBtn');
+        const cBtn = document.getElementById(prefix + 'CityBtn');
+        const oInp = document.getElementById(prefix + 'OtherCityInput');
+        const sVal = sInp ? String(sInp.value || '').trim() : '';
+        const dVal = dInp ? String(dInp.value || '').trim() : '';
+        const cVal = cInp ? String(cInp.value || '').trim() : '';
+        if (sLbl) {
+          sLbl.textContent = sVal || 'Select State *';
+          sLbl.className = 'truncate ' + (sVal ? 'text-slate-900 font-semibold' : 'text-slate-400');
+        }
+        if (dLbl) {
+          dLbl.textContent = dVal || 'Select District *';
+          dLbl.className = 'truncate ' + (dVal ? 'text-slate-900 font-semibold' : 'text-slate-400');
+        }
+        if (dBtn) dBtn.classList.toggle('opacity-70', !sVal);
+        if (cLbl) {
+          const isOtherActive = oInp && !oInp.classList.contains('hidden');
+          if (isOtherActive) {
+            cLbl.textContent = 'Other (Custom Village / City)';
+            cLbl.className = 'truncate text-indigo-700 font-semibold';
+          } else {
+            cLbl.textContent = cVal || 'Select Village / City *';
+            cLbl.className = 'truncate ' + (cVal ? 'text-slate-900 font-semibold' : 'text-slate-400');
+          }
+        }
+        if (cBtn) cBtn.classList.toggle('opacity-70', !dVal);
+      }
+
+      async function fetchPlacesForDistrict(stateName, distName) {
+        const key = stateName + '|' + distName;
+        if (indiaPostOfficeCache[key]) return indiaPostOfficeCache[key];
+        const baseList = Array.isArray(INDIA_LOCAL_PLACES[key]) ? INDIA_LOCAL_PLACES[key].slice() : [distName];
+        const seen = new Set(baseList.map(x => x.toLowerCase()));
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 5000);
+          const res = await fetch('https://api.postalpincode.in/postoffice/' + encodeURIComponent(distName), { signal: controller.signal });
+          clearTimeout(timer);
+          if (res.ok) {
+            const arr = await res.json();
+            const poList = (Array.isArray(arr) && arr[0] && Array.isArray(arr[0].PostOffice)) ? arr[0].PostOffice : [];
+            const stLow = stateName.toLowerCase();
+            const dLow = distName.toLowerCase();
+            poList.forEach(po => {
+              const pState = String(po.State || '').toLowerCase();
+              const pDist = String(po.District || '').toLowerCase();
+              const pName = String(po.Name || '').replace(/\s*\((?:B\.O|S\.O|H\.O|G\.P\.O)\)\s*$/i, '').trim();
+              if (!pName) return;
+              const stateMatch = !pState || pState === stLow || pState.includes(stLow) || stLow.includes(pState);
+              const distMatch = !pDist || pDist === dLow || pDist.includes(dLow) || dLow.includes(pDist);
+              if (stateMatch && distMatch && !seen.has(pName.toLowerCase())) {
+                seen.add(pName.toLowerCase());
+                baseList.push(pName);
+              }
+            });
+          }
+        } catch (e) {}
+        baseList.sort((a, b) => a.localeCompare(b));
+        indiaPostOfficeCache[key] = baseList;
+        return baseList;
+      }
+
+      function renderIndiaLocPickerList() {
+        const listEl = document.getElementById('locPickerList');
+        const searchEl = document.getElementById('locPickerSearchInput');
+        const clearBtn = document.getElementById('locPickerClearSearchBtn');
+        if (!listEl) return;
+        const q = searchEl ? String(searchEl.value || '').trim().toLowerCase() : '';
+        if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+        const filtered = q ? activeLocPicker.items.filter(x => x.toLowerCase().includes(q)) : activeLocPicker.items;
+        const curValInp = document.getElementById(activeLocPicker.prefix + (activeLocPicker.step === 'state' ? 'StateInput' : activeLocPicker.step === 'district' ? 'DistrictInput' : 'CityInput'));
+        const curVal = curValInp ? String(curValInp.value || '').trim().toLowerCase() : '';
+
+        let htmlOut = '';
+        if (filtered.length === 0) {
+          htmlOut += '<div class="p-4 text-center text-xs text-slate-500">No matching ' + (activeLocPicker.step === 'state' ? 'State' : activeLocPicker.step === 'district' ? 'District' : 'Village / City') + ' found.</div>';
+        } else {
+          htmlOut += filtered.map(item => {
+            const isSel = curVal && item.toLowerCase() === curVal;
+            return '<button type="button" data-loc-val="' + escapeHtml(item) + '" class="w-full px-3.5 py-2.5 text-left text-sm font-semibold rounded-xl flex items-center justify-between gap-2 transition ' + (isSel ? 'bg-indigo-50 text-indigo-700' : 'text-slate-800 hover:bg-slate-100') + '">' +
+              '<span class="truncate">' + escapeHtml(item) + '</span>' +
+              (isSel ? '<span class="text-indigo-600 text-xs font-extrabold">&#10003;</span>' : '') +
+              '</button>';
+          }).join('');
+        }
+        if (activeLocPicker.step === 'city') {
+          htmlOut += '<div class="pt-1.5 mt-1 border-t border-slate-200">' +
+            '<button type="button" data-loc-val="__OTHER__" class="w-full px-3.5 py-2.5 text-left text-sm font-extrabold rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 flex items-center justify-between gap-2 transition">' +
+            '<span>&#10133; Other (Apna Village / City khud likhein)</span>' +
+            '<span class="text-xs">&#8594;</span>' +
+            '</button></div>';
+        }
+        listEl.innerHTML = htmlOut;
+      }
+
+      function closeIndiaLocPicker() {
+        const modal = document.getElementById('indiaLocationPickerModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      async function openIndiaLocPicker(prefix, step) {
+        const sInp = document.getElementById(prefix + 'StateInput');
+        const dInp = document.getElementById(prefix + 'DistrictInput');
+        const sVal = sInp ? String(sInp.value || '').trim() : '';
+        const dVal = dInp ? String(dInp.value || '').trim() : '';
+
+        if (step === 'district' && !sVal) {
+          showToast('Pehle apna State select karein');
+          return openIndiaLocPicker(prefix, 'state');
+        }
+        if (step === 'city' && !sVal) {
+          showToast('Pehle apna State select karein');
+          return openIndiaLocPicker(prefix, 'state');
+        }
+        if (step === 'city' && !dVal) {
+          showToast('Pehle apna District select karein');
+          return openIndiaLocPicker(prefix, 'district');
+        }
+
+        activeLocPicker = { prefix, step, items: [], loading: false };
+        const modal = document.getElementById('indiaLocationPickerModal');
+        const titleEl = document.getElementById('locPickerTitle');
+        const subEl = document.getElementById('locPickerSub');
+        const searchEl = document.getElementById('locPickerSearchInput');
+        const loadHint = document.getElementById('locPickerLoadingHint');
+        if (!modal) return;
+        if (searchEl) searchEl.value = '';
+        if (loadHint) loadHint.classList.add('hidden');
+
+        if (step === 'state') {
+          if (titleEl) titleEl.textContent = 'Select State / UT';
+          if (subEl) subEl.textContent = 'All 28 States & 8 Union Territories of India';
+          if (searchEl) searchEl.placeholder = 'Search State...';
+          activeLocPicker.items = Object.keys(INDIA_STATES_DISTRICTS).sort((a, b) => a.localeCompare(b));
+        } else if (step === 'district') {
+          if (titleEl) titleEl.textContent = 'Select District';
+          if (subEl) subEl.textContent = 'State: ' + sVal;
+          if (searchEl) searchEl.placeholder = 'Search District in ' + sVal + '...';
+          activeLocPicker.items = (INDIA_STATES_DISTRICTS[sVal] || []).slice().sort((a, b) => a.localeCompare(b));
+        } else {
+          if (titleEl) titleEl.textContent = 'Select Village / City';
+          if (subEl) subEl.textContent = dVal + ', ' + sVal;
+          if (searchEl) searchEl.placeholder = 'Search Village / City in ' + dVal + '...';
+          const key = sVal + '|' + dVal;
+          activeLocPicker.items = indiaPostOfficeCache[key]
+            ? indiaPostOfficeCache[key].slice()
+            : (Array.isArray(INDIA_LOCAL_PLACES[key]) ? INDIA_LOCAL_PLACES[key].slice().sort((a, b) => a.localeCompare(b)) : [dVal]);
+        }
+
+        renderIndiaLocPickerList();
+        modal.classList.remove('hidden');
+        setTimeout(() => { if (searchEl) searchEl.focus(); }, 60);
+
+        if (step === 'city' && !indiaPostOfficeCache[sVal + '|' + dVal]) {
+          if (loadHint) loadHint.classList.remove('hidden');
+          const fetched = await fetchPlacesForDistrict(sVal, dVal);
+          if (loadHint) loadHint.classList.add('hidden');
+          if (activeLocPicker.prefix === prefix && activeLocPicker.step === 'city') {
+            activeLocPicker.items = fetched;
+            renderIndiaLocPickerList();
+          }
+        }
+      }
+
+      document.addEventListener('click', function (e) {
+        const triggerBtn = e.target.closest('button[data-addr-prefix][data-addr-step]');
+        if (triggerBtn) {
+          e.preventDefault();
+          openIndiaLocPicker(triggerBtn.getAttribute('data-addr-prefix'), triggerBtn.getAttribute('data-addr-step'));
+          return;
+        }
+        const optBtn = e.target.closest('#locPickerList button[data-loc-val]');
+        if (optBtn) {
+          const val = optBtn.getAttribute('data-loc-val') || '';
+          const p = activeLocPicker.prefix;
+          const step = activeLocPicker.step;
+          const sInp = document.getElementById(p + 'StateInput');
+          const dInp = document.getElementById(p + 'DistrictInput');
+          const cInp = document.getElementById(p + 'CityInput');
+          const oInp = document.getElementById(p + 'OtherCityInput');
+          if (step === 'state') {
+            const changed = sInp && sInp.value !== val;
+            if (sInp) sInp.value = val;
+            if (changed) {
+              if (dInp) dInp.value = '';
+              if (cInp) cInp.value = '';
+              if (oInp) { oInp.value = ''; oInp.classList.add('hidden'); }
+            }
+            syncAddressPickerUi(p);
+            closeIndiaLocPicker();
+          } else if (step === 'district') {
+            const changed = dInp && dInp.value !== val;
+            if (dInp) dInp.value = val;
+            if (changed) {
+              if (cInp) cInp.value = '';
+              if (oInp) { oInp.value = ''; oInp.classList.add('hidden'); }
+            }
+            syncAddressPickerUi(p);
+            closeIndiaLocPicker();
+          } else if (step === 'city') {
+            if (val === '__OTHER__') {
+              const searchEl = document.getElementById('locPickerSearchInput');
+              const typed = searchEl ? String(searchEl.value || '').trim() : '';
+              if (oInp) {
+                oInp.classList.remove('hidden');
+                oInp.value = typed;
+                if (cInp) cInp.value = typed;
+                syncAddressPickerUi(p);
+                closeIndiaLocPicker();
+                setTimeout(() => oInp.focus(), 60);
+              } else {
+                closeIndiaLocPicker();
+              }
+            } else {
+              if (oInp) { oInp.value = ''; oInp.classList.add('hidden'); }
+              if (cInp) cInp.value = val;
+              syncAddressPickerUi(p);
+              closeIndiaLocPicker();
+            }
+          }
+        }
+      });
+
+      ['promptStudent', 'editProfile'].forEach(function (pref) {
+        const oInp = document.getElementById(pref + 'OtherCityInput');
+        const cInp = document.getElementById(pref + 'CityInput');
+        if (oInp && cInp) {
+          oInp.addEventListener('input', function () {
+            cInp.value = oInp.value.trim();
+          });
+        }
+        syncAddressPickerUi(pref);
+      });
+
+      const locSearchEl = document.getElementById('locPickerSearchInput');
+      if (locSearchEl) locSearchEl.addEventListener('input', renderIndiaLocPickerList);
+      const locClearBtn = document.getElementById('locPickerClearSearchBtn');
+      if (locClearBtn) locClearBtn.addEventListener('click', function () {
+        if (locSearchEl) { locSearchEl.value = ''; locSearchEl.focus(); }
+        renderIndiaLocPickerList();
+      });
+      const locCloseBtn = document.getElementById('closeIndiaLocPickerBtn');
+      if (locCloseBtn) locCloseBtn.addEventListener('click', closeIndiaLocPicker);
+      const locModalBg = document.getElementById('indiaLocationPickerModal');
+      if (locModalBg) locModalBg.addEventListener('click', function (e) {
+        if (e.target === locModalBg) closeIndiaLocPicker();
+      });
+
+      // === 5-IN-1 STUDY SUITE: Share, PYQ Filter, Daily CA & Quiz, Exam Tracker, Revision Folder ===
+      const DR_EDU_PORTAL_URL = 'https://ravi162000.github.io/r-education/';
+      const STORAGE_KEY_DAILY_CA = 'r_edu_daily_ca_cache_v1';
+      const STORAGE_KEY_EXAM_TRACKER = 'r_edu_exam_tracker_v1';
+      const STORAGE_KEY_REVISION_FOLDER = 'r_edu_revision_folder_v1';
+
+      // 1) Universal 1-Click Share & Referral Helper
+      window.shareDrEducation = async function (title, text) {
+        const shareTitle = title || 'DR.Education — Free Exam Prep App';
+        const shareBody = (text || 'SSC, HSSC & Railway ke Free PDF Notes, Mock Tests & AI Tutor:') + '\n' + DR_EDU_PORTAL_URL;
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: shareTitle, text: shareBody, url: DR_EDU_PORTAL_URL });
+            return;
+          }
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareBody);
+            showToast('Share link copied! WhatsApp/Telegram par paste karein');
+            return;
+          }
+        } catch (e) {}
+        try {
+          window.open('https://wa.me/?text=' + encodeURIComponent(shareBody), '_blank');
+        } catch (e) {
+          showToast('Link: ' + DR_EDU_PORTAL_URL);
+        }
+      };
+
+      // 2) PYQ Auto-Detection + Quick Filter Bar
+      window.isPdfPyqItem = function (pdf) {
+        if (!pdf) return false;
+        if (pdf.isPyq === true) return true;
+        const hay = ((pdf.title || '') + ' ' + (pdf.description || '') + ' ' + (pdf.fileName || '')).toLowerCase();
+        return /\b(pyq|previous\s*year|solved\s*paper|question\s*paper|shift\s*\d|memory\s*based|paper\s*20\d{2}|20(1\d|2\d)\s*paper)\b/i.test(hay);
+      };
+
+      function setPdfQuickFilter(mode) {
+        state.pdfQuickFilter = mode || 'ALL';
+        document.querySelectorAll('.pdf-qfilter-btn').forEach(function (btn) {
+          const m = btn.getAttribute('data-pdf-qfilter');
+          const active = (m === state.pdfQuickFilter);
+          btn.className = 'pdf-qfilter-btn px-3 py-1.5 rounded-full text-xs font-extrabold shrink-0 transition ' + (
+            active
+              ? 'bg-indigo-600 text-white shadow-sm'
+              : (m === 'PYQ'
+                  ? 'bg-white hover:bg-amber-50 text-amber-800 border border-amber-200'
+                  : (m === 'SAVED'
+                      ? 'bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200'
+                      : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200'))
+          );
+        });
+        if (typeof renderPdfs === 'function') renderPdfs();
+      }
+
+      document.querySelectorAll('.pdf-qfilter-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setPdfQuickFilter(btn.getAttribute('data-pdf-qfilter'));
+        });
+      });
+
+      // 3) Bookmark & Weak-Topic Revision Folder
+      function getRevisionData() {
+        const d = safeGet(STORAGE_KEY_REVISION_FOLDER, null);
+        if (d && typeof d === 'object') {
+          return {
+            pdfs: Array.isArray(d.pdfs) ? d.pdfs : [],
+            ai: Array.isArray(d.ai) ? d.ai : [],
+            weak: Array.isArray(d.weak) ? d.weak : []
+          };
+        }
+        return { pdfs: [], ai: [], weak: [] };
+      }
+
+      function saveRevisionData(d) {
+        safeSet(STORAGE_KEY_REVISION_FOLDER, d);
+        updateHomeRevisionBadge();
+      }
+
+      function updateHomeRevisionBadge() {
+        const badge = document.getElementById('homeRevisionCountBadge');
+        if (!badge) return;
+        const d = getRevisionData();
+        const total = d.pdfs.length + d.ai.length + d.weak.length;
+        if (total > 0) {
+          badge.textContent = total > 99 ? '99+' : String(total);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      window.isPdfBookmarked = function (pdfId) {
+        const d = getRevisionData();
+        return d.pdfs.indexOf(pdfId) !== -1;
+      };
+
+      window.togglePdfBookmark = function (pdf) {
+        if (!pdf || !pdf.id) return;
+        const d = getRevisionData();
+        const idx = d.pdfs.indexOf(pdf.id);
+        if (idx >= 0) {
+          d.pdfs.splice(idx, 1);
+          showToast('Removed from My Revision');
+        } else {
+          d.pdfs.unshift(pdf.id);
+          showToast('🔖 Saved to My Revision!');
+        }
+        saveRevisionData(d);
+        if (typeof renderPdfs === 'function') renderPdfs();
+      };
+
+      window.autoSaveWrongTestQuestions = function (testObj, resObj) {
+        if (!testObj || !Array.isArray(testObj.questions) || !resObj || !resObj.answers) return;
+        const d = getRevisionData();
+        let added = 0;
+        testObj.questions.forEach(function (q, idx) {
+          const userAns = resObj.answers[idx];
+          if (typeof userAns === 'number' && userAns !== q.correct) {
+            const qKey = String(q.text || '').trim().slice(0, 120);
+            if (!qKey) return;
+            const exists = d.weak.some(function (w) { return w.qKey === qKey; });
+            if (!exists) {
+              d.weak.unshift({
+                id: 'wq_' + Date.now() + '_' + idx,
+                qKey: qKey,
+                testTitle: testObj.title || 'Mock Test',
+                text: q.text,
+                correctOpt: (q.options && q.options[q.correct]) ? q.options[q.correct] : '',
+                solution: q.solution || '',
+                savedAt: Date.now()
+              });
+              added++;
+            }
+          }
+        });
+        if (added > 0) {
+          if (d.weak.length > 80) d.weak = d.weak.slice(0, 80);
+          saveRevisionData(d);
+        }
+      };
+
+      // AI Tutor Save & Share delegation
+      const aiBoxDelegate = document.getElementById('aiDoubtMessagesBox');
+      if (aiBoxDelegate) {
+        aiBoxDelegate.addEventListener('click', function (ev) {
+          const saveBtn = ev.target.closest('[data-ai-save-idx]');
+          if (saveBtn) {
+            const idx = parseInt(saveBtn.getAttribute('data-ai-save-idx'), 10);
+            const msg = aiDoubtMessages[idx];
+            if (!msg || !msg.text) return;
+            let prevQ = 'AI Tutor Solution';
+            for (let j = idx - 1; j >= 0; j--) {
+              if (aiDoubtMessages[j] && aiDoubtMessages[j].role === 'user') {
+                prevQ = aiDoubtMessages[j].text || prevQ;
+                break;
+              }
+            }
+            const d = getRevisionData();
+            d.ai.unshift({
+              id: 'ai_' + Date.now(),
+              question: String(prevQ).slice(0, 160),
+              answer: String(msg.text).slice(0, 1500),
+              savedAt: Date.now()
+            });
+            if (d.ai.length > 60) d.ai = d.ai.slice(0, 60);
+            saveRevisionData(d);
+            showToast('🔖 AI Solution saved to My Revision!');
+            return;
+          }
+          const shareBtn = ev.target.closest('[data-ai-share-idx]');
+          if (shareBtn) {
+            const idx = parseInt(shareBtn.getAttribute('data-ai-share-idx'), 10);
+            const msg = aiDoubtMessages[idx];
+            if (!msg || !msg.text) return;
+            shareDrEducation(
+              'AI Tutor Solution — DR.Education',
+              '✨ DR.Education AI Tutor Solution:\n' + String(msg.text).slice(0, 420) + '\n\nFree AI Doubt Solver & Notes ke liye open karein:'
+            );
+          }
+        });
+      }
+
+      let activeRevTab = 'pdfs';
+      function switchRevisionTab(tab) {
+        activeRevTab = tab;
+        const tabs = { pdfs: 'tabRevPdfs', ai: 'tabRevAi', weak: 'tabRevWeak' };
+        const panels = { pdfs: 'revPdfsPanel', ai: 'revAiPanel', weak: 'revWeakPanel' };
+        Object.keys(tabs).forEach(function (k) {
+          const btn = document.getElementById(tabs[k]);
+          const pnl = document.getElementById(panels[k]);
+          if (btn) btn.className = 'py-2 rounded-lg text-[11px] sm:text-xs font-extrabold ' + (k === tab ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white');
+          if (pnl) pnl.classList.toggle('hidden', k !== tab);
+        });
+        renderRevisionFolder();
+      }
+
+      function renderRevisionFolder() {
+        const d = getRevisionData();
+        const pdfPnl = document.getElementById('revPdfsPanel');
+        const aiPnl = document.getElementById('revAiPanel');
+        const weakPnl = document.getElementById('revWeakPanel');
+
+        if (pdfPnl) {
+          const savedPdfs = d.pdfs.map(function (id) {
+            return state.pdfs.find(function (p) { return p.id === id; });
+          }).filter(Boolean);
+          if (!savedPdfs.length) {
+            pdfPnl.innerHTML = '<div class="text-xs text-slate-500 text-center py-8">Abhi koi PDF save nahi hai. Kisi bhi PDF card par <strong>🔖</strong> dabakar save karein!</div>';
+          } else {
+            pdfPnl.innerHTML = savedPdfs.map(function (p) {
+              return '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">' +
+                '<div class="min-w-0"><div class="text-xs font-extrabold text-slate-900 truncate">' + escapeHtml(p.title) + '</div><div class="text-[10px] text-slate-500">' + escapeHtml(p.exam || 'Notes') + '</div></div>' +
+                '<div class="flex items-center gap-1.5 shrink-0">' +
+                  '<button type="button" data-rev-open-pdf="' + escapeHtml(p.id) + '" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">Read</button>' +
+                  '<button type="button" data-rev-rm-pdf="' + escapeHtml(p.id) + '" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold">&times;</button>' +
+                '</div></div>';
+            }).join('');
+          }
+        }
+
+        if (aiPnl) {
+          if (!d.ai.length) {
+            aiPnl.innerHTML = '<div class="text-xs text-slate-500 text-center py-8">AI Tutor me kisi bhi answer ke neeche <strong>🔖 Save to Revision</strong> dabakar save karein!</div>';
+          } else {
+            aiPnl.innerHTML = d.ai.map(function (item) {
+              return '<div class="p-3 rounded-xl border border-indigo-100 bg-indigo-50/40 space-y-1.5">' +
+                '<div class="flex items-start justify-between gap-2">' +
+                  '<div class="text-xs font-extrabold text-indigo-900">Q: ' + escapeHtml(item.question) + '</div>' +
+                  '<button type="button" data-rev-rm-ai="' + escapeHtml(item.id) + '" class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-600 text-[10px] font-bold shrink-0">Remove</button>' +
+                '</div>' +
+                '<div class="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">' + (typeof formatAiRichText === 'function' ? formatAiRichText(item.answer) : escapeHtml(item.answer)) + '</div>' +
+              '</div>';
+            }).join('');
+          }
+        }
+
+        if (weakPnl) {
+          if (!d.weak.length) {
+            weakPnl.innerHTML = '<div class="text-xs text-slate-500 text-center py-8">Mock Test me jo questions galat honge wo apne aap yahan revision ke liye save ho jayenge!</div>';
+          } else {
+            weakPnl.innerHTML = d.weak.map(function (w) {
+              return '<div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40 space-y-1.5 text-xs">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">' + escapeHtml(w.testTitle || 'Test') + '</span>' +
+                  '<button type="button" data-rev-rm-weak="' + escapeHtml(w.id) + '" class="px-2 py-0.5 rounded-lg bg-emerald-600 text-white text-[10px] font-bold">Revised &#10003;</button>' +
+                '</div>' +
+                '<div class="font-bold text-slate-900 whitespace-pre-wrap">' + escapeHtml(w.text) + '</div>' +
+                (w.correctOpt ? '<div class="text-emerald-800 font-bold">Correct Answer: ' + escapeHtml(w.correctOpt) + '</div>' : '') +
+                (w.solution ? '<div class="text-[11px] text-slate-600 bg-white/80 p-2 rounded-lg border border-slate-200">' + escapeHtml(w.solution) + '</div>' : '') +
+              '</div>';
+            }).join('');
+          }
+        }
+      }
+
+      const revModalEl = document.getElementById('revisionFolderModal');
+      if (revModalEl) {
+        revModalEl.addEventListener('click', function (ev) {
+          const openBtn = ev.target.closest('[data-rev-open-pdf]');
+          if (openBtn) {
+            const pid = openBtn.getAttribute('data-rev-open-pdf');
+            const p = state.pdfs.find(function (x) { return x.id === pid; });
+            if (p) {
+              revModalEl.classList.add('hidden');
+              openPdfReader(p);
+            }
+            return;
+          }
+          const rmPdf = ev.target.closest('[data-rev-rm-pdf]');
+          if (rmPdf) {
+            const pid = rmPdf.getAttribute('data-rev-rm-pdf');
+            const d = getRevisionData();
+            d.pdfs = d.pdfs.filter(function (x) { return x !== pid; });
+            saveRevisionData(d);
+            renderRevisionFolder();
+            if (typeof renderPdfs === 'function') renderPdfs();
+            return;
+          }
+          const rmAi = ev.target.closest('[data-rev-rm-ai]');
+          if (rmAi) {
+            const aid = rmAi.getAttribute('data-rev-rm-ai');
+            const d = getRevisionData();
+            d.ai = d.ai.filter(function (x) { return x.id !== aid; });
+            saveRevisionData(d);
+            renderRevisionFolder();
+            return;
+          }
+          const rmWeak = ev.target.closest('[data-rev-rm-weak]');
+          if (rmWeak) {
+            const wid = rmWeak.getAttribute('data-rev-rm-weak');
+            const d = getRevisionData();
+            d.weak = d.weak.filter(function (x) { return x.id !== wid; });
+            saveRevisionData(d);
+            renderRevisionFolder();
+            showToast('Great! Marked as revised ✓');
+          }
+        });
+      }
+
+      const btnOpenRev = document.getElementById('btnOpenRevisionFolderModal');
+      if (btnOpenRev) btnOpenRev.addEventListener('click', function () {
+        switchRevisionTab(activeRevTab);
+        if (revModalEl) revModalEl.classList.remove('hidden');
+      });
+      const btnCloseRev = document.getElementById('closeRevisionFolderModal');
+      if (btnCloseRev) btnCloseRev.addEventListener('click', function () {
+        if (revModalEl) revModalEl.classList.add('hidden');
+      });
+      ['tabRevPdfs', 'tabRevAi', 'tabRevWeak'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('click', function () {
+          switchRevisionTab(id === 'tabRevPdfs' ? 'pdfs' : (id === 'tabRevAi' ? 'ai' : 'weak'));
+        });
+      });
+
+      // 4) Exam Countdown & Syllabus Tracker
+      const DEFAULT_EXAM_SYLLABUS = {
+        HSSC_CET: {
+          label: 'HSSC CET',
+          topics: [
+            'Haryana GK: History, Districts & Geography',
+            'Haryana Current Affairs & Govt Schemes',
+            'General Awareness: Indian Polity & History',
+            'General Science (Physics, Chem, Bio)',
+            'Maths: Percentage, Profit-Loss, Ratio & SI/CI',
+            'Maths: Time & Work, Speed, Average & Mensuration',
+            'Reasoning: Coding-Decoding, Series & Blood Relation',
+            'Reasoning: Syllogism, Direction & Puzzle',
+            'Hindi Grammar (Sandhi, Samas, Muhavare)',
+            'English Grammar (Tense, Voice, Narration, Vocab)',
+            'Computer Fundamentals (MS Office, Internet, Shortcuts)',
+            'Previous Year HSSC CET Solved Papers'
+          ]
+        },
+        SSC_CGL: {
+          label: 'SSC CGL',
+          topics: [
+            'Quant: Percentage, Ratio, Profit & Loss, SI/CI',
+            'Quant: Number System, Algebra & Trigonometry',
+            'Quant: Geometry, Mensuration & Data Interpretation',
+            'Reasoning: Analogy, Series, Coding & Syllogism',
+            'Reasoning: Seating Arrangement, Mirror & Dice',
+            'English: Grammar Rules, Error Spotting & Voice/Narration',
+            'English: Vocab (Synonyms, Antonyms, Idioms, OWS)',
+            'English: Cloze Test & Reading Comprehension',
+            'GA: Indian History, Polity & Geography',
+            'GA: Static GK, Science & Last 6-Month Current Affairs',
+            'Computer Proficiency & Typing Practice',
+            'SSC CGL Previous Year Mock Tests'
+          ]
+        },
+        SSC_GD: {
+          label: 'SSC GD',
+          topics: [
+            'Maths: Number System, LCM/HCF & Simplification',
+            'Maths: Percentage, Profit-Loss, Discount & Ratio',
+            'Maths: Average, Time-Work, Speed-Distance & Mensuration',
+            'Reasoning: Analogy, Classification & Number Series',
+            'Reasoning: Coding-Decoding, Venn Diagram & Mirror Image',
+            'GK: Indian History, Constitution & Geography',
+            'GK: Static GK (Dance, Sports, Awards) & Current Affairs',
+            'Hindi / English: Vilom, Paryayvachi, Muhavare & Grammar',
+            'Hindi / English: Gadyansh / Cloze Test Practice',
+            'SSC GD Previous Year Papers (All Shifts)'
+          ]
+        },
+        RAILWAY_NTPC: {
+          label: 'Railway NTPC',
+          topics: [
+            'Maths: Number System, Decimals, LCM/HCF & Ratio',
+            'Maths: Percentage, SI/CI, Profit-Loss & Time-Work',
+            'Maths: Algebra, Geometry & Elementary Statistics',
+            'Reasoning: Analogies, Series, Coding & Syllogism',
+            'Reasoning: Puzzles, Data Sufficiency & Statement-Conclusion',
+            'General Science: Physics, Chemistry & Life Sciences (10th Level)',
+            'GA: Indian History, Freedom Struggle & Polity',
+            'GA: Indian Geography, Economy & Railway Facts',
+            'Current Affairs (National, International & Sports)',
+            'Computer Basics & Abbreviations',
+            'Railway NTPC Previous Year Papers'
+          ]
+        },
+        RAILWAY_GROUP_D: {
+          label: 'Railway Group D',
+          topics: [
+            'General Science: NCERT Class 9 & 10 Physics',
+            'General Science: NCERT Class 9 & 10 Chemistry',
+            'General Science: NCERT Class 9 & 10 Biology',
+            'Maths: BODMAS, Fractions, LCM/HCF & Percentage',
+            'Maths: Ratio, Profit-Loss, Time-Work & Mensuration',
+            'Reasoning: Series, Coding, Direction & Venn Diagram',
+            'Reasoning: Syllogism, Blood Relation & Statement-Arguments',
+            'Current Affairs & Static GK (Sports, Awards, Polity)',
+            'Railway Group D Previous Year Papers'
+          ]
+        },
+        HARYANA_POLICE: {
+          label: 'Haryana Police',
+          topics: [
+            'Haryana GK: Culture, Rivers, Economy & Schemes',
+            'Haryana Current Affairs & Police Dept Knowledge',
+            'General Studies & Indian Constitution',
+            'General Science & Agriculture / Animal Husbandry Basics',
+            'Maths: Arithmetic & Numerical Ability',
+            'Reasoning & Mental Aptitude',
+            'Computer Knowledge (10 Marks Special)',
+            'Hindi & English Basics',
+            'Haryana Police Previous Year Papers'
+          ]
+        }
+      };
+
+      function getExamTrackerState() {
+        const d = safeGet(STORAGE_KEY_EXAM_TRACKER, null);
+        if (d && typeof d === 'object' && d.examKey && DEFAULT_EXAM_SYLLABUS[d.examKey]) return d;
+        return { examKey: 'HSSC_CET', dates: {}, checked: {}, customTopics: {} };
+      }
+
+      function saveExamTrackerState(d) {
+        safeSet(STORAGE_KEY_EXAM_TRACKER, d);
+        updateHomeExamTrackerPill();
+      }
+
+      function updateHomeExamTrackerPill() {
+        const lbl = document.getElementById('homeExamTrackerBtnLabel');
+        if (!lbl) return;
+        const st = getExamTrackerState();
+        const cfg = DEFAULT_EXAM_SYLLABUS[st.examKey] || DEFAULT_EXAM_SYLLABUS.HSSC_CET;
+        const dtStr = st.dates && st.dates[st.examKey];
+        if (dtStr) {
+          const diffDays = Math.ceil((new Date(dtStr + 'T00:00:00').getTime() - Date.now()) / 86400000);
+          if (diffDays >= 0) {
+            lbl.textContent = cfg.label + ' • ' + diffDays + 'd';
+            return;
+          }
+        }
+        lbl.textContent = 'Exam Tracker';
+      }
+
+      function renderExamTrackerModal() {
+        const st = getExamTrackerState();
+        const cfg = DEFAULT_EXAM_SYLLABUS[st.examKey] || DEFAULT_EXAM_SYLLABUS.HSSC_CET;
+        const sel = document.getElementById('trackerTargetExamSelect');
+        const dtInp = document.getElementById('trackerExamDateInput');
+        if (sel) sel.value = st.examKey;
+        const savedDate = (st.dates && st.dates[st.examKey]) || '';
+        if (dtInp) dtInp.value = savedDate;
+
+        const titleEl = document.getElementById('trackerExamTitleDisplay');
+        const cdEl = document.getElementById('trackerCountdownDisplay');
+        if (titleEl) titleEl.textContent = cfg.label + ' Preparation';
+        if (cdEl) {
+          if (savedDate) {
+            const diffDays = Math.ceil((new Date(savedDate + 'T00:00:00').getTime() - Date.now()) / 86400000);
+            if (diffDays > 0) cdEl.textContent = '⏳ ' + diffDays + ' Days Left (' + savedDate + ')';
+            else if (diffDays === 0) cdEl.textContent = '🔥 Exam Day is TODAY! All the Best!';
+            else cdEl.textContent = 'Exam date passed (' + savedDate + ') — Update target date';
+          } else {
+            cdEl.textContent = 'Exam date select karein countdown dekhne ke liye';
+          }
+        }
+
+        const customList = (st.customTopics && Array.isArray(st.customTopics[st.examKey])) ? st.customTopics[st.examKey] : [];
+        const allTopics = cfg.topics.concat(customList);
+        const checkedMap = (st.checked && st.checked[st.examKey]) ? st.checked[st.examKey] : {};
+        let doneCount = 0;
+        allTopics.forEach(function (t) { if (checkedMap[t]) doneCount++; });
+        const pct = allTopics.length ? Math.round((doneCount / allTopics.length) * 100) : 0;
+
+        const pctEl = document.getElementById('trackerPercentBadge');
+        const barEl = document.getElementById('trackerProgressBarFill');
+        if (pctEl) pctEl.textContent = pct + '%';
+        if (barEl) barEl.style.width = pct + '%';
+
+        const listEl = document.getElementById('trackerSyllabusList');
+        if (listEl) {
+          listEl.innerHTML = allTopics.map(function (t, idx) {
+            const isDone = !!checkedMap[t];
+            return '<label class="flex items-center gap-2.5 p-2.5 rounded-xl border ' + (isDone ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200') + ' cursor-pointer transition">' +
+              '<input type="checkbox" data-tracker-topic-idx="' + idx + '" ' + (isDone ? 'checked' : '') + ' class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 shrink-0" />' +
+              '<span class="text-xs font-semibold ' + (isDone ? 'line-through text-emerald-800' : 'text-slate-800') + '">' + escapeHtml(t) + '</span>' +
+            '</label>';
+          }).join('');
+        }
+      }
+
+      const trackerModalEl = document.getElementById('examTrackerModal');
+      const btnOpenTracker = document.getElementById('btnOpenExamTrackerModal');
+      if (btnOpenTracker) btnOpenTracker.addEventListener('click', function () {
+        renderExamTrackerModal();
+        if (trackerModalEl) trackerModalEl.classList.remove('hidden');
+      });
+      const btnCloseTracker = document.getElementById('closeExamTrackerModal');
+      if (btnCloseTracker) btnCloseTracker.addEventListener('click', function () {
+        if (trackerModalEl) trackerModalEl.classList.add('hidden');
+      });
+      const selTracker = document.getElementById('trackerTargetExamSelect');
+      if (selTracker) selTracker.addEventListener('change', function () {
+        const st = getExamTrackerState();
+        st.examKey = selTracker.value;
+        saveExamTrackerState(st);
+        renderExamTrackerModal();
+      });
+      const dtTracker = document.getElementById('trackerExamDateInput');
+      if (dtTracker) dtTracker.addEventListener('change', function () {
+        const st = getExamTrackerState();
+        st.dates = st.dates || {};
+        st.dates[st.examKey] = dtTracker.value;
+        saveExamTrackerState(st);
+        renderExamTrackerModal();
+      });
+      const listTrackerEl = document.getElementById('trackerSyllabusList');
+      if (listTrackerEl) listTrackerEl.addEventListener('change', function (ev) {
+        const cb = ev.target.closest('[data-tracker-topic-idx]');
+        if (!cb) return;
+        const idx = parseInt(cb.getAttribute('data-tracker-topic-idx'), 10);
+        const st = getExamTrackerState();
+        const cfg = DEFAULT_EXAM_SYLLABUS[st.examKey] || DEFAULT_EXAM_SYLLABUS.HSSC_CET;
+        const customList = (st.customTopics && Array.isArray(st.customTopics[st.examKey])) ? st.customTopics[st.examKey] : [];
+        const allTopics = cfg.topics.concat(customList);
+        const topic = allTopics[idx];
+        if (!topic) return;
+        st.checked = st.checked || {};
+        st.checked[st.examKey] = st.checked[st.examKey] || {};
+        st.checked[st.examKey][topic] = cb.checked;
+        saveExamTrackerState(st);
+        renderExamTrackerModal();
+      });
+      const formAddTopic = document.getElementById('trackerAddTopicForm');
+      if (formAddTopic) formAddTopic.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const inp = document.getElementById('trackerCustomTopicInput');
+        const val = inp ? inp.value.trim() : '';
+        if (!val) return;
+        const st = getExamTrackerState();
+        st.customTopics = st.customTopics || {};
+        st.customTopics[st.examKey] = st.customTopics[st.examKey] || [];
+        if (st.customTopics[st.examKey].indexOf(val) === -1) {
+          st.customTopics[st.examKey].push(val);
+        }
+        saveExamTrackerState(st);
+        if (inp) inp.value = '';
+        renderExamTrackerModal();
+        showToast('Topic added to syllabus!');
+      });
+
+      // 5) Daily Current Affairs & 5-Min Quiz (Firebase Synced + Admin 1-Click AI Publisher)
+      const FALLBACK_DAILY_CA = {
+        dateLabel: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+        headlines: [
+          'Indian Railways ne semi-high speed corridors par Kavach safety system ka vistar tezi se badhaya hai.',
+          'Haryana sarkar ne yuvaon ke liye skill development aur CET preparation support portals ko digital banaya hai.',
+          'ISRO agle phase me Gaganyaan human spaceflight mission ke unmanned test flights par kaam kar raha hai.',
+          'RBI ne digital payments (UPI) ko surakshit banane ke liye naye fraud-detection guidelines jari kiye hain.',
+          'SSC aur Railway exams me Static GK ke saath last 6 months ke National & State Current Affairs sabse zyada puche jaate hain.'
+        ],
+        quiz: [
+          {
+            text: 'Indian Railways ka automatic train protection system kis naam se jana jata hai?',
+            options: ['Kavach', 'Rakshak', 'Suraksha', 'Vega'],
+            correct: 0,
+            solution: 'Kavach Indian Railways ka indigenously developed Automatic Train Protection (ATP) system hai.'
+          },
+          {
+            text: 'ISRO ke human spaceflight mission ka naam kya hai?',
+            options: ['Chandrayaan', 'Gaganyaan', 'Aditya-L1', 'Shukrayaan'],
+            correct: 1,
+            solution: 'Gaganyaan Bharat ka pehla manned (human) spaceflight mission hai.'
+          },
+          {
+            text: 'Bharat me monetary policy aur UPI regulations kaun sa central bank sambhalta hai?',
+            options: ['SBI', 'SEBI', 'RBI', 'NABARD'],
+            correct: 2,
+            solution: 'Reserve Bank of India (RBI) Bharat ka central bank hai.'
+          },
+          {
+            text: 'Haryana rajya ka gathan (formation) kis varsh hua tha?',
+            options: ['1956', '1966', '1971', '1960'],
+            correct: 1,
+            solution: 'Haryana 1 November 1966 ko Punjab se alag hokar bana tha.'
+          },
+          {
+            text: 'Samvidhan (Indian Constitution) ke kis Article me Right to Equality (Samanta ka Adhikar) shuru hota hai?',
+            options: ['Article 12', 'Article 14', 'Article 19', 'Article 21'],
+            correct: 1,
+            solution: 'Article 14 se 18 tak Right to Equality (Samanta ka Adhikar) diya gaya hai.'
+          }
+        ]
+      };
+
+      let currentDailyCaData = safeGet(STORAGE_KEY_DAILY_CA, null) || FALLBACK_DAILY_CA;
+      let dailyCaQuizAnswers = {};
+      let activeDailyCaTab = 'news';
+
+      function getDailyCaApiUrl() {
+        const cfg = getCloudConfig();
+        return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_daily_ca.json';
+      }
+
+      async function syncDailyCaFromCloud() {
+        try {
+          const res = await fetch(getDailyCaApiUrl() + '?t=' + Date.now(), { cache: 'no-store' });
+          if (res.ok) {
+            const d = await res.json();
+            if (d && (Array.isArray(d.headlines) || Array.isArray(d.quiz))) {
+              currentDailyCaData = {
+                dateLabel: d.dateLabel || FALLBACK_DAILY_CA.dateLabel,
+                headlines: (Array.isArray(d.headlines) && d.headlines.length) ? d.headlines : FALLBACK_DAILY_CA.headlines,
+                quiz: (Array.isArray(d.quiz) && d.quiz.length) ? d.quiz : FALLBACK_DAILY_CA.quiz
+              };
+              safeSet(STORAGE_KEY_DAILY_CA, currentDailyCaData);
+              renderDailyCaModal();
+            }
+          }
+        } catch (e) {}
+      }
+
+      function switchDailyCaTab(tab) {
+        activeDailyCaTab = tab;
+        const btnN = document.getElementById('tabDailyCaNews');
+        const btnQ = document.getElementById('tabDailyCaQuiz');
+        const pnlN = document.getElementById('dailyCaNewsPanel');
+        const pnlQ = document.getElementById('dailyCaQuizPanel');
+        if (btnN) btnN.className = 'py-2 rounded-lg text-xs font-extrabold ' + (tab === 'news' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white');
+        if (btnQ) btnQ.className = 'py-2 rounded-lg text-xs font-extrabold ' + (tab === 'quiz' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white');
+        if (pnlN) pnlN.classList.toggle('hidden', tab !== 'news');
+        if (pnlQ) pnlQ.classList.toggle('hidden', tab !== 'quiz');
+      }
+
+      function renderDailyCaModal() {
+        const d = currentDailyCaData || FALLBACK_DAILY_CA;
+        const subEl = document.getElementById('dailyCaDateSubtitle');
+        if (subEl) subEl.textContent = 'Updated: ' + (d.dateLabel || 'Today') + ' • SSC / HSSC / Railway';
+        const admBox = document.getElementById('dailyCaAdminControls');
+        if (admBox) admBox.classList.toggle('hidden', !state.isAdmin);
+
+        const newsPnl = document.getElementById('dailyCaNewsPanel');
+        if (newsPnl) {
+          newsPnl.innerHTML = (d.headlines || []).map(function (line, i) {
+            return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">' +
+              '<span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">' + (i + 1) + '</span>' +
+              '<p class="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">' + escapeHtml(line) + '</p>' +
+            '</div>';
+          }).join('');
+        }
+
+        const quizPnl = document.getElementById('dailyCaQuizPanel');
+        if (quizPnl) {
+          const qs = d.quiz || [];
+          let answered = 0;
+          let correctCnt = 0;
+          qs.forEach(function (q, qi) {
+            if (typeof dailyCaQuizAnswers[qi] === 'number') {
+              answered++;
+              if (dailyCaQuizAnswers[qi] === q.correct) correctCnt++;
+            }
+          });
+          const scoreBanner = answered > 0
+            ? '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-extrabold text-emerald-900"><span>Your Quiz Score: ' + correctCnt + ' / ' + qs.length + '</span><button type="button" id="btnResetDailyQuiz" class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-[10px] text-emerald-700">Retry</button></div>'
+            : '';
+          const letters = ['A', 'B', 'C', 'D'];
+          quizPnl.innerHTML = scoreBanner + qs.map(function (q, qi) {
+            const picked = dailyCaQuizAnswers[qi];
+            const isPicked = typeof picked === 'number';
+            return '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">' +
+              '<div class="font-extrabold text-slate-900">Q' + (qi + 1) + '. ' + escapeHtml(q.text) + '</div>' +
+              '<div class="space-y-1.5">' +
+                (q.options || []).map(function (opt, oi) {
+                  let cls = 'bg-white border-slate-200 text-slate-700 hover:border-indigo-400';
+                  if (isPicked) {
+                    if (oi === q.correct) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-extrabold';
+                    else if (oi === picked) cls = 'bg-rose-50 border-rose-500 text-rose-900 font-extrabold';
+                  }
+                  return '<button type="button" data-ca-q="' + qi + '" data-ca-opt="' + oi + '" class="w-full text-left px-2.5 py-2 rounded-lg border transition ' + cls + '">' + letters[oi] + ') ' + escapeHtml(opt) + '</button>';
+                }).join('') +
+              '</div>' +
+              (isPicked && q.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>Explanation:</strong> ' + escapeHtml(q.solution) + '</div>' : '') +
+            '</div>';
+          }).join('');
+        }
+      }
+
+      const caModalEl = document.getElementById('dailyCaModal');
+      const btnOpenCa = document.getElementById('btnOpenDailyCaModal');
+      if (btnOpenCa) btnOpenCa.addEventListener('click', function () {
+        renderDailyCaModal();
+        switchDailyCaTab(activeDailyCaTab);
+        if (caModalEl) caModalEl.classList.remove('hidden');
+        syncDailyCaFromCloud();
+      });
+      const btnCloseCa = document.getElementById('closeDailyCaModal');
+      if (btnCloseCa) btnCloseCa.addEventListener('click', function () {
+        if (caModalEl) caModalEl.classList.add('hidden');
+      });
+      const tabCaN = document.getElementById('tabDailyCaNews');
+      const tabCaQ = document.getElementById('tabDailyCaQuiz');
+      if (tabCaN) tabCaN.addEventListener('click', function () { switchDailyCaTab('news'); });
+      if (tabCaQ) tabCaQ.addEventListener('click', function () { switchDailyCaTab('quiz'); });
+
+      const caQuizPnl = document.getElementById('dailyCaQuizPanel');
+      if (caQuizPnl) caQuizPnl.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.id === 'btnResetDailyQuiz') {
+          dailyCaQuizAnswers = {};
+          renderDailyCaModal();
+          return;
+        }
+        const optBtn = ev.target.closest('[data-ca-q]');
+        if (!optBtn) return;
+        const qi = parseInt(optBtn.getAttribute('data-ca-q'), 10);
+        const oi = parseInt(optBtn.getAttribute('data-ca-opt'), 10);
+        if (typeof dailyCaQuizAnswers[qi] === 'number') return;
+        dailyCaQuizAnswers[qi] = oi;
+        renderDailyCaModal();
+      });
+
+      const btnShareCa = document.getElementById('btnShareDailyCa');
+      if (btnShareCa) btnShareCa.addEventListener('click', function () {
+        const d = currentDailyCaData || FALLBACK_DAILY_CA;
+        const topLine = (d.headlines && d.headlines[0]) ? d.headlines[0] : 'Today\'s Exam Current Affairs & 5-Min Quiz';
+        shareDrEducation(
+          'Daily Current Affairs & Quiz — DR.Education',
+          '📰 Today\'s Current Affairs (' + (d.dateLabel || 'Today') + '):\n• ' + topLine + '\n\n⚡ 5-Min Daily Quiz & Free SSC/HSSC/Railway PDF Notes ke liye DR.Education open karein:'
+        );
+      });
+
+      // Admin 1-Click AI Generate & Publish Today's CA + Quiz
+      const btnAiGenCa = document.getElementById('btnAdminAiGenDailyCa');
+      if (btnAiGenCa) btnAiGenCa.addEventListener('click', async function () {
+        if (!state.isAdmin) return;
+        const orig = btnAiGenCa.innerHTML;
+        btnAiGenCa.disabled = true;
+        btnAiGenCa.textContent = 'Generating...';
+        try {
+          const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+          const resp = await callDrEducationAi({
+            mode: 'daily_gk',
+            topic: 'Important India & Haryana Current Affairs & Static GK for SSC HSSC Railway (' + todayLabel + ')',
+            count: 5,
+            language: 'Hinglish',
+            exam: 'SSC / HSSC / Railway'
+          });
+          if (resp && resp.ok && Array.isArray(resp.questions) && resp.questions.length) {
+            const newHeadlines = resp.questions.map(function (q) {
+              return q.solution ? q.solution : (q.text + ' — Ans: ' + ((q.options && q.options[q.correct]) || ''));
+            });
+            const payload = {
+              dateLabel: todayLabel,
+              headlines: newHeadlines,
+              quiz: resp.questions,
+              updatedAt: Date.now()
+            };
+            currentDailyCaData = payload;
+            dailyCaQuizAnswers = {};
+            safeSet(STORAGE_KEY_DAILY_CA, payload);
+            await fetch(getDailyCaApiUrl() + '?print=silent', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            }).catch(function () {});
+            renderDailyCaModal();
+            showToast('✨ Today\'s Current Affairs & 5-Min Quiz Published Live!');
+          } else {
+            showToast((resp && resp.error) || 'AI generation fail hua');
+          }
+        } catch (e) {
+          showToast('Error generating Daily CA');
+        } finally {
+          btnAiGenCa.disabled = false;
+          btnAiGenCa.innerHTML = orig;
+        }
+      });
+
+      // Admin Manual CA Edit & Publish
+      const btnTogManCa = document.getElementById('btnAdminToggleManualCa');
+      const manCaBox = document.getElementById('dailyCaManualEditor');
+      const manCaTxt = document.getElementById('dailyCaManualLinesInput');
+      if (btnTogManCa && manCaBox) btnTogManCa.addEventListener('click', function () {
+        if (!state.isAdmin) return;
+        if (manCaTxt) manCaTxt.value = ((currentDailyCaData && currentDailyCaData.headlines) || []).join('\n');
+        manCaBox.classList.toggle('hidden');
+      });
+      const btnCanManCa = document.getElementById('btnCancelManualCa');
+      if (btnCanManCa && manCaBox) btnCanManCa.addEventListener('click', function () { manCaBox.classList.add('hidden'); });
+      const btnSaveManCa = document.getElementById('btnSaveManualCa');
+      if (btnSaveManCa) btnSaveManCa.addEventListener('click', async function () {
+        if (!state.isAdmin) return;
+        const lines = (manCaTxt ? manCaTxt.value : '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+        if (!lines.length) { showToast('Kam se kam 1 point likhein'); return; }
+        const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        const payload = {
+          dateLabel: todayLabel,
+          headlines: lines,
+          quiz: (currentDailyCaData && currentDailyCaData.quiz) || FALLBACK_DAILY_CA.quiz,
+          updatedAt: Date.now()
+        };
+        currentDailyCaData = payload;
+        safeSet(STORAGE_KEY_DAILY_CA, payload);
+        await fetch(getDailyCaApiUrl() + '?print=silent', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }).catch(function () {});
+        if (manCaBox) manCaBox.classList.add('hidden');
+        renderDailyCaModal();
+        showToast('✅ Daily Current Affairs Published Live!');
+      });
+
+      updateHomeRevisionBadge();
+      updateHomeExamTrackerPill();
+      syncDailyCaFromCloud();
 
       loadAiConfigFromCloud();
       updateAndRenderStudyStreak();
