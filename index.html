@@ -255,15 +255,15 @@
     </div>
   </div>
 
-  <!-- One-Time Location Update Modal for Already-Active Students (NO Re-Login!) -->
-  <div id="studentLocationPromptModal" class="hidden fixed inset-0 z-[92] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <!-- Compulsory One-Time Location Update Modal for Already-Active Students & Admins (NO Re-Login!) -->
+  <div id="studentLocationPromptModal" class="hidden fixed inset-0 z-[125] bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in border border-emerald-100">
       <div class="space-y-1">
         <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
-          <span>&#128205;</span> <span id="locPromptStudentNameBadge">Student</span>
+          <span>&#128205;</span> <span id="locPromptStudentNameBadge">User</span>
         </div>
-        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Apni Location Details Update Karein</h3>
-        <p class="text-xs text-slate-500">Dobara login karne ki zaroorat nahi — bas ek baar apna Village/City, District aur State bhar dein.</p>
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Apna Address Update Karein</h3>
+        <p class="text-xs text-slate-500">Dobara login karne ki zaroorat nahi — app use karne se pehle apna Village/City, District aur State bharna zaroori hai.</p>
       </div>
       <form id="studentLocationPromptForm" class="space-y-2.5">
         <input id="promptStudentCityInput" type="text" maxlength="50" placeholder="Village / City Name *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
@@ -471,17 +471,17 @@
         <!-- Home Boxes Grid (Styled like sleek glass cards: PDF Notes + Test [Coming Soon], Admin editable) -->
         <div id="homeBoxesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 pt-1"></div>
 
-        <!-- Top Study Streak Leaderboard (Compact Motivating Card) -->
-        <div id="homeStreakLeaderboardCard" class="mt-3 pt-3 border-t border-white/10">
-          <div class="flex items-center justify-between gap-2 mb-2">
-            <div class="flex items-center gap-1.5">
-              <span class="text-sm">&#128293;</span>
-              <h3 class="text-xs sm:text-sm font-extrabold text-white tracking-tight">Top Study Streak Leaderboard</h3>
+        <!-- Live App Visitor Counter (Single-Line Counter for Both Student & Admin Modes) -->
+        <div id="homeVisitorCounterCard" class="mt-3 pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white/10 border border-white/15">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="relative flex h-2.5 w-2.5 shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+              </span>
+              <span class="text-xs sm:text-sm font-bold text-indigo-100 truncate">Total App Visitors</span>
             </div>
-            <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-bold">Top 5</span>
-          </div>
-          <div id="homeStreakLeaderboardList" class="space-y-1.5">
-            <div class="text-[11px] text-indigo-200/80 text-center py-2">Loading leaderboard...</div>
+            <span id="homeVisitorCountValue" class="px-2.5 py-0.5 rounded-full bg-slate-900/85 text-emerald-300 border border-emerald-400/50 text-xs sm:text-sm font-black tracking-wide shrink-0">...</span>
           </div>
         </div>
       </div>
@@ -7682,6 +7682,28 @@
         modal.classList.remove('hidden');
       }
 
+      async function ensureCompulsoryUserLocation(userName, role) {
+        if (!userName) return;
+        const isAdm = (role === 'Admin') || state.isAdmin;
+        const localObj = isAdm
+          ? (state.savedAdmin || safeGet(STORAGE_KEY_SAVED_ADMIN, null) || {})
+          : (state.studentUser || safeGet(STORAGE_KEY_STUDENT, null) || {});
+        const actObj = state.activeUser || {};
+        const localCity = String(localObj.city || actObj.city || '').trim();
+        const localDist = String(localObj.district || actObj.district || '').trim();
+        const localState = String(localObj.state || actObj.state || '').trim();
+        if (localCity && localDist && localState) return;
+        let remoteRec = null;
+        if (typeof getUsersApiBase === 'function' && typeof normalizeUserKey === 'function') {
+          try {
+            const uKey = normalizeUserKey(userName);
+            const res = await fetch(getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json?t=' + Date.now(), { cache: 'no-store' });
+            if (res.ok) remoteRec = await res.json();
+          } catch (e) {}
+        }
+        maybeShowUserLocationPrompt(userName, role, remoteRec);
+      }
+
       const locPromptForm = document.getElementById('studentLocationPromptForm');
       if (locPromptForm) {
         locPromptForm.addEventListener('submit', async function (e) {
@@ -14598,53 +14620,107 @@
         return run;
       }
 
-      let lastStreakLbFetchAt = 0;
-      function renderHomeStreakLeaderboard() {
-        const listEl = document.getElementById('homeStreakLeaderboardList');
-        if (!listEl) return;
-        const users = Array.isArray(registeredUsersList) ? registeredUsersList : [];
-        const ranked = users
-          .filter(function (u) { return u && u.name; })
-          .map(function (u) {
-            return {
-              name: String(u.name).trim(),
-              city: String(u.city || '').trim(),
-              streak: computeUserLiveStreakCount(u),
-              sec: Number(u.totalUsageSec || 0)
-            };
-          })
-          .filter(function (x) { return x.streak > 0; })
-          .sort(function (a, b) { return (b.streak - a.streak) || (b.sec - a.sec) || a.name.localeCompare(b.name); })
-          .slice(0, 5);
+      const STORAGE_KEY_APP_VISITORS = 'r_edu_app_visitors_cache_v1';
+      let appVisitorsSyncing = false;
+      let lastVisitorHiddenAt = 0;
 
-        if (!ranked.length) {
-          listEl.innerHTML = '<div class="text-[11px] text-indigo-200/85 text-center py-2">Roz 10 min padhkar apna naam Top 5 Streak Leaderboard me layein! &#128293;</div>';
-        } else {
-          const medals = ['&#129351;', '&#129352;', '&#129353;', '4', '5'];
-          listEl.innerHTML = ranked.map(function (item, idx) {
-            const medalHtml = idx < 3
-              ? '<span class="w-5 text-center text-sm shrink-0">' + medals[idx] + '</span>'
-              : '<span class="w-5 h-5 rounded-full bg-white/10 text-indigo-200 text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">' + medals[idx] + '</span>';
-            return '<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/10">' +
-              '<div class="flex items-center gap-2 min-w-0">' +
-                medalHtml +
-                '<div class="text-xs font-bold text-white truncate">' + escapeHtml(item.name) + '</div>' +
-              '</div>' +
-              '<span class="px-2 py-0.5 rounded-full bg-slate-900/90 text-amber-300 border border-amber-400/60 text-[10px] font-black shrink-0">&#128293;' + item.streak + '</span>' +
-            '</div>';
-          }).join('');
-        }
+      function renderAppVisitorCount(countVal) {
+        const el = document.getElementById('homeVisitorCountValue');
+        if (!el) return;
+        const n = Math.max(0, Math.floor(Number(countVal) || 0));
+        el.textContent = n > 0 ? n.toLocaleString('en-IN') : '...';
+      }
 
-        if ((Date.now() - lastStreakLbFetchAt) > 180000 && typeof fetchRegisteredUsers === 'function') {
-          lastStreakLbFetchAt = Date.now();
-          fetchRegisteredUsers().then(function () {
-            renderHomeStreakLeaderboard();
-          }).catch(function () {});
+      function computeHistoricalAppVisits(usersList) {
+        if (!Array.isArray(usersList) || !usersList.length) return 0;
+        let total = 0;
+        usersList.forEach(function (u) {
+          if (!u || !u.name) return;
+          const merged = dedupeSessions([].concat(
+            flattenDailySessions(u.dailySessions),
+            flattenDailySessions(u.sessionPool),
+            Array.isArray(u.sessions) ? u.sessions : []
+          ), 5000);
+          const loginCnt = Math.max(0, Math.floor(Number(u.loginCount) || 0));
+          const usageDays = (u.dailyUsage && typeof u.dailyUsage === 'object') ? Object.keys(u.dailyUsage).length : 0;
+          const userOpens = Math.max(merged.length, loginCnt, usageDays, 1);
+          total += userOpens;
+        });
+        return total;
+      }
+
+      async function trackAndSyncAppVisitors(shouldIncrement) {
+        const cached = Number(safeGet(STORAGE_KEY_APP_VISITORS, 0)) || 0;
+        if (cached > 0) renderAppVisitorCount(cached);
+        if (appVisitorsSyncing) return;
+        appVisitorsSyncing = true;
+        try {
+          const cfg = getCloudConfig();
+          const statsUrl = cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_visitors.json';
+          let data = null;
+          try {
+            const res = await fetch(statsUrl + '?t=' + Date.now(), { cache: 'no-store' });
+            if (res.ok) data = await res.json();
+          } catch (e) {}
+
+          let nextCount = Math.max(cached, Number(data && data.totalVisits) || 0);
+          if (!data || !data.seededHistorical) {
+            if (typeof fetchRegisteredUsers === 'function') {
+              await fetchRegisteredUsers().catch(function () {});
+            }
+            const histBase = computeHistoricalAppVisits(registeredUsersList);
+            nextCount = Math.max(nextCount, histBase) + (shouldIncrement ? 1 : 0);
+            if (nextCount < 1) nextCount = 1;
+            safeSet(STORAGE_KEY_APP_VISITORS, nextCount);
+            renderAppVisitorCount(nextCount);
+            await fetch(statsUrl + '?print=silent', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                totalVisits: nextCount,
+                seededHistorical: true,
+                historicalBase: histBase,
+                updatedAt: Date.now()
+              })
+            }).catch(function () {});
+          } else {
+            if (shouldIncrement) {
+              nextCount = Math.max(1, Number(data.totalVisits) || nextCount) + 1;
+              safeSet(STORAGE_KEY_APP_VISITORS, nextCount);
+              renderAppVisitorCount(nextCount);
+              await fetch(statsUrl + '?print=silent', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  totalVisits: nextCount,
+                  updatedAt: Date.now()
+                })
+              }).catch(function () {});
+            } else {
+              safeSet(STORAGE_KEY_APP_VISITORS, nextCount);
+              renderAppVisitorCount(nextCount);
+            }
+          }
+        } catch (e) {
+          if (cached > 0) renderAppVisitorCount(cached);
+        } finally {
+          appVisitorsSyncing = false;
         }
       }
 
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') {
+          lastVisitorHiddenAt = Date.now();
+        } else if (document.visibilityState === 'visible') {
+          if (lastVisitorHiddenAt && (Date.now() - lastVisitorHiddenAt) >= 300000) {
+            trackAndSyncAppVisitors(true);
+          }
+          lastVisitorHiddenAt = 0;
+        }
+      });
+
       function renderHomeDashboard() {
-        if (typeof renderHomeStreakLeaderboard === 'function') renderHomeStreakLeaderboard();
+        renderAppVisitorCount(safeGet(STORAGE_KEY_APP_VISITORS, 0));
         const homeSec = document.getElementById('homeDashboardSection');
         const notesSec = document.getElementById('pdfNotesWorkspace');
         const testSec = document.getElementById('testSeriesWorkspace');
@@ -16588,6 +16664,12 @@
       if (state.activeUser && state.activeUser.name) {
         startUsageSession(state.activeUser.name, state.isAdmin ? 'Admin' : 'Student');
         flushUsageSession(false);
+        if (typeof ensureCompulsoryUserLocation === 'function') {
+          ensureCompulsoryUserLocation(state.activeUser.name, state.isAdmin ? 'Admin' : 'Student');
+        }
+      }
+      if (typeof trackAndSyncAppVisitors === 'function') {
+        trackAndSyncAppVisitors(true);
       }
       // Automatically pull latest online PDFs & lightweight delta checks on startup
       if (state.isAdmin) syncAdminPasswordFromFirebase();
