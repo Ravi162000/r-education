@@ -198,7 +198,12 @@
           </div>
           <div class="space-y-2">
             <input id="gatewayStudentNameInput" type="text" maxlength="40" placeholder="Enter Your Full Name *" class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm font-medium" required />
-            <div id="gatewayStudentNameError" class="hidden text-xs text-rose-600 font-semibold">Please enter your name to continue.</div>
+            <input id="gatewayStudentCityInput" type="text" maxlength="50" placeholder="Village / City Name *" class="w-full px-3.5 py-2 rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm font-medium" required />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="gatewayStudentDistrictInput" type="text" maxlength="40" placeholder="District *" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm font-medium" required />
+              <input id="gatewayStudentStateInput" type="text" maxlength="40" placeholder="State *" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-xs sm:text-sm font-medium" required />
+            </div>
+            <div id="gatewayStudentNameError" class="hidden text-xs text-rose-600 font-semibold">Please enter your name, village/city, district and state.</div>
             <button id="btnGatewayStudentLogin" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
               <span>Student Login</span>
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
@@ -229,6 +234,11 @@
 
           <form id="gatewayAdminForm" class="space-y-2.5">
             <input id="gatewayAdminNameInput" type="text" maxlength="40" placeholder="Enter Admin Name *" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium" required />
+            <input id="gatewayAdminCityInput" type="text" maxlength="50" placeholder="Village / City Name *" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs sm:text-sm font-medium" required />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="gatewayAdminDistrictInput" type="text" maxlength="40" placeholder="District *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs sm:text-sm font-medium" required />
+              <input id="gatewayAdminStateInput" type="text" maxlength="40" placeholder="State *" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-xs sm:text-sm font-medium" required />
+            </div>
             <input id="gatewayAdminPassword" type="password" placeholder="Enter Admin Password *" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm" required />
             <div id="gatewayAdminError" class="hidden text-xs text-red-600 font-medium">Incorrect Admin password. Please try again.</div>
             <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
@@ -242,6 +252,28 @@
           </form>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- One-Time Location Update Modal for Already-Active Students (NO Re-Login!) -->
+  <div id="studentLocationPromptModal" class="hidden fixed inset-0 z-[92] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in border border-emerald-100">
+      <div class="space-y-1">
+        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
+          <span>&#128205;</span> <span id="locPromptStudentNameBadge">Student</span>
+        </div>
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Apni Location Details Update Karein</h3>
+        <p class="text-xs text-slate-500">Dobara login karne ki zaroorat nahi — bas ek baar apna Village/City, District aur State bhar dein.</p>
+      </div>
+      <form id="studentLocationPromptForm" class="space-y-2.5">
+        <input id="promptStudentCityInput" type="text" maxlength="50" placeholder="Village / City Name *" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="promptStudentDistrictInput" type="text" maxlength="40" placeholder="District *" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+          <input id="promptStudentStateInput" type="text" maxlength="40" placeholder="State *" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500" required />
+        </div>
+        <div id="promptStudentLocError" class="hidden text-xs text-rose-600 font-semibold">Please fill Village/City, District and State.</div>
+        <button id="btnSaveStudentLocationPrompt" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm transition">Save &amp; Continue</button>
+      </form>
     </div>
   </div>
 
@@ -313,7 +345,7 @@
 
             <button id="btnChangeProfileName" type="button" class="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-indigo-50 text-slate-700 text-xs sm:text-sm font-semibold transition text-left">
               <svg class="w-4 h-4 text-indigo-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
-              <span>Change My Name</span>
+              <span>Edit Name &amp; Address</span>
             </button>
 
             <button id="btnStudentLoginTop" type="button" class="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-semibold transition text-left" title="Direct Student Login (Future: Student Portal)">
@@ -359,7 +391,7 @@
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap min-w-0">
             <h2 id="homeGreetingLine" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">Good Morning, Student!</h2>
-            <button id="btnHomeEditMyName" type="button" title="Change Your Name" class="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition shrink-0">
+            <button id="btnHomeEditMyName" type="button" title="Edit Name &amp; Address" class="p-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 transition shrink-0">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
             </button>
           </div>
@@ -438,6 +470,20 @@
 
         <!-- Home Boxes Grid (Styled like sleek glass cards: PDF Notes + Test [Coming Soon], Admin editable) -->
         <div id="homeBoxesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 pt-1"></div>
+
+        <!-- Top Study Streak Leaderboard (Compact Motivating Card) -->
+        <div id="homeStreakLeaderboardCard" class="mt-3 pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-1.5">
+              <span class="text-sm">&#128293;</span>
+              <h3 class="text-xs sm:text-sm font-extrabold text-white tracking-tight">Top Study Streak Leaderboard</h3>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-bold">Top 5</span>
+          </div>
+          <div id="homeStreakLeaderboardList" class="space-y-1.5">
+            <div class="text-[11px] text-indigo-200/80 text-center py-2">Loading leaderboard...</div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -3235,8 +3281,8 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-fade-in">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base sm:text-lg font-bold text-slate-900">Change Your Name</h3>
-          <p id="editProfileRoleSubtitle" class="text-xs text-slate-500">Update your display name</p>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Edit Name &amp; Address</h3>
+          <p id="editProfileRoleSubtitle" class="text-xs text-slate-500">Update your name and location details</p>
         </div>
         <button id="closeEditProfileNameModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -3244,11 +3290,25 @@
       </div>
       <form id="editProfileNameForm" class="space-y-3">
         <div>
-          <label for="editProfileNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Your Name <span class="text-rose-600">*</span></label>
+          <label for="editProfileNameInput" class="block text-xs font-semibold text-slate-700 mb-1">Full Name <span class="text-rose-600">*</span></label>
           <input id="editProfileNameInput" type="text" maxlength="40" placeholder="Enter your full name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
         </div>
+        <div>
+          <label for="editProfileCityInput" class="block text-xs font-semibold text-slate-700 mb-1">Village / City <span class="text-rose-600">*</span></label>
+          <input id="editProfileCityInput" type="text" maxlength="50" placeholder="Enter village or city name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="editProfileDistrictInput" class="block text-xs font-semibold text-slate-700 mb-1">District <span class="text-rose-600">*</span></label>
+            <input id="editProfileDistrictInput" type="text" maxlength="40" placeholder="District" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+          </div>
+          <div>
+            <label for="editProfileStateInput" class="block text-xs font-semibold text-slate-700 mb-1">State <span class="text-rose-600">*</span></label>
+            <input id="editProfileStateInput" type="text" maxlength="40" placeholder="State" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+          </div>
+        </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-sm transition">
-          Save Name
+          Save Changes
         </button>
       </form>
     </div>
@@ -4049,7 +4109,7 @@
           const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
           const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
           const kw = String(srcDoc.getKeywords() || '');
-          if (kw.indexOf('DR_EDU_COVER_V8') !== -1) return srcBytes;
+          if (kw.indexOf('DR_EDU_COVER_V9') !== -1) return srcBytes;
 
           const outDoc = await PDFDocument.create();
           const W = 595.28;
@@ -4336,7 +4396,7 @@
 
           // Append original PDF pages (skip old V1 cover page if upgrading in-place)
           const allIndices = srcDoc.getPageIndices();
-          const isPrevCover = kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1 || kw.indexOf('DR_EDU_COVER_V4') !== -1 || kw.indexOf('DR_EDU_COVER_V5') !== -1 || kw.indexOf('DR_EDU_COVER_V6') !== -1 || kw.indexOf('DR_EDU_COVER_V7') !== -1;
+          const isPrevCover = kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1 || kw.indexOf('DR_EDU_COVER_V4') !== -1 || kw.indexOf('DR_EDU_COVER_V5') !== -1 || kw.indexOf('DR_EDU_COVER_V6') !== -1 || kw.indexOf('DR_EDU_COVER_V7') !== -1 || kw.indexOf('DR_EDU_COVER_V8') !== -1;
           const startIdx = (isPrevCover && allIndices.length > 1) ? 1 : 0;
           const copyIndices = allIndices.slice(startIdx);
 
@@ -4444,12 +4504,13 @@
             try { wmLogoImg = await outDoc.embedPng(logoBytes); } catch (e) {}
           }
 
+          const pdfOnlyFooterTxt = 'DR.Education App  |  SSC, HSSC & Railway ke Latest Free Exam PDF Notes ke liye DR.Education App Open Karein';
           copiedPages.forEach(function (cp) {
+            const sz = cp.getSize();
+            const pw = sz.width || 595;
+            const ph = sz.height || 842;
             if (wmLogoImg) {
               try {
-                const sz = cp.getSize();
-                const pw = sz.width || 595;
-                const ph = sz.height || 842;
                 const logoDim = Math.min(pw, ph) * 0.36;
                 cp.drawImage(wmLogoImg, {
                   x: (pw - logoDim) / 2,
@@ -4460,9 +4521,29 @@
                 });
               } catch (e) {}
             }
+            // Clean DR.Education PDF-Section-Only Marketing Footer on every downloaded page
+            try {
+              const fSize = pw < 450 ? 6.8 : 7.8;
+              const fw = fontBold.widthOfTextAtSize(pdfOnlyFooterTxt, fSize);
+              cp.drawRectangle({
+                x: 0, y: 0, width: pw, height: 18,
+                color: rgb(0.96, 0.97, 1), opacity: 0.92
+              });
+              cp.drawRectangle({
+                x: 0, y: 18, width: pw, height: 0.7,
+                color: rgb(0.31, 0.275, 0.898), opacity: 0.35
+              });
+              cp.drawText(pdfOnlyFooterTxt, {
+                x: Math.max(8, (pw - fw) / 2),
+                y: 5.5,
+                size: fSize,
+                font: fontBold,
+                color: rgb(0.18, 0.16, 0.55)
+              });
+            } catch (eFt) {}
             outDoc.addPage(cp);
           });
-          outDoc.setKeywords(['DR_EDU_COVER_V8']);
+          outDoc.setKeywords(['DR_EDU_COVER_V9']);
           const savedBytes = await outDoc.save();
           return new Uint8Array(savedBytes);
         } catch (e) {
@@ -7533,47 +7614,143 @@
         document.getElementById('zoomLabel').textContent = Math.round(readerState.scale * 100) + '%';
       }
 
-      // Gateway Student Login (Compulsory Name + Unique Deduplicated Registry)
+      // Gateway Student Login (Compulsory Name + Village/City + District + State)
       document.getElementById('btnGatewayStudentLogin').addEventListener('click', function () {
         const nameInp = document.getElementById('gatewayStudentNameInput');
+        const cityInp = document.getElementById('gatewayStudentCityInput');
+        const distInp = document.getElementById('gatewayStudentDistrictInput');
+        const stateInp = document.getElementById('gatewayStudentStateInput');
         const errEl = document.getElementById('gatewayStudentNameError');
         const stuName = nameInp ? nameInp.value.trim() : '';
-        if (!stuName) {
+        const stuCity = cityInp ? cityInp.value.trim() : '';
+        const stuDist = distInp ? distInp.value.trim() : '';
+        const stuState = stateInp ? stateInp.value.trim() : '';
+        if (!stuName || !stuCity || !stuDist || !stuState) {
           if (errEl) errEl.classList.remove('hidden');
-          if (nameInp) nameInp.focus();
+          if (!stuName && nameInp) nameInp.focus();
+          else if (!stuCity && cityInp) cityInp.focus();
+          else if (!stuDist && distInp) distInp.focus();
+          else if (stateInp) stateInp.focus();
           return;
         }
         if (errEl) errEl.classList.add('hidden');
         state.isAdmin = false;
-        state.studentUser = { direct: true, name: stuName };
-        state.activeUser = { name: stuName, role: 'Student' };
+        state.studentUser = { direct: true, name: stuName, city: stuCity, district: stuDist, state: stuState };
+        state.activeUser = { name: stuName, role: 'Student', city: stuCity, district: stuDist, state: stuState };
         safeSet(STORAGE_KEY_STUDENT, state.studentUser);
         safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
-        if (typeof registerUniqueAppUser === 'function') registerUniqueAppUser(stuName, 'Student');
+        if (typeof registerUniqueAppUser === 'function') {
+          registerUniqueAppUser(stuName, 'Student', { city: stuCity, district: stuDist, state: stuState });
+        }
         document.getElementById('authGatewayModal').classList.add('hidden');
         state.activePage = 'home';
         renderAll();
         showToast('Welcome, ' + stuName + '!');
       });
 
+      function maybeShowUserLocationPrompt(userName, role, existingRec) {
+        if (!userName) return;
+        const isAdm = (role === 'Admin') || state.isAdmin;
+        const localObj = isAdm
+          ? (state.savedAdmin || safeGet(STORAGE_KEY_SAVED_ADMIN, null) || {})
+          : (state.studentUser || safeGet(STORAGE_KEY_STUDENT, null) || {});
+        const hasCity = String((existingRec && existingRec.city) || localObj.city || '').trim();
+        const hasDist = String((existingRec && existingRec.district) || localObj.district || '').trim();
+        const hasState = String((existingRec && existingRec.state) || localObj.state || '').trim();
+        if (hasCity && hasDist && hasState) {
+          if (!localObj.city || !localObj.district || !localObj.state) {
+            if (isAdm) {
+              state.savedAdmin = Object.assign({}, localObj, { name: userName, city: hasCity, district: hasDist, state: hasState });
+              safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
+            } else {
+              state.studentUser = Object.assign({}, localObj, { name: userName, city: hasCity, district: hasDist, state: hasState });
+              safeSet(STORAGE_KEY_STUDENT, state.studentUser);
+            }
+          }
+          return;
+        }
+        const modal = document.getElementById('studentLocationPromptModal');
+        if (!modal) return;
+        const badge = document.getElementById('locPromptStudentNameBadge');
+        if (badge) badge.textContent = userName + (isAdm ? ' (Admin)' : '');
+        const cInp = document.getElementById('promptStudentCityInput');
+        const dInp = document.getElementById('promptStudentDistrictInput');
+        const sInp = document.getElementById('promptStudentStateInput');
+        if (cInp && hasCity) cInp.value = hasCity;
+        if (dInp && hasDist) dInp.value = hasDist;
+        if (sInp && hasState) sInp.value = hasState;
+        modal.classList.remove('hidden');
+      }
+
+      const locPromptForm = document.getElementById('studentLocationPromptForm');
+      if (locPromptForm) {
+        locPromptForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const c = (document.getElementById('promptStudentCityInput').value || '').trim();
+          const d = (document.getElementById('promptStudentDistrictInput').value || '').trim();
+          const s = (document.getElementById('promptStudentStateInput').value || '').trim();
+          const errEl = document.getElementById('promptStudentLocError');
+          if (!c || !d || !s) {
+            if (errEl) errEl.classList.remove('hidden');
+            return;
+          }
+          if (errEl) errEl.classList.add('hidden');
+          const curName = (state.activeUser && state.activeUser.name) || (state.isAdmin ? (state.savedAdmin && state.savedAdmin.name) : (state.studentUser && state.studentUser.name)) || '';
+          if (state.isAdmin) {
+            state.savedAdmin = Object.assign({}, state.savedAdmin || { verified: true }, { name: curName, city: c, district: d, state: s });
+            state.activeUser = Object.assign({}, state.activeUser || { role: 'Admin' }, { name: curName, city: c, district: d, state: s });
+            safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
+          } else {
+            state.studentUser = Object.assign({}, state.studentUser || { direct: true }, { name: curName, city: c, district: d, state: s });
+            state.activeUser = Object.assign({}, state.activeUser || { role: 'Student' }, { name: curName, city: c, district: d, state: s });
+            safeSet(STORAGE_KEY_STUDENT, state.studentUser);
+          }
+          safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
+          const modal = document.getElementById('studentLocationPromptModal');
+          if (modal) modal.classList.add('hidden');
+          showToast('Location saved!');
+          if (curName && typeof getUsersApiBase === 'function') {
+            const uKey = normalizeUserKey(curName);
+            try {
+              await fetch(getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json?print=silent', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ city: c, district: d, state: s })
+              });
+            } catch (err) {}
+          }
+        });
+      }
+
       document.getElementById('gatewayAdminForm').addEventListener('submit', function (e) {
         e.preventDefault();
         const adminNameInp = document.getElementById('gatewayAdminNameInput');
+        const cityInp = document.getElementById('gatewayAdminCityInput');
+        const distInp = document.getElementById('gatewayAdminDistrictInput');
+        const stateInp = document.getElementById('gatewayAdminStateInput');
         const adminName = adminNameInp ? adminNameInp.value.trim() : '';
+        const admCity = cityInp ? cityInp.value.trim() : '';
+        const admDist = distInp ? distInp.value.trim() : '';
+        const admState = stateInp ? stateInp.value.trim() : '';
         const entered = document.getElementById('gatewayAdminPassword').value.trim();
-        if (!adminName) {
-          showToast('Please enter Admin Name');
-          if (adminNameInp) adminNameInp.focus();
+        if (!adminName || !admCity || !admDist || !admState) {
+          showToast('Please enter Admin Name, Village/City, District & State');
+          if (!adminName && adminNameInp) adminNameInp.focus();
+          else if (!admCity && cityInp) cityInp.focus();
+          else if (!admDist && distInp) distInp.focus();
+          else if (stateInp) stateInp.focus();
           return;
         }
         if (entered === state.adminPin) {
           state.isAdmin = true;
-          state.savedAdmin = { verified: true, name: adminName, verifiedPin: entered };
-          state.activeUser = { name: adminName, role: 'Admin' };
+          state.savedAdmin = { verified: true, name: adminName, verifiedPin: entered, city: admCity, district: admDist, state: admState };
+          state.activeUser = { name: adminName, role: 'Admin', city: admCity, district: admDist, state: admState };
           safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
           safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
           safeSet('r_edu_last_admin_name_v1', adminName);
-          if (typeof registerUniqueAppUser === 'function') registerUniqueAppUser(adminName, 'Admin');
+          if (typeof registerUniqueAppUser === 'function') {
+            registerUniqueAppUser(adminName, 'Admin', { city: admCity, district: admDist, state: admState });
+          }
           document.getElementById('gatewayAdminError').classList.add('hidden');
           document.getElementById('gatewayAdminPassword').value = '';
           document.getElementById('authGatewayModal').classList.add('hidden');
@@ -13133,17 +13310,39 @@
           return;
         }
         emptyEl.classList.add('hidden');
-        listEl.innerHTML = users.map(function (u) {
+        const regMap = {};
+        (Array.isArray(registeredUsersList) ? registeredUsersList : []).forEach(function (ru) {
+          if (ru && ru.name) regMap[normalizeUserKey(ru.name)] = ru;
+        });
+        listEl.innerHTML = users.map(function (u, i) {
           const isAdm = u.role === 'admin';
           const roleClass = isAdm
             ? 'bg-indigo-100 text-indigo-700 border border-indigo-200'
             : 'bg-slate-200/80 text-slate-600 border border-slate-200';
           const roleText = isAdm ? 'admin' : 'student';
-          return '<div class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">' +
-                   '<span class="text-sm font-semibold text-slate-800 truncate">' + escapeHtml(u.name) + '</span>' +
-                   '<span class="text-[9px] leading-none font-semibold px-1.5 py-0.5 rounded ' + roleClass + ' shrink-0">' + roleText + '</span>' +
+          const rec = regMap[u.key || normalizeUserKey(u.name)] || {};
+          const locParts = [rec.city, rec.district, rec.state].map(function (v) { return String(v || '').trim(); }).filter(Boolean);
+          const locText = locParts.length ? ('📍 ' + locParts.join(', ')) : 'Location abhi update nahi hui hai';
+          return '<div class="rounded-xl bg-slate-50 border border-slate-100 overflow-hidden">' +
+                   '<button type="button" data-pdf-user-toggle="' + i + '" class="w-full flex items-center justify-between gap-2 px-3 py-2 text-left hover:bg-indigo-50/60 transition">' +
+                     '<span class="flex items-center gap-1.5 min-w-0">' +
+                       '<span class="text-sm font-semibold text-slate-800 truncate">' + escapeHtml(u.name) + '</span>' +
+                       '<span class="text-[9px] leading-none font-semibold px-1.5 py-0.5 rounded ' + roleClass + ' shrink-0">' + roleText + '</span>' +
+                     '</span>' +
+                     '<span class="text-[10px] text-slate-400 shrink-0">&#9662;</span>' +
+                   '</button>' +
+                   '<div id="pdfActUserDetail_' + i + '" class="hidden px-3 pb-2 pt-0.5 text-[11px] font-medium text-slate-600 border-t border-slate-100 bg-white">' +
+                     escapeHtml(locText) +
+                   '</div>' +
                  '</div>';
         }).join('');
+        listEl.querySelectorAll('[data-pdf-user-toggle]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = btn.getAttribute('data-pdf-user-toggle');
+            const det = document.getElementById('pdfActUserDetail_' + idx);
+            if (det) det.classList.toggle('hidden');
+          });
+        });
       }
 
       async function backfillAllPdfActivityUsersFromCloud() {
@@ -13671,7 +13870,7 @@
       window.addEventListener('beforeunload', function () { flushUsageSession(true); });
 
       // Registers user uniquely by normalized name and starts usage session (ZERO duplicates!)
-      async function registerUniqueAppUser(name, role) {
+      async function registerUniqueAppUser(name, role, locObj) {
         const cleanName = String(name || '').trim();
         if (!cleanName) return;
         const userKey = normalizeUserKey(cleanName);
@@ -13726,10 +13925,19 @@
           const uaStrR = navigator.userAgent || '';
           const devCodeR = /android/i.test(uaStrR) ? 'A' : (/iphone|ipad|ipod/i.test(uaStrR) ? 'I' : (/windows/i.test(uaStrR) ? 'W' : (/mac/i.test(uaStrR) ? 'M' : 'O')));
           const modeCodeR = ((typeof window.REducationAndroid !== 'undefined') || /;\s*wv\)/i.test(uaStrR)) ? 'K' : 'L';
+          const localRoleObj = (cleanRole === 'Admin')
+            ? ((state.savedAdmin && normalizeUserKey(state.savedAdmin.name) === userKey) ? state.savedAdmin : {})
+            : ((state.studentUser && normalizeUserKey(state.studentUser.name) === userKey) ? state.studentUser : {});
+          const uCity = String((locObj && locObj.city) || (existing && existing.city) || localRoleObj.city || '').trim();
+          const uDist = String((locObj && locObj.district) || (existing && existing.district) || localRoleObj.district || '').trim();
+          const uState = String((locObj && locObj.state) || (existing && existing.state) || localRoleObj.state || '').trim();
           const record = {
             key: userKey,
             name: cleanName,
             role: cleanRole,
+            city: uCity,
+            district: uDist,
+            state: uState,
             d: devCodeR,
             m: modeCodeR,
             firstLoginAt: (existing && existing.firstLoginAt) ? existing.firstLoginAt : now,
@@ -13772,11 +13980,18 @@
           if (typeof updateAndRenderStudyStreak === 'function') {
             updateAndRenderStudyStreak();
           }
-        } catch (e) {}
+          if (typeof maybeShowUserLocationPrompt === 'function') {
+            maybeShowUserLocationPrompt(cleanName, cleanRole, record);
+          }
+        } catch (e) {
+          if (typeof maybeShowUserLocationPrompt === 'function') {
+            maybeShowUserLocationPrompt(cleanName, cleanRole, locObj || null);
+          }
+        }
       }
 
       // Renames existing user in-place & deletes old key so Name Change NEVER creates a duplicate entry!
-      async function renameUniqueAppUser(oldName, newName, role) {
+      async function renameUniqueAppUser(oldName, newName, role, locObj) {
         const cleanOld = String(oldName || '').trim();
         const cleanNew = String(newName || '').trim();
         if (!cleanNew) return;
@@ -13809,6 +14024,12 @@
           } catch (e) {}
 
           const merged = mergeUserRecords(oldRec, newRec, newKey, cleanNew, cleanRole);
+          merged.city = String((locObj && locObj.city) || (newRec && newRec.city) || (oldRec && oldRec.city) || '').trim();
+          merged.district = String((locObj && locObj.district) || (newRec && newRec.district) || (oldRec && oldRec.district) || '').trim();
+          merged.state = String((locObj && locObj.state) || (newRec && newRec.state) || (oldRec && oldRec.state) || '').trim();
+          if ((oldRec && oldRec.streak) || (newRec && newRec.streak)) {
+            merged.streak = (newRec && newRec.streak) ? newRec.streak : oldRec.streak;
+          }
           if (activeUsageSession && activeUsageSession.userKey === newKey) {
             merged.sessions = dedupeSessions([].concat(merged.sessions || [], [{
               sessionId: activeUsageSession.sessionId,
@@ -14243,7 +14464,12 @@
 
           tr.innerHTML =
             '<td class="px-3 py-2.5 text-center font-mono text-slate-500">' + (idx + 1) + '</td>' +
-            '<td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">' + escapeHtml(u.name) + streakBadgeHtml + '</td>' +
+            '<td class="px-3 py-2.5 font-bold text-slate-900">' +
+              '<div class="whitespace-nowrap">' + escapeHtml(u.name) + streakBadgeHtml + '</div>' +
+              ((u.city || u.district || u.state)
+                ? '<div class="text-[10px] font-medium text-slate-500 mt-0.5 leading-snug">&#128205; ' + escapeHtml([u.city, u.district, u.state].filter(Boolean).join(', ')) + '</div>'
+                : '') +
+            '</td>' +
             '<td class="px-3 py-2.5 text-slate-600 text-[11px]">' +
               '<div class="flex items-center gap-1.5 flex-wrap">' +
                 '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-bold text-[10px]">Today: ' + formatDurationShort(todaySec) + '</span>' +
@@ -14346,7 +14572,79 @@
         textEl.textContent = '"' + quote.text + '"';
       }
 
+      function computeUserLiveStreakCount(u) {
+        if (!u) return 0;
+        const todayYmd = getLocalYmd(new Date());
+        const yestDt = new Date();
+        yestDt.setDate(yestDt.getDate() - 1);
+        const yestYmd = getLocalYmd(yestDt);
+        if (u.streak && typeof u.streak === 'object' && Number(u.streak.count || 0) > 0) {
+          const ld = String(u.streak.lastDate || '');
+          if (ld === todayYmd || ld === yestYmd) return Number(u.streak.count || 0);
+        }
+        const du = (u.dailyUsage && typeof u.dailyUsage === 'object') ? u.dailyUsage : {};
+        const activeDates = Object.keys(du).filter(function (k) { return Number(du[k] || 0) > 0; }).sort();
+        if (!activeDates.length) return 0;
+        const lastDk = activeDates[activeDates.length - 1];
+        if (lastDk !== todayYmd && lastDk !== yestYmd) return 0;
+        let run = 1;
+        for (let i = activeDates.length - 1; i > 0; i--) {
+          const d1 = new Date(activeDates[i] + 'T00:00:00');
+          const d0 = new Date(activeDates[i - 1] + 'T00:00:00');
+          const diffDays = Math.round((d1.getTime() - d0.getTime()) / 86400000);
+          if (diffDays === 1) run++;
+          else break;
+        }
+        return run;
+      }
+
+      let lastStreakLbFetchAt = 0;
+      function renderHomeStreakLeaderboard() {
+        const listEl = document.getElementById('homeStreakLeaderboardList');
+        if (!listEl) return;
+        const users = Array.isArray(registeredUsersList) ? registeredUsersList : [];
+        const ranked = users
+          .filter(function (u) { return u && u.name; })
+          .map(function (u) {
+            return {
+              name: String(u.name).trim(),
+              city: String(u.city || '').trim(),
+              streak: computeUserLiveStreakCount(u),
+              sec: Number(u.totalUsageSec || 0)
+            };
+          })
+          .filter(function (x) { return x.streak > 0; })
+          .sort(function (a, b) { return (b.streak - a.streak) || (b.sec - a.sec) || a.name.localeCompare(b.name); })
+          .slice(0, 5);
+
+        if (!ranked.length) {
+          listEl.innerHTML = '<div class="text-[11px] text-indigo-200/85 text-center py-2">Roz 10 min padhkar apna naam Top 5 Streak Leaderboard me layein! &#128293;</div>';
+        } else {
+          const medals = ['&#129351;', '&#129352;', '&#129353;', '4', '5'];
+          listEl.innerHTML = ranked.map(function (item, idx) {
+            const medalHtml = idx < 3
+              ? '<span class="w-5 text-center text-sm shrink-0">' + medals[idx] + '</span>'
+              : '<span class="w-5 h-5 rounded-full bg-white/10 text-indigo-200 text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">' + medals[idx] + '</span>';
+            return '<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-white/10 border border-white/10">' +
+              '<div class="flex items-center gap-2 min-w-0">' +
+                medalHtml +
+                '<div class="text-xs font-bold text-white truncate">' + escapeHtml(item.name) + '</div>' +
+              '</div>' +
+              '<span class="px-2 py-0.5 rounded-full bg-slate-900/90 text-amber-300 border border-amber-400/60 text-[10px] font-black shrink-0">&#128293;' + item.streak + '</span>' +
+            '</div>';
+          }).join('');
+        }
+
+        if ((Date.now() - lastStreakLbFetchAt) > 180000 && typeof fetchRegisteredUsers === 'function') {
+          lastStreakLbFetchAt = Date.now();
+          fetchRegisteredUsers().then(function () {
+            renderHomeStreakLeaderboard();
+          }).catch(function () {});
+        }
+      }
+
       function renderHomeDashboard() {
+        if (typeof renderHomeStreakLeaderboard === 'function') renderHomeStreakLeaderboard();
         const homeSec = document.getElementById('homeDashboardSection');
         const notesSec = document.getElementById('pdfNotesWorkspace');
         const testSec = document.getElementById('testSeriesWorkspace');
@@ -14439,11 +14737,9 @@
                 ? '<svg class="w-7 h-7 text-rose-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>'
                 : '<svg class="w-7 h-7 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>');
 
-          const badgeOrSubHtml = (isLocked && !(state.isAdmin && isVideoBox))
-            ? (state.isAdmin && isTestBox
-                ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[10px] font-bold">Coming Soon &bull; Admin Open</span>'
-                : '<span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[11px] font-bold">Coming Soon</span>')
-            : '<div class="text-[11px] text-indigo-200 font-medium">' + escapeHtml(box.subtitle || (isPdfNotes ? (state.pdfs.length + ' PDFs Available') : 'Open')) + '</div>';
+          const badgeOrSubHtml = (isLocked && !(state.isAdmin && (isVideoBox || isTestBox)))
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-[11px] font-bold">Coming Soon</span>'
+            : '<div class="text-[11px] text-indigo-200 font-medium">' + escapeHtml(box.subtitle || (isPdfNotes ? (state.pdfs.length + ' PDFs Available') : (isTestBox ? 'Mock Tests & Quizzes' : 'Open'))) + '</div>';
 
           card.innerHTML =
             (state.isAdmin
@@ -14726,10 +15022,19 @@
       function openEditProfileNameModal() {
         closeThreeDotsMenu();
         const inp = document.getElementById('editProfileNameInput');
+        const cityInp = document.getElementById('editProfileCityInput');
+        const distInp = document.getElementById('editProfileDistrictInput');
+        const stateInp = document.getElementById('editProfileStateInput');
         const sub = document.getElementById('editProfileRoleSubtitle');
         const curName = (state.activeUser && state.activeUser.name) ? state.activeUser.name : '';
+        const srcObj = state.isAdmin
+          ? Object.assign({}, state.savedAdmin || {}, state.activeUser || {})
+          : Object.assign({}, state.studentUser || {}, state.activeUser || {});
         if (inp) inp.value = curName;
-        if (sub) sub.textContent = state.isAdmin ? 'Update your Admin display name' : 'Update your Student display name';
+        if (cityInp) cityInp.value = String(srcObj.city || '').trim();
+        if (distInp) distInp.value = String(srcObj.district || '').trim();
+        if (stateInp) stateInp.value = String(srcObj.state || '').trim();
+        if (sub) sub.textContent = state.isAdmin ? 'Update your Admin name & address' : 'Update your Student name & address';
         document.getElementById('editProfileNameModal').classList.remove('hidden');
         setTimeout(function () { if (inp) inp.focus(); }, 60);
       }
@@ -14743,25 +15048,31 @@
       document.getElementById('editProfileNameForm').addEventListener('submit', function (e) {
         e.preventDefault();
         const newName = document.getElementById('editProfileNameInput').value.trim();
-        if (!newName) return;
+        const newCity = (document.getElementById('editProfileCityInput').value || '').trim();
+        const newDist = (document.getElementById('editProfileDistrictInput').value || '').trim();
+        const newState = (document.getElementById('editProfileStateInput').value || '').trim();
+        if (!newName || !newCity || !newDist || !newState) {
+          showToast('Please fill Name, Village/City, District & State');
+          return;
+        }
         const role = state.isAdmin ? 'Admin' : 'Student';
         const oldName = (state.activeUser && state.activeUser.name)
           ? state.activeUser.name
           : (state.isAdmin ? (state.savedAdmin && state.savedAdmin.name) : (state.studentUser && state.studentUser.name));
-        state.activeUser = { name: newName, role: role };
+        state.activeUser = { name: newName, role: role, city: newCity, district: newDist, state: newState };
         safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
         if (state.isAdmin) {
-          state.savedAdmin = { verified: true, name: newName, verifiedPin: state.adminPin };
+          state.savedAdmin = { verified: true, name: newName, verifiedPin: state.adminPin, city: newCity, district: newDist, state: newState };
           safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
           safeSet('r_edu_last_admin_name_v1', newName);
         } else {
-          state.studentUser = { direct: true, name: newName };
+          state.studentUser = { direct: true, name: newName, city: newCity, district: newDist, state: newState };
           safeSet(STORAGE_KEY_STUDENT, state.studentUser);
         }
-        renameUniqueAppUser(oldName, newName, role);
+        renameUniqueAppUser(oldName, newName, role, { city: newCity, district: newDist, state: newState });
         document.getElementById('editProfileNameModal').classList.add('hidden');
         renderAll();
-        showToast('Name updated to ' + newName);
+        showToast('Name & Address updated!');
       });
 
       // === In-App APK Update System (Admin Push + Student Auto-Update Popup on Reopen) ===
