@@ -502,6 +502,41 @@
       <!-- Exam Filter Pills + Search Bar -->
       <div class="space-y-3">
         <div id="testExamFilterPills" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+        <!-- Testbook-Style Auto-AI Category Tabs -->
+        <div id="testCategoryFilterTabs" class="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <button type="button" data-test-cat="ALL" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow-sm whitespace-nowrap shrink-0 transition">All Tests</button>
+          <button type="button" data-test-cat="daily" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-amber-300 text-amber-800 hover:bg-amber-50 whitespace-nowrap shrink-0 transition">&#128293; Daily Quiz</button>
+          <button type="button" data-test-cat="full" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-50 whitespace-nowrap shrink-0 transition">&#128221; Full Mocks</button>
+          <button type="button" data-test-cat="subject" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-50 whitespace-nowrap shrink-0 transition">&#128218; Subject-Wise</button>
+          <button type="button" data-test-cat="custom" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-indigo-50 to-fuchsia-50 border border-fuchsia-300 text-fuchsia-800 hover:from-indigo-100 hover:to-fuchsia-100 whitespace-nowrap shrink-0 transition">&#10024; Custom AI Test</button>
+        </div>
+
+        <!-- Student / Admin On-Demand Custom AI Practice Test Builder (0 KB Firebase) -->
+        <div id="customAiPracticeCard" class="hidden rounded-2xl border border-fuchsia-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 p-4 shadow-sm space-y-3">
+          <div>
+            <h4 class="text-sm sm:text-base font-extrabold text-indigo-950 flex items-center gap-1.5"><span>&#10024;</span> Custom AI Practice Test (Instant CBT)</h4>
+            <p class="text-[11px] text-slate-600">Koi bhi topic likho (jaise Haryana Rivers, Profit &amp; Loss, Polity) — AI turant fresh CBT mock test bana dega (0 KB Firebase).</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <input id="customAiTopicInput" type="text" placeholder="Enter any exam topic..." class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-fuchsia-500" />
+            <div class="grid grid-cols-2 gap-1.5">
+              <select id="customAiCountSel" class="px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                <option value="5">5 Qs</option>
+                <option value="10" selected>10 Qs</option>
+                <option value="15">15 Qs</option>
+              </select>
+              <select id="customAiLangSel" class="px-2 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                <option value="Hinglish" selected>Hinglish</option>
+                <option value="Hindi">Hindi</option>
+                <option value="English">English</option>
+              </select>
+            </div>
+          </div>
+          <button id="btnStartCustomAiPractice" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+            &#10024; Generate &amp; Start Practice Test &rarr;
+          </button>
+          <div id="customAiStatusText" class="hidden text-xs font-bold text-center text-indigo-700"></div>
+        </div>
         <div class="relative">
           <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           <input id="testSearchInput" type="search" placeholder="Search mock tests by title, exam, or subject..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white text-sm text-slate-800 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -707,6 +742,10 @@
           <button id="btnOpenAddSubjectModal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-300 text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             Add Subject
+          </button>
+          <button id="btnOpenAiConfigAdmin" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-xs sm:text-sm font-bold shadow-sm transition whitespace-nowrap shrink-0">
+            <span>&#10024;</span>
+            AI Setup
           </button>
         </div>
       </div>
@@ -1639,12 +1678,18 @@
     </div>
   </div>
 
-  <!-- Floating Bottom-Right Student Doubt Chat Button -->
-  <button id="btnOpenChat" type="button" title="Student Doubt Chat" class="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#075e54] to-[#00a884] hover:from-[#064e46] hover:to-[#008f6f] text-white font-bold text-xs sm:text-sm shadow-xl hover:shadow-2xl transition transform hover:scale-105">
-    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-    <span>Doubt Chat</span>
-    <span id="chatUnreadBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">New</span>
-  </button>
+  <!-- Floating Bottom-Right Quick Actions: AI Tutor + Student Doubt Chat -->
+  <div class="fixed bottom-5 right-4 sm:right-5 z-40 flex items-center gap-2">
+    <button id="btnOpenAiDoubtMenu" type="button" title="24x7 AI Doubt Solver" class="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-full bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm shadow-xl hover:shadow-2xl transition transform hover:scale-105">
+      <span>&#10024;</span>
+      <span>AI Tutor</span>
+    </button>
+    <button id="btnOpenChat" type="button" title="Student Doubt Chat" class="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#075e54] to-[#00a884] hover:from-[#064e46] hover:to-[#008f6f] text-white font-bold text-xs sm:text-sm shadow-xl hover:shadow-2xl transition transform hover:scale-105">
+      <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+      <span>Doubt Chat</span>
+      <span id="chatUnreadBadge" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">New</span>
+    </button>
+  </div>
 
   <!-- Student Live Doubt Chat Modal (WhatsApp Group Style — Optimized for Phone & Tablet) -->
   <div id="chatDrawerModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end justify-center sm:justify-end p-0 sm:p-4">
@@ -1659,6 +1704,7 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnOpenAiFromChat" type="button" title="Ask 24x7 AI Tutor" class="px-2.5 py-1 rounded-lg bg-amber-400/95 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow-sm transition">&#10024; AI Tutor</button>
           <button id="btnChangeChatName" type="button" class="hidden px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition">Edit Name</button>
           <button id="closeChatModal" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition" title="Close Chat">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -2299,6 +2345,78 @@
     </div>
   </div>
 
+  <!-- 24x7 AI Doubt Solver Modal (Students + Admin • 0 KB Firebase) -->
+  <div id="aiDoubtModal" class="hidden fixed inset-0 z-[85] bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg h-[88vh] sm:h-[620px] max-h-[92vh] sm:rounded-2xl rounded-t-3xl shadow-2xl flex flex-col overflow-hidden animate-fade-in">
+      <div class="bg-gradient-to-r from-indigo-900 via-fuchsia-800 to-indigo-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-1.5"><span>&#10024;</span> DR.Education AI Tutor</h3>
+          <p class="text-[11px] text-indigo-100 truncate">24&times;7 Maths, Reasoning, Haryana GK &amp; SSC Doubt Solver</p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnAiHeaderConfigGear" type="button" title="AI Engine Setup (Admin)" class="hidden px-2 py-1 rounded-lg bg-amber-400/95 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold transition">&#9881;&#65039; Setup</button>
+          <button id="btnClearAiDoubtChat" type="button" title="Clear Chat" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold transition">Clear</button>
+          <button id="closeAiDoubtModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition">&#10005;</button>
+        </div>
+      </div>
+
+      <!-- Subject Quick Chips -->
+      <div id="aiSubjectChipsBar" class="px-3 py-2 border-b border-slate-200 bg-slate-50 flex items-center gap-1.5 overflow-x-auto shrink-0">
+        <button type="button" data-ai-subj="General Govt Exam" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-600 text-white shrink-0">General</button>
+        <button type="button" data-ai-subj="Maths" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700 shrink-0">Maths</button>
+        <button type="button" data-ai-subj="Reasoning" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700 shrink-0">Reasoning</button>
+        <button type="button" data-ai-subj="Haryana GK" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700 shrink-0">Haryana GK</button>
+        <button type="button" data-ai-subj="SSC & India GK" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700 shrink-0">India GK</button>
+        <button type="button" data-ai-subj="Science" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700 shrink-0">Science</button>
+        <button type="button" data-ai-subj="English Grammar" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700 shrink-0">English</button>
+      </div>
+
+      <!-- Messages List -->
+      <div id="aiDoubtMessagesBox" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/70"></div>
+
+      <!-- Input Form -->
+      <form id="aiDoubtForm" class="p-3 border-t border-slate-200 bg-white flex items-end gap-2 shrink-0">
+        <textarea id="aiDoubtInput" rows="1" maxlength="1400" placeholder="Apna doubt ya sawal likho (Hindi / English / Hinglish)..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none max-h-28"></textarea>
+        <button id="btnSendAiDoubt" type="submit" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-xs sm:text-sm font-extrabold shadow-sm shrink-0 transition">Ask &#10024;</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin AI Engine Setup Modal (Stores ONLY public Cloudflare Worker Proxy URL — ZERO API key in app!) -->
+  <div id="aiConfigModal" class="hidden fixed inset-0 z-[88] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
+      <div class="bg-gradient-to-r from-slate-900 via-indigo-900 to-fuchsia-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-1.5"><span>&#10024;</span> AI Engine Setup (Admin)</h3>
+          <p class="text-[11px] text-indigo-200">Secure Cloudflare Worker Proxy (API Key 100% Hidden)</p>
+        </div>
+        <button id="closeAiConfigModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition">&#10005;</button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-4">
+        <div>
+          <label for="aiWorkerUrlInput" class="block text-xs font-extrabold text-slate-700 mb-1">Cloudflare AI Worker URL *</label>
+          <input id="aiWorkerUrlInput" type="url" placeholder="https://dr-edu-ai.yourname.workers.dev" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-500 mt-1 leading-snug">API key kabhi app me nahi daalni — sirf Cloudflare Worker ka URL paste karein jahan aapne <code>GEMINI_API_KEY</code> secret save kiya hai.</p>
+        </div>
+        <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+          <label class="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">
+            <input id="aiEnableDoubtChk" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-600" />
+            <span>Students ke liye 24&times;7 AI Doubt Solver ON rakhein</span>
+          </label>
+          <label class="flex items-center gap-2.5 text-xs font-bold text-slate-700 cursor-pointer">
+            <input id="aiEnableResultChk" type="checkbox" checked class="w-4 h-4 rounded accent-indigo-600" />
+            <span>Mock Test Result par AI Study Coach ON rakhein</span>
+          </label>
+        </div>
+        <div id="aiConfigStatusMsg" class="hidden text-xs font-bold text-center px-3 py-2 rounded-xl"></div>
+        <div class="flex items-center gap-2">
+          <button id="btnTestAiWorker" type="button" class="flex-1 py-2.5 px-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs sm:text-sm font-extrabold transition">Test AI</button>
+          <button id="btnSaveAiConfig" type="button" class="flex-1 py-2.5 px-3 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">Save &amp; Sync</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Admin PDF Read / Download Users List Modal -->
   <div id="pdfActivityUsersModal" class="hidden fixed inset-0 z-[84] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl animate-fade-in max-h-[82vh] flex flex-col">
@@ -2387,6 +2505,10 @@
         <form id="adminBroadcastForm" class="space-y-3">
           <div>
             <label for="broadcastTitleInput" class="block text-xs font-bold text-slate-700 mb-1">Alert Title *</label>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-bold text-indigo-700">Quick AI Draft</span>
+              <button id="btnAiDraftBroadcast" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-[11px] font-extrabold shadow-sm transition">&#10024; AI se Alert Banao</button>
+            </div>
             <input id="broadcastTitleInput" type="text" required maxlength="160" placeholder="e.g., 🔥 Daily Study Reminder" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
@@ -2858,9 +2980,10 @@
 
         <!-- Question Input Mode Tabs: Manual vs 1-Click Bulk Paste -->
         <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-4 space-y-3">
-          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-200/80">
+          <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-200/80">
             <button id="tabManualQuestion" type="button" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition">Manual Add</button>
-            <button id="tabBulkQuestion" type="button" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Bulk Paste / CSV</button>
+            <button id="tabBulkQuestion" type="button" class="py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition">Bulk Paste</button>
+            <button id="tabAiQuestion" type="button" class="py-1.5 px-2 rounded-lg text-xs font-extrabold text-fuchsia-700 hover:bg-white transition">&#10024; AI Maker</button>
           </div>
 
           <!-- Manual Question Builder -->
@@ -2890,6 +3013,40 @@
             <button id="btnAddQuestionToDraft" type="button" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">
               + Add Question to Test
             </button>
+          </div>
+
+          <!-- 1-Click AI Mock Test & Daily GK Generator Panel -->
+          <div id="aiQuestionPanel" class="hidden space-y-3">
+            <div class="rounded-xl border border-fuchsia-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 p-3 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-extrabold text-indigo-900">&#10024; AI Mock Test Generator</span>
+                <button id="btnAiDailyGk5" type="button" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold shadow-sm transition">&#9889; Today's 5-MCQ Daily GK</button>
+              </div>
+              <input id="aiTestTopicInput" type="text" placeholder="Topic likho (e.g., Haryana GK Districts, Percentage Maths, Indian Polity)" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-fuchsia-500" />
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label for="aiTestCountSelect" class="block text-[11px] font-bold text-slate-600 mb-1">Questions Count</label>
+                  <select id="aiTestCountSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                    <option value="5">5 Questions</option>
+                    <option value="10" selected>10 Questions</option>
+                    <option value="15">15 Questions</option>
+                    <option value="20">20 Questions</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="aiTestLangSelect" class="block text-[11px] font-bold text-slate-600 mb-1">Language</label>
+                  <select id="aiTestLangSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+                    <option value="Hinglish" selected>Hinglish (Easy)</option>
+                    <option value="Hindi">Hindi (Devanagari)</option>
+                    <option value="English">English</option>
+                  </select>
+                </div>
+              </div>
+              <button id="btnAiGenerateMockQuestions" type="button" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
+                &#10024; AI se Questions Banao
+              </button>
+              <div id="aiTestGenStatus" class="hidden text-[11px] font-bold text-center text-indigo-700"></div>
+            </div>
           </div>
 
           <!-- 1-Click Bulk Paste / HTML File Importer -->
@@ -4858,6 +5015,8 @@
           if (btnAppUpd) { btnAppUpd.classList.remove('hidden'); btnAppUpd.classList.add('inline-flex'); }
           const btnStorageMgr = document.getElementById('btnOpenStorageManager');
           if (btnStorageMgr) { btnStorageMgr.classList.remove('hidden'); btnStorageMgr.classList.add('inline-flex'); }
+          const btnAiCfgAdm = document.getElementById('btnOpenAiConfigAdmin');
+          if (btnAiCfgAdm) { btnAiCfgAdm.classList.remove('hidden'); btnAiCfgAdm.classList.add('inline-flex'); }
           adminPanel.classList.remove('hidden');
           const subjHint = document.getElementById('adminSubjectHint');
           if (subjHint) subjHint.classList.remove('hidden');
@@ -4885,6 +5044,8 @@
           if (btnAppUpd) { btnAppUpd.classList.add('hidden'); btnAppUpd.classList.remove('inline-flex'); }
           const btnStorageMgr = document.getElementById('btnOpenStorageManager');
           if (btnStorageMgr) { btnStorageMgr.classList.add('hidden'); btnStorageMgr.classList.remove('inline-flex'); }
+          const btnAiCfgAdm = document.getElementById('btnOpenAiConfigAdmin');
+          if (btnAiCfgAdm) { btnAiCfgAdm.classList.add('hidden'); btnAiCfgAdm.classList.remove('inline-flex'); }
           adminPanel.classList.add('hidden');
           const subjHint = document.getElementById('adminSubjectHint');
           if (subjHint) subjHint.classList.add('hidden');
@@ -14746,10 +14907,400 @@
         }
       }
 
+      // === Testbook-Style Auto-AI Test Series Engine (Zero Admin Effort + Shared Cloud Cache) ===
+      let selectedTestCategoryFilter = 'ALL';
+      const STORAGE_KEY_AI_TESTS_CACHE = 'r_edu_ai_tests_cache_v1';
+      let cachedAutoAiTestsMap = safeGet(STORAGE_KEY_AI_TESTS_CACHE, {}) || {};
+
+      function slugifyTestKey(str) {
+        return String(str || 'exam').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 36) || 'exam';
+      }
+
+      // Official Indian Govt Exam Pattern Resolver (Exact Questions, Time & Marking Scheme!)
+      function getOfficialFullExamPattern(examName) {
+        const raw = String(examName || '').trim();
+        const low = raw.toLowerCase();
+
+        // 1. HSSC / Haryana CET / Group D / Group C: 100 Qs, 105 Mins, +0.95 / 0
+        if (/hssc|haryana|cet/.test(low)) {
+          return {
+            totalQs: 100,
+            durationMin: 105,
+            posMarks: 0.95,
+            negMarks: 0,
+            patternLabel: 'Official HSSC Pattern',
+            sections: [
+              { name: 'Haryana GK & Current Affairs', count: 25, topic: raw + ' Haryana GK (Districts, History, Rivers, Culture, Schemes, Geography & Haryana Current Affairs)' },
+              { name: 'General Awareness & Science', count: 25, topic: raw + ' General Awareness (Indian Polity, History, Geography, Economy) & General Science (Phy/Chem/Bio)' },
+              { name: 'Maths & Reasoning', count: 25, topic: raw + ' Quantitative Aptitude (15 Qs: Percentage, Ratio, Profit-Loss, Time-Work, Mensuration) & Reasoning (10 Qs)' },
+              { name: 'Hindi, English & Computer', count: 25, topic: raw + ' Hindi Vyakaran (10 Qs), English Grammar (10 Qs) & Computer Fundamentals (5 Qs)' }
+            ]
+          };
+        }
+
+        // 2. SSC GD: 80 Qs, 60 Mins, +2 / -0.25
+        if (/ssc.*gd|gd.*constable/.test(low)) {
+          return {
+            totalQs: 80,
+            durationMin: 60,
+            posMarks: 2,
+            negMarks: 0.25,
+            patternLabel: 'Official SSC GD Pattern',
+            sections: [
+              { name: 'Reasoning', count: 20, topic: 'SSC GD General Intelligence & Reasoning MCQs' },
+              { name: 'General Knowledge', count: 20, topic: 'SSC GD General Knowledge & Current Affairs MCQs' },
+              { name: 'Elementary Maths', count: 20, topic: 'SSC GD Elementary Mathematics (Arithmetic) MCQs' },
+              { name: 'Hindi / English', count: 20, topic: 'SSC GD Hindi Vyakaran & Basic English Comprehension MCQs' }
+            ]
+          };
+        }
+
+        // 3. SSC (CGL / CHSL / CPO / MTS / Default SSC): 100 Qs, 60 Mins, +2 / -0.50
+        if (/ssc/.test(low)) {
+          return {
+            totalQs: 100,
+            durationMin: 60,
+            posMarks: 2,
+            negMarks: 0.5,
+            patternLabel: 'Official SSC Pattern',
+            sections: [
+              { name: 'Reasoning', count: 25, topic: raw + ' General Intelligence & Reasoning (Series, Analogy, Coding, Syllogism, Venn Diagram)' },
+              { name: 'General Awareness', count: 25, topic: raw + ' General Awareness (Polity, History, Geography, Science, Static GK & Current Affairs)' },
+              { name: 'Quantitative Aptitude', count: 25, topic: raw + ' Quantitative Aptitude (Percentage, Ratio, SI/CI, Algebra, Geometry, Trigonometry, Mensuration)' },
+              { name: 'English', count: 25, topic: raw + ' English Comprehension & Grammar (Error Spotting, Idioms, Synonyms, Antonyms, Voice, Narration)' }
+            ]
+          };
+        }
+
+        // 4. Railway NTPC CBT-2 (120 Qs, 90 Mins, +1 / -0.33)
+        if (/cbt[\s-]*2|120/.test(low)) {
+          return {
+            totalQs: 120,
+            durationMin: 90,
+            posMarks: 1,
+            negMarks: 0.33,
+            patternLabel: 'Official 120-Q Exam Pattern',
+            sections: [
+              { name: 'General Awareness (Part 1)', count: 25, topic: raw + ' General Awareness (History, Polity, Geography & Indian Railways GK)' },
+              { name: 'General Awareness & Science (Part 2)', count: 25, topic: raw + ' General Science (Physics, Chemistry, Biology) & Current Affairs' },
+              { name: 'Mathematics (Part 1)', count: 20, topic: raw + ' Mathematics (Number System, Percentage, Profit-Loss, Ratio, SI/CI)' },
+              { name: 'Mathematics (Part 2)', count: 15, topic: raw + ' Mathematics (Time-Work, Speed-Distance, Mensuration, Geometry, DI)' },
+              { name: 'Reasoning (Part 1)', count: 20, topic: raw + ' General Intelligence & Reasoning (Series, Coding, Analogy, Blood Relation)' },
+              { name: 'Reasoning (Part 2)', count: 15, topic: raw + ' General Intelligence & Reasoning (Syllogism, Puzzle, Statement-Conclusion, Direction)' }
+            ]
+          };
+        }
+
+        // 5. Railway (RRB NTPC CBT-1 / Group D / ALP): 100 Qs, 90 Mins, +1 / -0.33
+        if (/rail|rrb|ntpc|alp/.test(low)) {
+          return {
+            totalQs: 100,
+            durationMin: 90,
+            posMarks: 1,
+            negMarks: 0.33,
+            patternLabel: 'Official Railway Pattern',
+            sections: [
+              { name: 'General Awareness', count: 20, topic: raw + ' General Awareness (Polity, History, Geography, Static GK & Indian Railways)' },
+              { name: 'General Science', count: 20, topic: raw + ' General Science (NCERT 10th level Physics, Chemistry & Biology)' },
+              { name: 'Mathematics', count: 30, topic: raw + ' Railway Mathematics (Arithmetic, Number System, Mensuration, Trigonometry, Time-Work)' },
+              { name: 'Reasoning', count: 30, topic: raw + ' Railway General Intelligence & Reasoning (Series, Coding, Analogy, Syllogism, Direction)' }
+            ]
+          };
+        }
+
+        // 6. Delhi Police / Police Constable: 100 Qs, 90 Mins, +1 / -0.25
+        if (/police|constable|si|rpf/.test(low)) {
+          return {
+            totalQs: 100,
+            durationMin: 90,
+            posMarks: 1,
+            negMarks: 0.25,
+            patternLabel: 'Official Police Pattern',
+            sections: [
+              { name: 'GK & Current Affairs (Part 1)', count: 25, topic: raw + ' General Knowledge (History, Polity, Geography & Constitution)' },
+              { name: 'GK & Science (Part 2)', count: 25, topic: raw + ' General Science, Economy, Static GK & Current Affairs' },
+              { name: 'Reasoning', count: 25, topic: raw + ' Logical Reasoning & Non-Verbal Mental Ability' },
+              { name: 'Maths & Computer', count: 25, topic: raw + ' Numerical Ability / Maths (15 Qs) & Computer MS-Office/Internet (10 Qs)' }
+            ]
+          };
+        }
+
+        // 7. Teaching (HTET / CTET / TET): 150 Qs, 150 Mins, +1 / 0
+        if (/htet|ctet|tet|prt|tgt|pgt/.test(low)) {
+          return {
+            totalQs: 150,
+            durationMin: 150,
+            posMarks: 1,
+            negMarks: 0,
+            patternLabel: 'Official TET Pattern',
+            sections: [
+              { name: 'Child Dev. & Pedagogy', count: 30, topic: raw + ' Child Development & Pedagogy (CDP) MCQs' },
+              { name: 'Hindi Language', count: 30, topic: raw + ' Hindi Vyakaran & Teaching Methodology MCQs' },
+              { name: 'English Language', count: 30, topic: raw + ' English Grammar, Comprehension & Pedagogy MCQs' },
+              { name: 'Maths & Reasoning', count: 30, topic: raw + ' Quantitative Aptitude & Reasoning MCQs' },
+              { name: 'EVS / Haryana GK', count: 30, topic: raw + ' Environmental Studies, General Awareness & Haryana GK MCQs' }
+            ]
+          };
+        }
+
+        // 8. Banking (IBPS / SBI): 100 Qs, 60 Mins, +1 / -0.25
+        if (/bank|ibps|sbi/.test(low)) {
+          return {
+            totalQs: 100,
+            durationMin: 60,
+            posMarks: 1,
+            negMarks: 0.25,
+            patternLabel: 'Official Banking Pattern',
+            sections: [
+              { name: 'English Language', count: 30, topic: raw + ' Banking English (Error Detection, Cloze Test, Para Jumbles, Vocab)' },
+              { name: 'Quantitative Aptitude (Part 1)', count: 20, topic: raw + ' Banking Quant (Simplification, Number Series, Quadratic, Percentage)' },
+              { name: 'Quantitative Aptitude (Part 2)', count: 15, topic: raw + ' Banking Quant (Arithmetic Word Problems & Data Interpretation)' },
+              { name: 'Reasoning (Part 1)', count: 20, topic: raw + ' Banking Reasoning (Syllogism, Inequality, Coding-Decoding, Blood Relation)' },
+              { name: 'Reasoning (Part 2)', count: 15, topic: raw + ' Banking Reasoning (Seating Arrangement, Puzzles, Order-Ranking)' }
+            ]
+          };
+        }
+
+        // 9. Default Standard Govt Exam: 100 Qs, 90 Mins, +1 / -0.25
+        return {
+          totalQs: 100,
+          durationMin: 90,
+          posMarks: 1,
+          negMarks: 0.25,
+          patternLabel: 'Official 100-Q Exam Pattern',
+          sections: [
+            { name: 'General Knowledge', count: 25, topic: raw + ' General Knowledge, Polity, History, Geography & Current Affairs' },
+            { name: 'Mathematics', count: 25, topic: raw + ' Quantitative Aptitude & Arithmetic Mathematics' },
+            { name: 'Reasoning', count: 25, topic: raw + ' General Intelligence & Logical Reasoning' },
+            { name: 'Science & Language', count: 25, topic: raw + ' General Science, Computer & English/Hindi Grammar' }
+          ]
+        };
+      }
+
+      function buildAutoAiTestBlueprints() {
+        const exams = (Array.isArray(state.exams) && state.exams.length) ? state.exams : DEFAULT_EXAMS;
+        const todayYmd = getLocalYmd(new Date()).replace(/-/g, '');
+        const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+        const list = [];
+
+        exams.forEach(function (exObj) {
+          const exName = String(exObj.name || exObj.id || 'Exam').trim();
+          const exSlug = slugifyTestKey(exName);
+          const isHssc = /hssc|haryana|cet/i.test(exName);
+          const officialPat = getOfficialFullExamPattern(exName);
+
+          // 1. Today's Daily Auto Quiz (auto-refreshes every day!)
+          list.push({
+            id: 'ai_daily_' + exSlug + '_' + todayYmd,
+            isAutoAi: true,
+            category: 'daily',
+            exam: exName,
+            subjectTag: 'Daily Quiz • ' + todayLabel,
+            title: exName + ' Daily Practice Quiz (' + todayLabel + ')',
+            aiTopic: exName + ' Daily Important GK, Current Affairs, Maths & Reasoning Mixed Quiz (' + todayLabel + ')',
+            qCountTarget: 10,
+            durationMin: 10,
+            posMarks: officialPat.posMarks,
+            negMarks: officialPat.negMarks
+          });
+
+          // 2. Official-Pattern Full Mock Tests (#1, #2, #3 — Exact 100/120/80/150 Qs & Official Exam Timer!)
+          [1, 2, 3].forEach(function (num) {
+            list.push({
+              id: 'ai_full_' + exSlug + '_v2_m' + num,
+              isAutoAi: true,
+              category: 'full',
+              exam: exName,
+              subjectTag: officialPat.patternLabel + ' • Set #' + num,
+              title: exName + ' Full Mock Test #' + num + ' (' + officialPat.totalQs + ' Qs)',
+              aiTopic: exName + ' Full Mock Test Set #' + num,
+              qCountTarget: officialPat.totalQs,
+              durationMin: officialPat.durationMin,
+              posMarks: officialPat.posMarks,
+              negMarks: officialPat.negMarks,
+              sections: officialPat.sections,
+              setNum: num
+            });
+          });
+
+          // 3. Subject-Wise Sectional Tests (6 core exam subjects)
+          const subjects = [
+            { slug: 'maths', tag: 'Maths', title: 'Maths (Arithmetic & Adv.)', topic: exName + ' Quantitative Aptitude & Maths (Percentage, Ratio, Profit-Loss, SI/CI, Time-Work, Algebra)' },
+            { slug: 'reasoning', tag: 'Reasoning', title: 'Reasoning & Mental Ability', topic: exName + ' Logical Reasoning (Number Series, Coding-Decoding, Blood Relation, Analogy, Direction)' },
+            isHssc
+              ? { slug: 'haryana_gk', tag: 'Haryana GK', title: 'Haryana GK & Current', topic: 'HSSC Haryana GK (Districts, History, Rivers, Culture, Schemes, Geography & Current Affairs)' }
+              : { slug: 'india_gk', tag: 'India GK', title: 'India GK, Polity & History', topic: exName + ' General Awareness (Indian Polity, Modern History, Geography, Economy & Static GK)' },
+            { slug: 'science', tag: 'Science', title: 'General Science (Phy/Chem/Bio)', topic: exName + ' General Science (Physics, Chemistry & Biology exam-level MCQs)' },
+            isHssc
+              ? { slug: 'hindi_eng', tag: 'Hindi / Eng', title: 'Hindi & English Grammar', topic: 'HSSC Hindi Vyakaran (Sandhi, Samas, Muhavare) & English Grammar MCQs' }
+              : { slug: 'english', tag: 'English', title: 'English Grammar & Vocab', topic: exName + ' English Grammar (Error Spotting, Idioms, Synonyms, Antonyms, Active-Passive)' },
+            { slug: 'computer', tag: 'Computer', title: 'Computer & Static GK', topic: exName + ' Computer Fundamentals (MS Office, Shortcuts, Internet, Hardware) & Static GK' }
+          ];
+          subjects.forEach(function (sub) {
+            list.push({
+              id: 'ai_sub_' + exSlug + '_' + sub.slug,
+              isAutoAi: true,
+              category: 'subject',
+              exam: exName,
+              subjectTag: sub.tag,
+              title: exName + ' — ' + sub.title,
+              aiTopic: sub.topic,
+              qCountTarget: 20,
+              durationMin: 20,
+              posMarks: officialPat.posMarks,
+              negMarks: officialPat.negMarks
+            });
+          });
+        });
+
+        return list;
+      }
+
+      async function launchOrGenerateAutoAiTest(bp, btnEl, forceRegenerate) {
+        const origHtml = btnEl ? btnEl.innerHTML : '';
+        const setBtnBusy = function (txt) {
+          if (btnEl) { btnEl.disabled = true; btnEl.textContent = txt; }
+        };
+        const resetBtn = function () {
+          if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = origHtml; }
+        };
+
+        try {
+          // 1. Check local cache first (0 KB network!)
+          if (!forceRegenerate && cachedAutoAiTestsMap[bp.id] && Array.isArray(cachedAutoAiTestsMap[bp.id].questions) && cachedAutoAiTestsMap[bp.id].questions.length) {
+            startCbtExam(cachedAutoAiTestsMap[bp.id]);
+            return;
+          }
+
+          const cfg = getCloudConfig();
+          const cloudTestUrl = cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_ai_tests/' + encodeURIComponent(bp.id) + '.json';
+
+          // 2. Check shared Firebase cloud cache (if any earlier student already generated this test -> 0 AI calls!)
+          if (!forceRegenerate) {
+            setBtnBusy('Loading...');
+            try {
+              const rCloud = await fetch(cloudTestUrl + '?t=' + Date.now(), { cache: 'no-store' });
+              if (rCloud && rCloud.ok) {
+                const cloudTest = await rCloud.json();
+                if (cloudTest && Array.isArray(cloudTest.questions) && cloudTest.questions.length) {
+                  cachedAutoAiTestsMap[bp.id] = cloudTest;
+                  safeSet(STORAGE_KEY_AI_TESTS_CACHE, cachedAutoAiTestsMap);
+                  resetBtn();
+                  startCbtExam(cloudTest);
+                  return;
+                }
+              }
+            } catch (e) {}
+          }
+
+          // 3. First student to open this test -> AI auto-generates!
+          let finalQuestions = [];
+
+          // Multi-Section Parallel Batch Generation for Official 80/100/120/150-Question Full Mocks
+          if (Array.isArray(bp.sections) && bp.sections.length > 0) {
+            const totalTarget = bp.qCountTarget || 100;
+            setBtnBusy('✨ Building 0/' + totalTarget + ' Qs...');
+            // Process 2 sections concurrently for speed + reliability without hitting rate limits
+            for (let i = 0; i < bp.sections.length; i += 2) {
+              const pair = bp.sections.slice(i, i + 2);
+              const results = await Promise.all(pair.map(function (sec) {
+                return callDrEducationAi({
+                  mode: 'mock_test',
+                  topic: sec.topic + ' (Set #' + (bp.setNum || 1) + ', unique non-repeating questions)',
+                  count: sec.count,
+                  language: 'Hinglish',
+                  exam: bp.exam
+                }).then(function (r) { return { sec: sec, r: r }; });
+              }));
+
+              for (let j = 0; j < results.length; j++) {
+                const item = results[j];
+                if (item.r && item.r.notConfigured) {
+                  resetBtn();
+                  showToast(item.r.error || 'AI Engine Setup pending');
+                  if (state.isAdmin) openAiConfigModal();
+                  return;
+                }
+                if (item.r && item.r.ok && Array.isArray(item.r.questions)) {
+                  item.r.questions.forEach(function (q) {
+                    finalQuestions.push({
+                      text: '[' + item.sec.name + '] ' + q.text,
+                      options: q.options,
+                      correct: q.correct,
+                      solution: q.solution || ''
+                    });
+                  });
+                }
+              }
+              setBtnBusy('✨ Building ' + finalQuestions.length + '/' + totalTarget + ' Qs...');
+            }
+
+            if (finalQuestions.length < 20) {
+              resetBtn();
+              showToast('Full mock generate nahi ho paya — ek baar phir try karein');
+              return;
+            }
+          } else {
+            // Single-batch generation for Daily Quiz (10 Qs) & Subject-Wise Tests (20 Qs)
+            setBtnBusy('✨ AI Generating (5-10s)...');
+            const resp = await callDrEducationAi({
+              mode: bp.category === 'daily' ? 'daily_gk' : 'mock_test',
+              topic: bp.aiTopic,
+              count: bp.qCountTarget || 15,
+              language: 'Hinglish',
+              exam: bp.exam
+            });
+            if (!resp.ok || !Array.isArray(resp.questions) || !resp.questions.length) {
+              resetBtn();
+              showToast(resp.error || 'AI test generate nahi ho paya — retry karein');
+              if (resp.notConfigured && state.isAdmin) openAiConfigModal();
+              return;
+            }
+            finalQuestions = resp.questions;
+          }
+
+          const builtTest = {
+            id: bp.id,
+            title: bp.title,
+            exam: bp.exam,
+            subjectTag: bp.subjectTag,
+            durationMin: bp.durationMin || 60,
+            posMarks: bp.posMarks || 1,
+            negMarks: typeof bp.negMarks === 'number' ? bp.negMarks : 0.25,
+            isAutoAi: true,
+            generatedAt: Date.now(),
+            questions: finalQuestions
+          };
+
+          cachedAutoAiTestsMap[bp.id] = builtTest;
+          safeSet(STORAGE_KEY_AI_TESTS_CACHE, cachedAutoAiTestsMap);
+
+          // Save to Firebase shared cache with ?print=silent (0 bytes download!)
+          fetch(cloudTestUrl + '?print=silent', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(builtTest)
+          }).catch(function () {});
+
+          resetBtn();
+          if (forceRegenerate) {
+            showToast('✨ Fresh ' + finalQuestions.length + '-Q AI paper regenerated!');
+            renderTestSeriesUI();
+          } else {
+            startCbtExam(builtTest);
+          }
+        } catch (e) {
+          resetBtn();
+          showToast('Error loading AI test — check internet');
+        }
+      }
+
       function renderTestSeriesUI() {
         const admCtrl = document.getElementById('adminTestControls');
         const lockBanner = document.getElementById('adminTestLockBanner');
         const pillsWrap = document.getElementById('testExamFilterPills');
+        const catTabsWrap = document.getElementById('testCategoryFilterTabs');
+        const customCard = document.getElementById('customAiPracticeCard');
         const grid = document.getElementById('testsGrid');
         const emptyEl = document.getElementById('testsEmptyState');
         const statTotal = document.getElementById('statTotalTests');
@@ -14763,7 +15314,14 @@
           lockBanner.className = 'px-2.5 py-1 rounded-lg border text-[11px] font-bold ' +
             (isComing ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-emerald-100 text-emerald-800 border-emerald-300');
         }
-        if (statTotal) statTotal.textContent = String(mockTestsList.length);
+
+        const autoBlueprints = buildAutoAiTestBlueprints();
+        const combinedAll = [].concat(
+          (Array.isArray(mockTestsList) ? mockTestsList : []).map(function (m) { return Object.assign({ category: 'manual', isAutoAi: false }, m); }),
+          autoBlueprints
+        );
+
+        if (statTotal) statTotal.textContent = String(combinedAll.length);
         if (statAtt) statAtt.textContent = String(Object.keys(myTestAttempts || {}).length);
 
         if (pillsWrap) {
@@ -14784,11 +15342,35 @@
           });
         }
 
+        if (catTabsWrap) {
+          catTabsWrap.querySelectorAll('[data-test-cat]').forEach(function (btn) {
+            const c = btn.getAttribute('data-test-cat');
+            const isAct = c === selectedTestCategoryFilter;
+            if (isAct) {
+              btn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow-sm whitespace-nowrap shrink-0 transition';
+            } else if (c === 'custom') {
+              btn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-indigo-50 to-fuchsia-50 border border-fuchsia-300 text-fuchsia-800 hover:from-indigo-100 hover:to-fuchsia-100 whitespace-nowrap shrink-0 transition';
+            } else {
+              btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 whitespace-nowrap shrink-0 transition';
+            }
+          });
+        }
+
+        if (customCard) {
+          customCard.classList.toggle('hidden', selectedTestCategoryFilter !== 'custom');
+        }
         if (!grid) return;
+        if (selectedTestCategoryFilter === 'custom') {
+          grid.innerHTML = '';
+          if (emptyEl) emptyEl.classList.add('hidden');
+          return;
+        }
+
         const searchEl = document.getElementById('testSearchInput');
         const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
-        const filtered = mockTestsList.filter(function (t) {
+        const filtered = combinedAll.filter(function (t) {
           if (selectedTestExamFilter !== 'ALL' && String(t.exam || '').toLowerCase() !== selectedTestExamFilter.toLowerCase()) return false;
+          if (selectedTestCategoryFilter !== 'ALL' && t.category !== selectedTestCategoryFilter) return false;
           if (q) {
             const hay = (String(t.title || '') + ' ' + String(t.exam || '') + ' ' + String(t.subjectTag || '')).toLowerCase();
             if (hay.indexOf(q) === -1) return false;
@@ -14804,20 +15386,27 @@
         if (emptyEl) emptyEl.classList.add('hidden');
 
         filtered.forEach(function (t) {
-          const qCount = Array.isArray(t.questions) ? t.questions.length : 0;
+          const cachedObj = t.isAutoAi ? cachedAutoAiTestsMap[t.id] : null;
+          const qCount = t.isAutoAi
+            ? ((cachedObj && Array.isArray(cachedObj.questions)) ? cachedObj.questions.length : (t.qCountTarget || 15))
+            : (Array.isArray(t.questions) ? t.questions.length : 0);
           const prevAttempt = myTestAttempts && myTestAttempts[t.id] ? myTestAttempts[t.id] : null;
+          const badgeHtml = t.isAutoAi
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200">&#10024; Auto AI</span>'
+            : '<span class="text-[11px] font-semibold text-slate-500">' + escapeHtml(t.subjectTag || 'Mock Test') + '</span>';
+
           const card = document.createElement('div');
           card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3.5';
           card.innerHTML =
             '<div class="space-y-2">' +
-              '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center justify-between gap-2 flex-wrap">' +
                 '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">' + escapeHtml(t.exam || 'General') + '</span>' +
-                '<span class="text-[11px] font-semibold text-slate-500">' + escapeHtml(t.subjectTag || 'Mock Test') + '</span>' +
+                badgeHtml +
               '</div>' +
               '<h4 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">' + escapeHtml(t.title) + '</h4>' +
               '<div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600">' +
                 '<span class="px-2 py-0.5 rounded-md bg-slate-100">' + qCount + ' Qs</span>' +
-                '<span class="px-2 py-0.5 rounded-md bg-slate-100">' + (t.durationMin || 20) + ' Mins</span>' +
+                '<span class="px-2 py-0.5 rounded-md bg-slate-100">' + (t.durationMin || 15) + ' Mins</span>' +
                 '<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">+' + (t.posMarks || 1) + ' / &minus;' + (t.negMarks || 0) + '</span>' +
               '</div>' +
               (prevAttempt
@@ -14829,13 +15418,16 @@
             '</div>' +
             '<div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">' +
               '<div class="flex items-center gap-1.5">' +
-                (state.isAdmin
+                (state.isAdmin && !t.isAutoAi
                   ? '<button type="button" data-test-edit="' + escapeHtml(t.id) + '" title="Edit Test" class="p-2 rounded-lg text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 border border-slate-200 transition">' +
                       '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>' +
                     '</button>' +
                     '<button type="button" data-test-del="' + escapeHtml(t.id) + '" title="Delete Test" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition">' +
                       '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
                     '</button>'
+                  : '') +
+                (state.isAdmin && t.isAutoAi
+                  ? '<button type="button" data-test-regen="' + escapeHtml(t.id) + '" title="Regenerate Fresh AI Questions (Admin)" class="px-2 py-1.5 rounded-lg text-fuchsia-700 hover:bg-fuchsia-50 border border-fuchsia-200 text-[11px] font-bold transition">&#8635; New Set</button>'
                   : '') +
                 (prevAttempt
                   ? '<button type="button" data-test-result="' + escapeHtml(t.id) + '" class="px-2.5 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold transition">Result</button>'
@@ -14846,13 +15438,25 @@
               '</button>' +
             '</div>';
 
-          card.querySelector('[data-test-start]').addEventListener('click', function () {
-            startCbtExam(t);
+          const startBtn = card.querySelector('[data-test-start]');
+          startBtn.addEventListener('click', function () {
+            if (t.isAutoAi) {
+              launchOrGenerateAutoAiTest(t, startBtn, false);
+            } else {
+              startCbtExam(t);
+            }
           });
+          const regenBtn = card.querySelector('[data-test-regen]');
+          if (regenBtn) {
+            regenBtn.addEventListener('click', function () {
+              launchOrGenerateAutoAiTest(t, regenBtn, true);
+            });
+          }
           const resBtn = card.querySelector('[data-test-result]');
           if (resBtn) {
             resBtn.addEventListener('click', function () {
-              openTestResultModal(t, prevAttempt);
+              const targetTest = (t.isAutoAi && cachedAutoAiTestsMap[t.id]) ? cachedAutoAiTestsMap[t.id] : t;
+              openTestResultModal(targetTest, prevAttempt);
             });
           }
           const editBtn = card.querySelector('[data-test-edit]');
@@ -14867,18 +15471,63 @@
               mockTestsList = mockTestsList.filter(function (x) { return x.id !== t.id; });
               await pushTestsToCloud();
               renderTestSeriesUI();
-              showToast('Test deleted');
+              showToast('Mock Test deleted');
             });
           }
           grid.appendChild(card);
         });
       }
 
-      async function openTestSeriesWorkspace() {
-        renderTestSeriesUI();
-        await fetchTestsFromCloud();
-        renderTestSeriesUI();
-      }
+      (function bindAutoAiTestCategoryEvents() {
+        const catWrap = document.getElementById('testCategoryFilterTabs');
+        if (catWrap) {
+          catWrap.querySelectorAll('[data-test-cat]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+              selectedTestCategoryFilter = btn.getAttribute('data-test-cat') || 'ALL';
+              renderTestSeriesUI();
+            });
+          });
+        }
+        const btnCustom = document.getElementById('btnStartCustomAiPractice');
+        if (btnCustom) {
+          btnCustom.addEventListener('click', async function () {
+            const topicInp = document.getElementById('customAiTopicInput');
+            const cntSel = document.getElementById('customAiCountSel');
+            const langSel = document.getElementById('customAiLangSel');
+            const stEl = document.getElementById('customAiStatusText');
+            const topic = topicInp ? topicInp.value.trim() : '';
+            if (!topic) { showToast('Pehle koi topic likho!'); if (topicInp) topicInp.focus(); return; }
+            const cnt = parseInt(cntSel ? cntSel.value : '10', 10) || 10;
+            const lang = langSel ? langSel.value : 'Hinglish';
+            const exName = selectedTestExamFilter !== 'ALL' ? selectedTestExamFilter : 'HSSC / SSC';
+
+            btnCustom.disabled = true;
+            btnCustom.textContent = '✨ AI Practice Test bana raha hai (5-10s)...';
+            if (stEl) { stEl.textContent = 'Generating ' + cnt + ' exam-level MCQs on "' + topic + '"...'; stEl.classList.remove('hidden'); }
+
+            const resp = await callDrEducationAi({ mode: 'mock_test', topic: topic, count: cnt, language: lang, exam: exName });
+            btnCustom.disabled = false;
+            btnCustom.innerHTML = '&#10024; Generate &amp; Start Practice Test &rarr;';
+            if (!resp.ok || !Array.isArray(resp.questions) || !resp.questions.length) {
+              if (stEl) stEl.textContent = '⚠️ ' + (resp.error || 'AI test generate nahi ho paya.');
+              if (resp.notConfigured && state.isAdmin) openAiConfigModal();
+              return;
+            }
+            if (stEl) stEl.classList.add('hidden');
+            startCbtExam({
+              id: 'ai_custom_' + Date.now(),
+              title: topic + ' (AI Practice)',
+              exam: exName,
+              subjectTag: 'Custom AI',
+              durationMin: cnt,
+              posMarks: 1,
+              negMarks: 0.25,
+              isAutoAi: true,
+              questions: resp.questions
+            });
+          });
+        }
+      })();
 
       document.getElementById('btnBackFromTestsToHome').addEventListener('click', function () {
         state.activePage = 'home';
@@ -14945,18 +15594,28 @@
       document.getElementById('closeTestEditorModal').addEventListener('click', function () { document.getElementById('testEditorModal').classList.add('hidden'); });
       document.getElementById('btnCancelTestEditor').addEventListener('click', function () { document.getElementById('testEditorModal').classList.add('hidden'); });
 
-      document.getElementById('tabManualQuestion').addEventListener('click', function () {
-        document.getElementById('manualQuestionPanel').classList.remove('hidden');
-        document.getElementById('bulkQuestionPanel').classList.add('hidden');
-        this.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition';
-        document.getElementById('tabBulkQuestion').className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition';
-      });
-      document.getElementById('tabBulkQuestion').addEventListener('click', function () {
-        document.getElementById('manualQuestionPanel').classList.add('hidden');
-        document.getElementById('bulkQuestionPanel').classList.remove('hidden');
-        this.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition';
-        document.getElementById('tabManualQuestion').className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition';
-      });
+      function switchTestQuestionTab(mode) {
+        const pMan = document.getElementById('manualQuestionPanel');
+        const pBlk = document.getElementById('bulkQuestionPanel');
+        const pAi = document.getElementById('aiQuestionPanel');
+        const tMan = document.getElementById('tabManualQuestion');
+        const tBlk = document.getElementById('tabBulkQuestion');
+        const tAi = document.getElementById('tabAiQuestion');
+        if (pMan) pMan.classList.toggle('hidden', mode !== 'manual');
+        if (pBlk) pBlk.classList.toggle('hidden', mode !== 'bulk');
+        if (pAi) pAi.classList.toggle('hidden', mode !== 'ai');
+        const offCls = 'py-1.5 px-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white transition';
+        const onCls = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-indigo-600 text-white shadow-sm transition';
+        const onAiCls = 'py-1.5 px-2 rounded-lg text-xs font-extrabold bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white shadow-sm transition';
+        if (tMan) tMan.className = mode === 'manual' ? onCls : offCls;
+        if (tBlk) tBlk.className = mode === 'bulk' ? onCls : offCls;
+        if (tAi) tAi.className = mode === 'ai' ? onAiCls : 'py-1.5 px-2 rounded-lg text-xs font-extrabold text-fuchsia-700 hover:bg-white transition';
+      }
+      document.getElementById('tabManualQuestion').addEventListener('click', function () { switchTestQuestionTab('manual'); });
+      document.getElementById('tabBulkQuestion').addEventListener('click', function () { switchTestQuestionTab('bulk'); });
+      if (document.getElementById('tabAiQuestion')) {
+        document.getElementById('tabAiQuestion').addEventListener('click', function () { switchTestQuestionTab('ai'); });
+      }
 
       document.getElementById('btnAddQuestionToDraft').addEventListener('click', function () {
         const text = document.getElementById('qTextInput').value.trim();
@@ -15490,7 +16149,18 @@
             '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-xl font-extrabold text-emerald-700">' + resObj.correct + '</div><div class="text-[11px] font-bold text-emerald-800">Correct</div></div>' +
             '<div class="p-3 rounded-xl bg-rose-50 border border-rose-200"><div class="text-xl font-extrabold text-rose-700">' + resObj.wrong + '</div><div class="text-[11px] font-bold text-rose-800">Wrong</div></div>' +
             '<div class="p-3 rounded-xl bg-slate-100 border border-slate-200"><div class="text-xl font-extrabold text-slate-700">' + resObj.skipped + '</div><div class="text-[11px] font-bold text-slate-600">Skipped</div></div>' +
+          '</div>' +
+          '<div id="aiResultCoachCard" class="rounded-2xl border border-fuchsia-200 bg-gradient-to-br from-indigo-50 via-white to-fuchsia-50 p-3.5 space-y-2">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<span class="text-xs font-extrabold text-indigo-900">&#10024; AI Study Coach (Weak-Topic Analysis)</span>' +
+              '<button id="btnRunAiResultFeedback" type="button" class="px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-[11px] font-extrabold shadow-sm transition">Analyze Score</button>' +
+            '</div>' +
+            '<div id="aiResultFeedbackBody" class="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">Tap <strong>Analyze Score</strong> to get personalized weak-topic tips from AI.</div>' +
           '</div>';
+        const btnAiRes = document.getElementById('btnRunAiResultFeedback');
+        if (btnAiRes && typeof runAiResultFeedback === 'function') {
+          btnAiRes.addEventListener('click', function () { runAiResultFeedback(testObj, resObj); });
+        }
 
         // 2. Solutions Panel
         const solPanel = document.getElementById('resSolutionsPanel');
@@ -18196,6 +18866,392 @@
         });
       }
 
+      // =========================================================================
+      // DR.Education AI Engine (Secure Cloudflare Worker Proxy -> Gemini AI)
+      // Covers: 24x7 AI Doubt Solver, 1-Click AI Mock Test & Daily GK Maker,
+      //         1-Click AI Study Alert Draft, and Smart Mock Test Result Coach
+      // =========================================================================
+      const STORAGE_KEY_AI_CONFIG = 'r_edu_ai_config_v1';
+      const STORAGE_KEY_AI_CHAT = 'r_edu_ai_doubt_history_v1';
+
+      let drAiConfig = safeGet(STORAGE_KEY_AI_CONFIG, { workerUrl: '', enableDoubt: true, enableResult: true }) || { workerUrl: '', enableDoubt: true, enableResult: true };
+      let aiActiveSubject = 'General Govt Exam';
+      let aiDoubtMessages = safeGet(STORAGE_KEY_AI_CHAT, []);
+      if (!Array.isArray(aiDoubtMessages)) aiDoubtMessages = [];
+
+      async function loadAiConfigFromCloud() {
+        try {
+          const cfg = getCloudConfig();
+          if (!cfg || !cfg.firebaseUrl) return;
+          const url = cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_ai_config.json?t=' + Date.now();
+          const r = await fetch(url, { cache: 'no-store' });
+          if (r && r.ok) {
+            const data = await r.json();
+            if (data && typeof data === 'object' && typeof data.workerUrl === 'string') {
+              drAiConfig = {
+                workerUrl: data.workerUrl.trim().replace(/\/+$/, ''),
+                enableDoubt: data.enableDoubt !== false,
+                enableResult: data.enableResult !== false
+              };
+              safeSet(STORAGE_KEY_AI_CONFIG, drAiConfig);
+            }
+          }
+        } catch (e) {}
+      }
+
+      async function callDrEducationAi(payload) {
+        if (!drAiConfig || !drAiConfig.workerUrl) {
+          await loadAiConfigFromCloud();
+        }
+        const workerUrl = (drAiConfig && drAiConfig.workerUrl) ? drAiConfig.workerUrl.trim().replace(/\/+$/, '') : '';
+        if (!workerUrl) {
+          return { ok: false, notConfigured: true, error: state.isAdmin ? 'Pehle 3-Dot Menu -> AI Engine Setup me apna Cloudflare Worker URL save karein.' : 'AI Tutor abhi Admin dwara activate kiya ja raha hai.' };
+        }
+        try {
+          const res = await fetchWithTimeout(workerUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload || {})
+          }, 30000);
+          const data = await res.json().catch(function () { return null; });
+          if (!res.ok || !data || data.ok === false) {
+            return { ok: false, error: (data && data.error) ? data.error : ('AI server error (' + res.status + ')') };
+          }
+          return data;
+        } catch (e) {
+          return { ok: false, error: 'AI se connect nahi ho paya — internet ya Worker URL check karein.' };
+        }
+      }
+
+      function setAiConfigStatus(msg, isErr) {
+        const el = document.getElementById('aiConfigStatusMsg');
+        if (!el) return;
+        if (!msg) { el.classList.add('hidden'); return; }
+        el.textContent = msg;
+        el.className = isErr
+          ? 'text-xs font-bold text-center px-3 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200'
+          : 'text-xs font-bold text-center px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200';
+        el.classList.remove('hidden');
+      }
+
+      function openAiConfigModal() {
+        if (!state.isAdmin) return;
+        const dd = document.getElementById('threeDotsDropdown');
+        if (dd) dd.classList.add('hidden');
+        const inp = document.getElementById('aiWorkerUrlInput');
+        const chkD = document.getElementById('aiEnableDoubtChk');
+        const chkR = document.getElementById('aiEnableResultChk');
+        if (inp) inp.value = (drAiConfig && drAiConfig.workerUrl) ? drAiConfig.workerUrl : '';
+        if (chkD) chkD.checked = !drAiConfig || drAiConfig.enableDoubt !== false;
+        if (chkR) chkR.checked = !drAiConfig || drAiConfig.enableResult !== false;
+        setAiConfigStatus('', false);
+        const modal = document.getElementById('aiConfigModal');
+        if (modal) modal.classList.remove('hidden');
+      }
+
+      function renderAiDoubtChat() {
+        const box = document.getElementById('aiDoubtMessagesBox');
+        if (!box) return;
+        if (!aiDoubtMessages.length) {
+          box.innerHTML =
+            '<div class="rounded-2xl bg-white border border-indigo-100 p-4 text-center space-y-1.5 shadow-sm">' +
+              '<div class="text-2xl">&#10024;</div>' +
+              '<div class="text-sm font-extrabold text-slate-800">Namaste! Main hoon DR.Education AI Tutor</div>' +
+              '<div class="text-xs text-slate-500">Maths, Reasoning, Haryana GK, SSC ya Railway ka koi bhi sawal neeche likho — turant easy Hinglish me samjhaunga!</div>' +
+            '</div>';
+          return;
+        }
+        box.innerHTML = aiDoubtMessages.map(function (m) {
+          if (m.role === 'user') {
+            return '<div class="flex justify-end"><div class="max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-600 text-white px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-pre-wrap shadow-sm">' + escapeHtml(m.text) + '</div></div>';
+          }
+          return '<div class="flex justify-start"><div class="max-w-[90%] rounded-2xl rounded-bl-sm bg-white border border-slate-200 text-slate-800 px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap shadow-sm">' +
+                   '<div class="text-[10px] font-extrabold text-fuchsia-700 mb-1">&#10024; AI Tutor</div>' +
+                   escapeHtml(m.text) +
+                 '</div></div>';
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+      }
+
+      function openAiDoubtModal() {
+        const dd = document.getElementById('threeDotsDropdown');
+        if (dd) dd.classList.add('hidden');
+        if (!state.isAdmin && drAiConfig && drAiConfig.enableDoubt === false) {
+          showToast('AI Doubt Solver abhi Admin dwara pause kiya gaya hai');
+          return;
+        }
+        renderAiDoubtChat();
+        const gearBtn = document.getElementById('btnAiHeaderConfigGear');
+        if (gearBtn) gearBtn.classList.toggle('hidden', !state.isAdmin);
+        const modal = document.getElementById('aiDoubtModal');
+        if (modal) modal.classList.remove('hidden');
+        const inp = document.getElementById('aiDoubtInput');
+        if (inp) setTimeout(function () { inp.focus(); }, 150);
+      }
+
+      async function runAiResultFeedback(testObj, resObj) {
+        const btn = document.getElementById('btnRunAiResultFeedback');
+        const bodyEl = document.getElementById('aiResultFeedbackBody');
+        if (!bodyEl) return;
+        if (!state.isAdmin && drAiConfig && drAiConfig.enableResult === false) {
+          bodyEl.textContent = 'AI Study Coach abhi Admin dwara off rakha gaya hai.';
+          return;
+        }
+        const cacheKey = 'r_edu_ai_res_fb_' + String(testObj.id || '') + '_' + String(resObj.submittedAt || '');
+        const cached = safeGet(cacheKey, '');
+        if (cached) {
+          bodyEl.textContent = cached;
+          return;
+        }
+        if (btn) { btn.disabled = true; btn.textContent = 'Analyzing...'; }
+        bodyEl.textContent = 'AI aapke test result aur galat sawalon ka analysis kar raha hai...';
+
+        const wrongQs = [];
+        (Array.isArray(testObj.questions) ? testObj.questions : []).forEach(function (q, idx) {
+          const ua = resObj.answers ? resObj.answers[idx] : undefined;
+          if (typeof ua !== 'number' || ua !== q.correct) {
+            wrongQs.push(q.text || '');
+          }
+        });
+
+        const resp = await callDrEducationAi({
+          mode: 'result_feedback',
+          testTitle: testObj.title || 'Mock Test',
+          score: resObj.score,
+          maxMarks: resObj.maxMarks,
+          accuracy: resObj.accuracy,
+          wrongQuestions: wrongQs.slice(0, 10)
+        });
+        if (btn) { btn.disabled = false; btn.textContent = 'Analyze Score'; }
+        if (resp.ok && resp.reply) {
+          bodyEl.textContent = resp.reply;
+          safeSet(cacheKey, resp.reply);
+        } else {
+          bodyEl.textContent = resp.error || 'AI analysis nahi ho paya.';
+          if (resp.notConfigured && state.isAdmin) openAiConfigModal();
+        }
+      }
+
+      (function bindDrEducationAiEvents() {
+        const btnMenuDoubt = document.getElementById('btnOpenAiDoubtMenu');
+        if (btnMenuDoubt) btnMenuDoubt.addEventListener('click', openAiDoubtModal);
+
+        const btnFromChat = document.getElementById('btnOpenAiFromChat');
+        if (btnFromChat) btnFromChat.addEventListener('click', function () {
+          if (typeof closeChatDrawer === 'function') closeChatDrawer();
+          openAiDoubtModal();
+        });
+
+        const btnCloseDoubt = document.getElementById('closeAiDoubtModal');
+        const doubtModal = document.getElementById('aiDoubtModal');
+        if (btnCloseDoubt && doubtModal) btnCloseDoubt.addEventListener('click', function () { doubtModal.classList.add('hidden'); });
+        if (doubtModal) doubtModal.addEventListener('click', function (e) { if (e.target === doubtModal) doubtModal.classList.add('hidden'); });
+
+        const btnClearDoubt = document.getElementById('btnClearAiDoubtChat');
+        if (btnClearDoubt) btnClearDoubt.addEventListener('click', function () {
+          aiDoubtMessages = [];
+          safeSet(STORAGE_KEY_AI_CHAT, []);
+          renderAiDoubtChat();
+        });
+
+        const chipsBar = document.getElementById('aiSubjectChipsBar');
+        if (chipsBar) {
+          chipsBar.querySelectorAll('[data-ai-subj]').forEach(function (chip) {
+            chip.addEventListener('click', function () {
+              aiActiveSubject = chip.getAttribute('data-ai-subj') || 'General Govt Exam';
+              chipsBar.querySelectorAll('[data-ai-subj]').forEach(function (c) {
+                c.className = (c === chip)
+                  ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-600 text-white shrink-0'
+                  : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-white border border-slate-200 text-slate-700 shrink-0';
+              });
+            });
+          });
+        }
+
+        const doubtForm = document.getElementById('aiDoubtForm');
+        if (doubtForm) {
+          doubtForm.addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const inp = document.getElementById('aiDoubtInput');
+            const sendBtn = document.getElementById('btnSendAiDoubt');
+            const q = inp ? inp.value.trim() : '';
+            if (!q) return;
+            inp.value = '';
+            aiDoubtMessages.push({ role: 'user', text: q });
+            aiDoubtMessages.push({ role: 'ai', text: 'Soch raha hoon...' });
+            renderAiDoubtChat();
+            if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '...'; }
+
+            const resp = await callDrEducationAi({ mode: 'doubt', subject: aiActiveSubject, question: q });
+            aiDoubtMessages.pop();
+            if (resp.ok && resp.reply) {
+              aiDoubtMessages.push({ role: 'ai', text: resp.reply });
+            } else {
+              aiDoubtMessages.push({ role: 'ai', text: '⚠️ ' + (resp.error || 'AI se jawab nahi mila.') });
+              if (resp.notConfigured && state.isAdmin) openAiConfigModal();
+            }
+            if (aiDoubtMessages.length > 30) aiDoubtMessages = aiDoubtMessages.slice(-30);
+            safeSet(STORAGE_KEY_AI_CHAT, aiDoubtMessages);
+            renderAiDoubtChat();
+            if (sendBtn) { sendBtn.disabled = false; sendBtn.innerHTML = 'Ask &#10024;'; }
+          });
+        }
+
+        // Admin AI Setup Modal events
+        const btnMenuCfg = document.getElementById('btnOpenAiConfigAdmin');
+        if (btnMenuCfg) btnMenuCfg.addEventListener('click', openAiConfigModal);
+        const btnGearCfg = document.getElementById('btnAiHeaderConfigGear');
+        if (btnGearCfg) btnGearCfg.addEventListener('click', openAiConfigModal);
+        const cfgModal = document.getElementById('aiConfigModal');
+        const btnCloseCfg = document.getElementById('closeAiConfigModal');
+        if (btnCloseCfg && cfgModal) btnCloseCfg.addEventListener('click', function () { cfgModal.classList.add('hidden'); });
+        if (cfgModal) cfgModal.addEventListener('click', function (e) { if (e.target === cfgModal) cfgModal.classList.add('hidden'); });
+
+        const btnSaveCfg = document.getElementById('btnSaveAiConfig');
+        if (btnSaveCfg) {
+          btnSaveCfg.addEventListener('click', async function () {
+            if (!state.isAdmin) return;
+            const rawUrl = (document.getElementById('aiWorkerUrlInput').value || '').trim().replace(/\/+$/, '');
+            if (rawUrl && !/^https?:\/\//i.test(rawUrl)) {
+              setAiConfigStatus('Valid https:// Cloudflare Worker URL daalein', true);
+              return;
+            }
+            drAiConfig = {
+              workerUrl: rawUrl,
+              enableDoubt: !!document.getElementById('aiEnableDoubtChk').checked,
+              enableResult: !!document.getElementById('aiEnableResultChk').checked
+            };
+            safeSet(STORAGE_KEY_AI_CONFIG, drAiConfig);
+            try {
+              const cfg = getCloudConfig();
+              await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_ai_config.json?print=silent', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(drAiConfig)
+              });
+              setAiConfigStatus('Saved & Synced for all devices!', false);
+              showToast('✨ AI Engine Config Synced!');
+            } catch (e) {
+              setAiConfigStatus('Local saved (cloud sync retry later)', true);
+            }
+          });
+        }
+
+        const btnTestCfg = document.getElementById('btnTestAiWorker');
+        if (btnTestCfg) {
+          btnTestCfg.addEventListener('click', async function () {
+            const rawUrl = (document.getElementById('aiWorkerUrlInput').value || '').trim().replace(/\/+$/, '');
+            if (!rawUrl) { setAiConfigStatus('Pehle Worker URL paste karein', true); return; }
+            drAiConfig.workerUrl = rawUrl;
+            setAiConfigStatus('Testing AI connection...', false);
+            const resp = await callDrEducationAi({ mode: 'ping' });
+            if (resp.ok) {
+              setAiConfigStatus('✅ Connected: ' + (resp.reply || 'AI Ready!') + (resp.model ? ' (' + resp.model + ')' : ''), false);
+            } else {
+              setAiConfigStatus('❌ ' + (resp.error || 'Connection failed'), true);
+            }
+          });
+        }
+
+        // Admin 1-Click AI Mock Test Generator & Daily 5-MCQ GK
+        async function triggerAiMockTestGen(isDailyGk) {
+          if (!state.isAdmin) return;
+          const topicEl = document.getElementById('aiTestTopicInput');
+          const cntEl = document.getElementById('aiTestCountSelect');
+          const langEl = document.getElementById('aiTestLangSelect');
+          const stEl = document.getElementById('aiTestGenStatus');
+          const genBtn = document.getElementById('btnAiGenerateMockQuestions');
+          const dailyBtn = document.getElementById('btnAiDailyGk5');
+          const exSel = document.getElementById('testExamSelect');
+          const titleInp = document.getElementById('testTitleInput');
+          const durInp = document.getElementById('testDurationInput');
+
+          const todayStr = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+          const topic = isDailyGk
+            ? ("Today's Important Static GK & Current Affairs (" + todayStr + ") for HSSC, SSC & Railway")
+            : ((topicEl && topicEl.value.trim()) || (titleInp && titleInp.value.trim()) || '');
+          if (!topic) {
+            showToast('Pehle topic likho (e.g., Haryana GK)');
+            if (topicEl) topicEl.focus();
+            return;
+          }
+          const count = isDailyGk ? 5 : (parseInt(cntEl ? cntEl.value : '10', 10) || 10);
+          const lang = langEl ? langEl.value : 'Hinglish';
+          const examName = (exSel && exSel.value) ? exSel.value : 'HSSC / SSC';
+
+          if (stEl) { stEl.textContent = '✨ AI ' + count + ' exam-level questions bana raha hai (5-15s)...'; stEl.classList.remove('hidden'); }
+          if (genBtn) genBtn.disabled = true;
+          if (dailyBtn) dailyBtn.disabled = true;
+
+          const resp = await callDrEducationAi({
+            mode: isDailyGk ? 'daily_gk' : 'mock_test',
+            topic: topic,
+            count: count,
+            language: lang,
+            exam: examName
+          });
+
+          if (genBtn) genBtn.disabled = false;
+          if (dailyBtn) dailyBtn.disabled = false;
+
+          if (resp.ok && Array.isArray(resp.questions) && resp.questions.length) {
+            resp.questions.forEach(function (q) {
+              draftQuestions.push({
+                text: q.text,
+                options: q.options,
+                correct: q.correct,
+                solution: q.solution || ''
+              });
+            });
+            if (isDailyGk && titleInp && !titleInp.value.trim()) {
+              titleInp.value = 'Daily GK Quiz — ' + todayStr;
+              if (durInp) durInp.value = '5';
+            } else if (titleInp && !titleInp.value.trim()) {
+              titleInp.value = topic + ' Mock Test';
+            }
+            renderDraftQuestionsList();
+            if (stEl) stEl.textContent = '✅ ' + resp.questions.length + ' AI Questions add ho gaye! Neeche review karke Publish karein.';
+            showToast('✨ ' + resp.questions.length + ' AI Questions added!');
+          } else {
+            if (stEl) stEl.textContent = '⚠️ ' + (resp.error || 'Questions generate nahi ho paye.');
+            if (resp.notConfigured) openAiConfigModal();
+          }
+        }
+
+        const btnAiGen = document.getElementById('btnAiGenerateMockQuestions');
+        if (btnAiGen) btnAiGen.addEventListener('click', function () { triggerAiMockTestGen(false); });
+        const btnAiDaily = document.getElementById('btnAiDailyGk5');
+        if (btnAiDaily) btnAiDaily.addEventListener('click', function () { triggerAiMockTestGen(true); });
+
+        // Admin 1-Click AI Broadcast Alert Draft
+        const btnAiBc = document.getElementById('btnAiDraftBroadcast');
+        if (btnAiBc) {
+          btnAiBc.addEventListener('click', async function () {
+            if (!state.isAdmin) return;
+            const tInp = document.getElementById('broadcastTitleInput');
+            const mInp = document.getElementById('broadcastBodyInput') || document.getElementById('broadcastMessageInput');
+            const origHtml = btnAiBc.innerHTML;
+            btnAiBc.disabled = true;
+            btnAiBc.textContent = 'Drafting...';
+            const resp = await callDrEducationAi({
+              mode: 'broadcast_draft',
+              hint: (tInp && tInp.value.trim()) ? tInp.value.trim() : 'Daily study motivation & revision reminder for SSC, HSSC & Railway students'
+            });
+            btnAiBc.disabled = false;
+            btnAiBc.innerHTML = origHtml;
+            if (resp.ok) {
+              if (tInp && resp.title) tInp.value = resp.title;
+              if (mInp && resp.body) mInp.value = resp.body;
+              showToast('✨ AI Alert draft ready! Review karke Send karein.');
+            } else {
+              showToast(resp.error || 'AI draft fail hua');
+              if (resp.notConfigured) openAiConfigModal();
+            }
+          });
+        }
+      })();
+
+      loadAiConfigFromCloud();
       updateAndRenderStudyStreak();
       syncBroadcastAndAutoReminder();
 
