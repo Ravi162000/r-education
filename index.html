@@ -4447,7 +4447,7 @@
           try {
             for (let i = 0; i < totalChunks; i++) {
               const chunkStr = b64.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-              const res = await fetch(baseUrl + '/r_edu_files/' + channelKey + '/' + fileId + '/chunks/' + i + '.json', {
+              const res = await fetch(baseUrl + '/r_edu_files/' + channelKey + '/' + fileId + '/chunks/' + i + '.json?print=silent', {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(chunkStr)
@@ -4465,7 +4465,7 @@
             }
 
             // Save file manifest
-            const metaRes = await fetch(baseUrl + '/r_edu_files/' + channelKey + '/' + fileId + '/meta.json', {
+            const metaRes = await fetch(baseUrl + '/r_edu_files/' + channelKey + '/' + fileId + '/meta.json?print=silent', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ name: file.name, totalChunks: totalChunks, size: bytes.byteLength, storedSize: uploadBytes.byteLength, encoding: encTag || 'raw', fileHash: fileHash || '', server: serverNum, ts: Date.now() })
@@ -4671,7 +4671,7 @@
         if (cfg.firebaseUrl) {
           try {
             const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
-            const r = await fetch(baseUrl + '/r_edu_catalog/' + channelKey + '.json', {
+            const r = await fetch(baseUrl + '/r_edu_catalog/' + channelKey + '.json?print=silent', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload)
@@ -12764,7 +12764,7 @@
               studentDownloads: { '.sv': { increment: actionType === 'gallery' ? 1 : 0 } },
               lastUpdated: now
             };
-            const pRes = await fetch(stUrl, {
+            const pRes = await fetch(stUrl + '?print=silent', {
               method: 'PATCH',
               keepalive: true,
               headers: { 'Content-Type': 'application/json' },
@@ -12780,7 +12780,7 @@
                 studentDownloads: Number(prevSt.studentDownloads || 0) + (actionType === 'gallery' ? 1 : 0),
                 lastUpdated: now
               });
-              await fetch(stUrl, {
+              await fetch(stUrl + '?print=silent', {
                 method: 'PUT',
                 keepalive: true,
                 headers: { 'Content-Type': 'application/json' },
@@ -12806,7 +12806,7 @@
             curStat[actorField][actorKey] = actorEntry;
             state.pdfStats[pdf.id] = curStat;
             safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
-            const actorUrl = baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pdf.id) + '/' + actorField + '/' + encodeURIComponent(actorKey) + '.json';
+            const actorUrl = baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pdf.id) + '/' + actorField + '/' + encodeURIComponent(actorKey) + '.json?print=silent';
             fetch(actorUrl, {
               method: 'PUT',
               keepalive: true,
@@ -12820,17 +12820,18 @@
         if (uName) {
           try {
             const uKey = normalizeUserKey(uName);
-            const uUrl = getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json';
+            const uBase = getUsersApiBase() + '/' + encodeURIComponent(uKey);
             const myLogsKey = 'r_edu_my_pdf_logs_' + uKey;
             const localLogs = safeGet(myLogsKey, []);
-            let remoteRec = null;
+            // Fetch ONLY /pdfLogs.json (~1 KB) instead of the entire user record (~15 KB) -> ~90% bandwidth saved!
+            let remoteLogs = null;
             try {
-              const gr = await fetch(uUrl + '?t=' + now, { cache: 'no-store' });
-              if (gr.ok) remoteRec = await gr.json();
+              const gr = await fetch(uBase + '/pdfLogs.json?t=' + now, { cache: 'no-store' });
+              if (gr.ok) remoteLogs = await gr.json();
             } catch (e) {}
             const cachedRec = registeredUsersList.find(function (u) { return normalizeUserKey(u.name) === uKey; }) || null;
             const baseLogs = [].concat(
-              (remoteRec && Array.isArray(remoteRec.pdfLogs)) ? remoteRec.pdfLogs : [],
+              Array.isArray(remoteLogs) ? remoteLogs : [],
               (cachedRec && Array.isArray(cachedRec.pdfLogs)) ? cachedRec.pdfLogs : [],
               Array.isArray(localLogs) ? localLogs : []
             );
@@ -12838,37 +12839,24 @@
             const mergedLogs = dedupePdfLogs(baseLogs);
             safeSet(myLogsKey, mergedLogs);
 
-            // Update local registeredUsersList cache immediately so flushUsageSession never erases it
             if (cachedRec) {
               cachedRec.pdfLogs = mergedLogs;
               cachedRec.lastActiveAt = now;
               safeSet(STORAGE_KEY_USERS_CACHE, registeredUsersList);
             }
 
-            if (remoteRec && typeof remoteRec === 'object') {
-              await fetch(uUrl, {
-                method: 'PATCH',
-                keepalive: true,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ lastActiveAt: now, pdfLogs: mergedLogs })
-              });
-            } else {
-              const newRec = {
+            await fetch(uBase + '.json?print=silent', {
+              method: 'PATCH',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
                 key: uKey,
                 name: uName,
                 role: state.isAdmin ? 'Admin' : 'Student',
-                firstLoginAt: now,
                 lastActiveAt: now,
-                loginCount: 1,
                 pdfLogs: mergedLogs
-              };
-              await fetch(uUrl, {
-                method: 'PUT',
-                keepalive: true,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(newRec)
-              });
-            }
+              })
+            });
           } catch (e) {}
         }
       }
@@ -13016,14 +13004,14 @@
               const pid = pids[i];
               const pObj = patchesByPdf[pid];
               if (Object.keys(pObj.openedBy).length > 0) {
-                fetch(baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pid) + '/openedBy.json', {
+                fetch(baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pid) + '/openedBy.json?print=silent', {
                   method: 'PATCH',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(pObj.openedBy)
                 }).catch(function () {});
               }
               if (Object.keys(pObj.downloadedBy).length > 0) {
-                fetch(baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pid) + '/downloadedBy.json', {
+                fetch(baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pid) + '/downloadedBy.json?print=silent', {
                   method: 'PATCH',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(pObj.downloadedBy)
@@ -13094,7 +13082,7 @@
             if (!state.pdfStats[pdf.id][fieldKey]) state.pdfStats[pdf.id][fieldKey] = {};
             Object.assign(state.pdfStats[pdf.id][fieldKey], patchPayload);
             safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
-            fetch(baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pdf.id) + '/' + fieldKey + '.json', {
+            fetch(baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pdf.id) + '/' + fieldKey + '.json?print=silent', {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(patchPayload)
@@ -13180,14 +13168,19 @@
         (Array.isArray(sessions) ? sessions : []).forEach(function (s) {
           if (!s || !s.startAt) return;
           const sid = s.sessionId || ('s_' + s.startAt);
-          if (!map[sid] || Number(s.endAt || 0) >= Number(map[sid].endAt || 0)) {
+          const inEnd = Number(s.endAt || s.startAt);
+          const inDur = Math.max(1, Number(s.durationSec || Math.round((inEnd - Number(s.startAt)) / 1000) || 1));
+          if (!map[sid]) {
             map[sid] = {
               sessionId: sid,
               role: s.role === 'Admin' ? 'Admin' : 'Student',
               startAt: Number(s.startAt),
-              endAt: Number(s.endAt || s.startAt),
-              durationSec: Math.max(1, Number(s.durationSec || Math.round(((s.endAt || s.startAt) - s.startAt) / 1000) || 1))
+              endAt: inEnd,
+              durationSec: inDur
             };
+          } else {
+            map[sid].endAt = Math.max(Number(map[sid].endAt || 0), inEnd);
+            map[sid].durationSec = Math.max(Number(map[sid].durationSec || 1), inDur);
           }
         });
         Object.keys(map).forEach(function (k) { out.push(map[k]); });
@@ -13229,7 +13222,7 @@
       }
 
       function computeTotalUsageSec(u) {
-        const sessions = dedupeSessions([].concat(flattenDailySessions(u && u.dailySessions), (u && u.sessions) ? u.sessions : []), 400);
+        const sessions = dedupeSessions([].concat(flattenDailySessions(u && u.dailySessions), flattenDailySessions(u && u.sessionPool), (u && u.sessions) ? u.sessions : []), 800);
         const sumSess = sessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0);
         const dailySum = (u && u.dailyUsage && typeof u.dailyUsage === 'object')
           ? Object.keys(u.dailyUsage).reduce(function (acc, dk) { return acc + (Number(u.dailyUsage[dk]) || 0); }, 0)
@@ -13275,7 +13268,7 @@
         const lasts = [a.lastActiveAt, b.lastActiveAt, now].filter(function (v) { return Number(v) > 0; });
         const sessPack = buildDailySessionsMap(
           Object.assign({}, a.dailySessions || {}, b.dailySessions || {}),
-          [].concat(flattenDailySessions(a.dailySessions), flattenDailySessions(b.dailySessions), a.sessions || [], b.sessions || [])
+          [].concat(flattenDailySessions(a.dailySessions), flattenDailySessions(a.sessionPool), flattenDailySessions(b.dailySessions), flattenDailySessions(b.sessionPool), a.sessions || [], b.sessions || [])
         );
         const mergedSessions = sessPack.allSessions;
         const mergedDailySessions = sessPack.dailySessions;
@@ -13318,15 +13311,19 @@
         };
       }
 
+      let _isFlushingUsage = false;
+
+      // Zero-Download Mode: 20s heartbeat & close writes ONLY ~130B PUT/PATCH with ?print=silent (0 KB Firebase download!)
       async function flushUsageSession(isClosing) {
         if (!activeUsageSession || !activeUsageSession.userKey) return;
+        if (!isClosing && _isFlushingUsage) return;
         const now = Date.now();
         activeUsageSession.endAt = now;
         activeUsageSession.durationSec = Math.max(1, Math.round((now - activeUsageSession.startAt) / 1000));
         const snap = Object.assign({}, activeUsageSession);
         const baseUserUrl = getUsersApiBase() + '/' + encodeURIComponent(snap.userKey);
-        const url = baseUserUrl + '.json';
         const selfCacheKey = 'r_edu_my_user_record_' + snap.userKey;
+        const dkToday = getLocalDateKey(snap.startAt);
         const curSessObj = {
           sessionId: snap.sessionId,
           role: snap.role,
@@ -13334,118 +13331,89 @@
           endAt: snap.endAt,
           durationSec: snap.durationSec
         };
-        try {
-          let existing = null;
-          if (!isClosing) {
-            try {
-              const g = await fetch(url + '?t=' + now, { cache: 'no-store' });
-              if (g.ok) existing = await g.json();
-            } catch (e) {}
-          }
-          if (!existing) {
-            existing = registeredUsersList.find(function (u) { return normalizeUserKey(u.name) === snap.userKey; })
-              || safeGet(selfCacheKey, null);
-          }
-          // If closing before any cached record exists, PATCH only today's session node so back-dates in Firebase are NEVER overwritten!
-          if (isClosing && !existing) {
-            const dkToday = getLocalDateKey(snap.startAt);
-            try {
-              fetch(baseUserUrl + '/dailySessions/' + encodeURIComponent(dkToday) + '/' + encodeURIComponent(snap.sessionId) + '.json', {
-                method: 'PUT',
-                keepalive: true,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(curSessObj)
-              });
-              fetch(url, {
-                method: 'PATCH',
-                keepalive: true,
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ lastActiveAt: now })
-              });
-            } catch (e) {}
-            return;
-          }
-          const sessPack = buildDailySessionsMap(
-            existing && existing.dailySessions ? existing.dailySessions : {},
-            [].concat(existing && existing.sessions ? existing.sessions : [], [curSessObj])
-          );
-          const sessions = sessPack.allSessions;
-          const dailySessions = sessPack.dailySessions;
-          const totalSec = Math.max(
-            sessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0),
-            Number(existing && existing.totalUsageSec ? existing.totalUsageSec : 0)
-          );
-          const dailyUsage = Object.assign({}, (existing && existing.dailyUsage) ? existing.dailyUsage : {});
-          Object.keys(dailySessions).forEach(function (dk) {
-            const dkSum = dailySessions[dk].reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0);
-            dailyUsage[dk] = Math.max(Number(dailyUsage[dk] || 0), dkSum);
-          });
-          const mergedTotalSec = Math.max(
-            totalSec,
-            Object.keys(dailyUsage).reduce(function (acc, dk) { return acc + (Number(dailyUsage[dk]) || 0); }, 0)
-          );
-          const dsKeys = Object.keys(dailySessions).sort();
-          if (dsKeys.length > 14) {
-            dsKeys.slice(0, dsKeys.length - 14).forEach(function (oldDk) { delete dailySessions[oldDk]; });
-          }
-          const keptSessions = sessions.slice(-20);
-          const uaStr = navigator.userAgent || '';
-          const devCode = /android/i.test(uaStr) ? 'A' : (/iphone|ipad|ipod/i.test(uaStr) ? 'I' : (/windows/i.test(uaStr) ? 'W' : (/mac/i.test(uaStr) ? 'M' : 'O')));
-          const modeCode = ((typeof window.REducationAndroid !== 'undefined') || /;\s*wv\)/i.test(uaStr)) ? 'K' : 'L';
-          const dailyKeys = Object.keys(dailyUsage).sort();
-          if (dailyKeys.length > 30) {
-            dailyKeys.slice(0, dailyKeys.length - 30).forEach(function (oldDk) { delete dailyUsage[oldDk]; });
-          }
-          const localMyPdfLogs = safeGet('r_edu_my_pdf_logs_' + snap.userKey, []);
-          const localMyVidLogs = safeGet('r_edu_my_video_logs_v1', []);
-          const localMyTstLogs = safeGet('r_edu_my_test_logs_v1', []);
-          const cachedUserRec = registeredUsersList.find(function (u) { return normalizeUserKey(u.name) === snap.userKey; }) || null;
-          const mergedFlushPdfLogs = dedupePdfLogs([].concat(
-            (existing && existing.pdfLogs) ? existing.pdfLogs : [],
-            (cachedUserRec && cachedUserRec.pdfLogs) ? cachedUserRec.pdfLogs : [],
-            Array.isArray(localMyPdfLogs) ? localMyPdfLogs : []
-          ));
-          const mergedFlushVidLogs = dedupeCompactLogs([].concat(
-            (existing && existing.videoLogs) ? existing.videoLogs : [],
-            (cachedUserRec && cachedUserRec.videoLogs) ? cachedUserRec.videoLogs : [],
-            Array.isArray(localMyVidLogs) ? localMyVidLogs : []
-          ), 40);
-          const mergedFlushTstLogs = dedupeCompactLogs([].concat(
-            (existing && existing.testLogs) ? existing.testLogs : [],
-            (cachedUserRec && cachedUserRec.testLogs) ? cachedUserRec.testLogs : [],
-            Array.isArray(localMyTstLogs) ? localMyTstLogs : []
-          ), 40);
-          const payload = {
-            key: snap.userKey,
-            name: snap.name,
-            role: snap.role,
-            d: devCode,
-            m: modeCode,
-            firstLoginAt: (existing && existing.firstLoginAt) ? existing.firstLoginAt : snap.startAt,
-            lastActiveAt: now,
-            loginCount: (existing && Number(existing.loginCount)) ? Number(existing.loginCount) : 1,
-            totalUsageSec: mergedTotalSec,
-            dailyUsage: dailyUsage,
-            dailySessions: dailySessions,
-            sessions: keptSessions,
-            pdfLogs: mergedFlushPdfLogs,
-            videoLogs: mergedFlushVidLogs,
-            testLogs: mergedFlushTstLogs
-          };
-          // Update local self-cache & registry cache immediately so closing never loses back-dates
-          safeSet(selfCacheKey, payload);
-          const idx = registeredUsersList.findIndex(function (u) { return normalizeUserKey(u.name) === snap.userKey; });
-          if (idx >= 0) registeredUsersList[idx] = payload;
-          else registeredUsersList.unshift(payload);
-          safeSet(STORAGE_KEY_USERS_CACHE, registeredUsersList);
 
-          await fetch(url, {
-            method: 'PUT',
-            keepalive: !!isClosing,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
+        // 1. Update local self-cache immediately (0 KB network)
+        try {
+          const cachedRec = registeredUsersList.find(function (u) { return normalizeUserKey(u.name) === snap.userKey; })
+            || safeGet(selfCacheKey, null);
+          if (cachedRec && typeof cachedRec === 'object') {
+            if (!cachedRec.sessionPool || typeof cachedRec.sessionPool !== 'object') cachedRec.sessionPool = {};
+            if (!cachedRec.sessionPool[dkToday] || typeof cachedRec.sessionPool[dkToday] !== 'object') cachedRec.sessionPool[dkToday] = {};
+            cachedRec.sessionPool[dkToday][snap.sessionId] = curSessObj;
+            const sessPackC = buildDailySessionsMap(
+              cachedRec.dailySessions || {},
+              [].concat(flattenDailySessions(cachedRec.sessionPool), cachedRec.sessions || [], [curSessObj])
+            );
+            const dailyUsageC = Object.assign({}, cachedRec.dailyUsage || {});
+            Object.keys(sessPackC.dailySessions).forEach(function (dk) {
+              const dkSum = sessPackC.dailySessions[dk].reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0);
+              dailyUsageC[dk] = Math.max(Number(dailyUsageC[dk] || 0), dkSum);
+            });
+            cachedRec.lastActiveAt = now;
+            cachedRec.dailyUsage = dailyUsageC;
+            cachedRec.dailySessions = sessPackC.dailySessions;
+            cachedRec.sessions = sessPackC.allSessions.slice(-20);
+            cachedRec.totalUsageSec = Math.max(
+              sessPackC.allSessions.reduce(function (acc, s) { return acc + (Number(s.durationSec) || 0); }, 0),
+              Object.keys(dailyUsageC).reduce(function (acc, dk) { return acc + (Number(dailyUsageC[dk]) || 0); }, 0),
+              Number(cachedRec.totalUsageSec || 0)
+            );
+            safeSet(selfCacheKey, cachedRec);
+            safeSet(STORAGE_KEY_USERS_CACHE, registeredUsersList);
+          }
         } catch (e) {}
+
+        // 2. Zero-Download Firebase write (?print=silent -> HTTP 204, 0 bytes downloaded!)
+        const uaStr = navigator.userAgent || '';
+        const devCode = /android/i.test(uaStr) ? 'A' : (/iphone|ipad|ipod/i.test(uaStr) ? 'I' : (/windows/i.test(uaStr) ? 'W' : (/mac/i.test(uaStr) ? 'M' : 'O')));
+        const modeCode = ((typeof window.REducationAndroid !== 'undefined') || /;\s*wv\)/i.test(uaStr)) ? 'K' : 'L';
+        const sessUrl = baseUserUrl + '/sessionPool/' + encodeURIComponent(dkToday) + '/' + encodeURIComponent(snap.sessionId) + '.json?print=silent';
+        const metaUrl = baseUserUrl + '.json?print=silent';
+        const metaPatch = {
+          key: snap.userKey,
+          name: snap.name,
+          role: snap.role,
+          d: devCode,
+          m: modeCode,
+          lastActiveAt: now
+        };
+
+        if (isClosing) {
+          try {
+            fetch(sessUrl, {
+              method: 'PUT',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(curSessObj)
+            }).catch(function () {});
+            fetch(metaUrl, {
+              method: 'PATCH',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(metaPatch)
+            }).catch(function () {});
+          } catch (e) {}
+          return;
+        }
+
+        _isFlushingUsage = true;
+        try {
+          await Promise.all([
+            fetch(sessUrl, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(curSessObj)
+            }).catch(function () {}),
+            fetch(metaUrl, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(metaPatch)
+            }).catch(function () {})
+          ]);
+        } catch (e) {
+        } finally {
+          _isFlushingUsage = false;
+        }
       }
 
       function startUsageSession(name, role) {
@@ -13457,7 +13425,7 @@
           return;
         }
         if (activeUsageSession) {
-          flushUsageSession(false);
+          flushUsageSession(true);
         }
         const now = Date.now();
         activeUsageSession = {
@@ -13474,12 +13442,13 @@
           if (activeUsageSession && activeUsageSession.userKey === userKey) {
             flushUsageSession(false);
           }
-        }, 4000);
+        }, 5000);
+        // Sync every 20 seconds while app is visible so 1-2 minute sessions are always counted accurately!
         usageHeartbeatTimer = setInterval(function () {
           if (document.visibilityState === 'visible' && activeUsageSession) {
             flushUsageSession(false);
           }
-        }, 300000);
+        }, 20000);
       }
 
       document.addEventListener('visibilitychange', function () {
@@ -13492,6 +13461,11 @@
               activeUsageSession = null;
               startUsageSession(state.activeUser.name, state.isAdmin ? 'Admin' : 'Student');
               flushUsageSession(false);
+            } else {
+              flushUsageSession(false);
+            }
+            if (typeof updateAndRenderStudyStreak === 'function') {
+              updateAndRenderStudyStreak();
             }
           }
         }
@@ -13522,9 +13496,21 @@
             endAt: now,
             durationSec: Math.max(1, Math.round((now - activeUsageSession.startAt) / 1000))
           }] : [];
+          if (curSess.length > 0) {
+            const dkReg = getLocalDateKey(curSess[0].startAt);
+            fetch(getUsersApiBase() + '/' + encodeURIComponent(userKey) + '/sessionPool/' + encodeURIComponent(dkReg) + '/' + encodeURIComponent(curSess[0].sessionId) + '.json?print=silent', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(curSess[0])
+            }).catch(function () {});
+          }
           const sessPackR = buildDailySessionsMap(
             existing && existing.dailySessions ? existing.dailySessions : {},
-            [].concat(existing && existing.sessions ? existing.sessions : [], curSess)
+            [].concat(
+              flattenDailySessions(existing && existing.sessionPool ? existing.sessionPool : {}),
+              existing && existing.sessions ? existing.sessions : [],
+              curSess
+            )
           );
           const sessions = sessPackR.allSessions;
           const dailySessionsR = sessPackR.dailySessions;
@@ -13561,17 +13547,34 @@
             testLogs: dedupeCompactLogs(existing && existing.testLogs ? existing.testLogs : [], 60)
           };
 
-          safeSet('r_edu_my_user_record_' + userKey, record);
+          const recordWithStreak = Object.assign({}, record);
+          if (existing && existing.streak) recordWithStreak.streak = existing.streak;
+          safeSet('r_edu_my_user_record_' + userKey, recordWithStreak);
           const regIdx = registeredUsersList.findIndex(function (u) { return normalizeUserKey(u.name) === userKey; });
-          if (regIdx >= 0) registeredUsersList[regIdx] = record;
-          else registeredUsersList.unshift(record);
+          if (regIdx >= 0) registeredUsersList[regIdx] = recordWithStreak;
+          else registeredUsersList.unshift(recordWithStreak);
           safeSet(STORAGE_KEY_USERS_CACHE, registeredUsersList);
 
-          await fetch(url, {
-            method: 'PUT',
+          await fetch(url + '?print=silent', {
+            method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(record)
           });
+          // Auto-prune raw sessionPool entries older than 30 days (totals are already safely preserved in dailyUsage & totalUsageSec!)
+          if (existing && existing.sessionPool && typeof existing.sessionPool === 'object') {
+            const spDates = Object.keys(existing.sessionPool).sort();
+            if (spDates.length > 30) {
+              const oldDates = spDates.slice(0, spDates.length - 30);
+              oldDates.forEach(function (oldDk) {
+                fetch(getUsersApiBase() + '/' + encodeURIComponent(userKey) + '/sessionPool/' + encodeURIComponent(oldDk) + '.json', {
+                  method: 'DELETE'
+                }).catch(function () {});
+              });
+            }
+          }
+          if (typeof updateAndRenderStudyStreak === 'function') {
+            updateAndRenderStudyStreak();
+          }
         } catch (e) {}
       }
 
@@ -13652,7 +13655,7 @@
                 if (u && u.name) {
                   const nk = normalizeUserKey(u.name);
                   if (!mergedMap[nk]) {
-                    const uPack = buildDailySessionsMap(u.dailySessions || {}, u.sessions || []);
+                    const uPack = buildDailySessionsMap(u.dailySessions || {}, [].concat(flattenDailySessions(u.sessionPool || {}), u.sessions || []));
                     mergedMap[nk] = Object.assign({}, u, {
                       dailySessions: uPack.dailySessions,
                       sessions: uPack.allSessions,
@@ -13703,7 +13706,7 @@
       // Groups all sessions by date (from dailySessions + sessions) and reconstructs back-date session windows so EVERY date box expands cleanly!
       function buildDailyUsageSummary(u) {
         const todayKey = getLocalDateKey(Date.now());
-        const sessions = dedupeSessions([].concat(flattenDailySessions(u && u.dailySessions), (u && u.sessions) ? u.sessions : []), 800);
+        const sessions = dedupeSessions([].concat(flattenDailySessions(u && u.dailySessions), flattenDailySessions(u && u.sessionPool), (u && u.sessions) ? u.sessions : []), 800);
         const byDate = {};
 
         // Include any previously saved dailyUsage totals
@@ -14629,7 +14632,7 @@
         if (!ver || !url) return;
         try {
           const cfg = getCloudConfig();
-          await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json', {
+          await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json?print=silent', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ enabled: true, version: ver, apkUrl: url, notes: notes, updatedAt: Date.now() })
@@ -14647,7 +14650,7 @@
         if (!state.isAdmin) return;
         try {
           const cfg = getCloudConfig();
-          await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json', {
+          await fetch(cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_app_update.json?print=silent', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ enabled: false, updatedAt: Date.now() })
@@ -14732,7 +14735,7 @@
       async function pushTestsToCloud() {
         safeSet(STORAGE_KEY_TESTS, mockTestsList);
         try {
-          await fetch(getTestsApiUrl(), {
+          await fetch(getTestsApiUrl() + '?print=silent', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(mockTestsList)
@@ -15401,7 +15404,7 @@
         // Save compact leaderboard entry to Firebase (zero duplicate per user!)
         try {
           const uKey = normalizeUserKey(uName);
-          await fetch(getTestResultsApiBase() + '/' + encodeURIComponent(t.id) + '/' + encodeURIComponent(uKey) + '.json', {
+          await fetch(getTestResultsApiBase() + '/' + encodeURIComponent(t.id) + '/' + encodeURIComponent(uKey) + '.json?print=silent', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -15700,7 +15703,7 @@
         };
         try {
           const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
-          const r = await fetch(baseUrl + '/r_edu_video_catalog/' + channelKey + '.json', {
+          const r = await fetch(baseUrl + '/r_edu_video_catalog/' + channelKey + '.json?print=silent', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -16142,7 +16145,7 @@
         safeSet(STORAGE_KEY_VIDEO_STATS, videoState.stats);
 
         try {
-          await fetch(baseUrl + '/r_edu_video_stats/' + encodeURIComponent(v.id) + '.json', {
+          await fetch(baseUrl + '/r_edu_video_stats/' + encodeURIComponent(v.id) + '.json?print=silent', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: v.id, title: v.title || 'Video', views: { '.sv': { increment: 1 } }, lastUpdated: now })
@@ -16168,7 +16171,7 @@
             }
             const trimmed = arr.slice(0, 60);
             safeSet('r_edu_my_video_logs_v1', trimmed);
-            const uUrl = getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json';
+            const uUrl = getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json?print=silent';
             await fetch(uUrl, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
@@ -17449,8 +17452,84 @@
         }
       }
 
+      function getActiveStreakUserKey() {
+        const uName = (state.activeUser && state.activeUser.name)
+          ? state.activeUser.name
+          : ((state.studentUser && state.studentUser.name) ? state.studentUser.name : '');
+        const uKey = uName ? normalizeUserKey(uName) : '';
+        return (uKey && uKey !== 'user') ? uKey : '';
+      }
+
+      function getStreakLocalKey(uKey) {
+        return uKey ? (STORAGE_KEY_STREAK + '_' + uKey) : STORAGE_KEY_STREAK;
+      }
+
+      function getCachedUserStreak(uKey) {
+        const key = getStreakLocalKey(uKey);
+        const perUser = safeGet(key, null);
+        if (perUser && typeof perUser === 'object') return perUser;
+        // One-time fallback to legacy device key only if no per-user streak cached yet
+        const legacy = safeGet(STORAGE_KEY_STREAK, null);
+        if (legacy && typeof legacy === 'object' && (!legacy.userKey || legacy.userKey === uKey)) {
+          return legacy;
+        }
+        return null;
+      }
+
+      function saveCachedUserStreak(uKey, st) {
+        if (!st || typeof st !== 'object') return;
+        const copy = Object.assign({}, st, { userKey: uKey || '' });
+        safeSet(getStreakLocalKey(uKey), copy);
+        safeSet(STORAGE_KEY_STREAK, copy);
+      }
+
+      function mergeCommonStreakStates(localSt, cloudSt, curYm) {
+        const hasL = !!(localSt && typeof localSt === 'object' && localSt.lastDate);
+        const hasC = !!(cloudSt && typeof cloudSt === 'object' && cloudSt.lastDate);
+        if (!hasL && !hasC) return null;
+        if (!hasL) return Object.assign({}, cloudSt);
+        if (!hasC) return Object.assign({}, localSt);
+
+        const diffLC = computeDayDiff(localSt.lastDate, cloudSt.lastDate); // >0 means cloud is newer
+        const bestVal = Math.max(Number(localSt.best) || 1, Number(cloudSt.best) || 1, Number(localSt.count) || 1, Number(cloudSt.count) || 1);
+        const lUsed = (localSt.restoreMonth === curYm) ? (Number(localSt.restoresUsed) || 0) : 0;
+        const cUsed = (cloudSt.restoreMonth === curYm) ? (Number(cloudSt.restoresUsed) || 0) : 0;
+        const mergedRestoresUsed = Math.max(lUsed, cUsed);
+
+        if (diffLC > 0) {
+          // Cloud is strictly newer (e.g., user opened app on Phone more recently than Tab)
+          return Object.assign({}, cloudSt, {
+            best: bestVal,
+            restoreMonth: curYm,
+            restoresUsed: mergedRestoresUsed
+          });
+        }
+        if (diffLC < 0) {
+          // Local is strictly newer
+          return Object.assign({}, localSt, {
+            best: bestVal,
+            restoreMonth: curYm,
+            restoresUsed: mergedRestoresUsed
+          });
+        }
+        // Same lastDate: pick higher count & prefer active (non-broken) state
+        const bothBroken = !!(localSt.canRestore && cloudSt.canRestore);
+        const maxCount = Math.max(Number(localSt.count) || 1, Number(cloudSt.count) || 1);
+        const pickBase = (Number(cloudSt.count) || 1) >= (Number(localSt.count) || 1) ? cloudSt : localSt;
+        return Object.assign({}, pickBase, {
+          count: maxCount,
+          best: Math.max(bestVal, maxCount),
+          restoreMonth: curYm,
+          restoresUsed: mergedRestoresUsed,
+          canRestore: bothBroken ? true : (maxCount > 1 ? false : !!(pickBase.canRestore)),
+          brokenCount: bothBroken ? Math.max(Number(localSt.brokenCount) || 0, Number(cloudSt.brokenCount) || 0) : (maxCount > 1 ? 0 : (Number(pickBase.brokenCount) || 0)),
+          missedDays: bothBroken ? Math.min(Number(localSt.missedDays) || 0, Number(cloudSt.missedDays) || 0) : (maxCount > 1 ? 0 : (Number(pickBase.missedDays) || 0))
+        });
+      }
+
       function restoreBrokenStudyStreak() {
-        const st = safeGet(STORAGE_KEY_STREAK, null);
+        const uKey = getActiveStreakUserKey();
+        const st = getCachedUserStreak(uKey);
         if (!st || !st.canRestore || !st.brokenCount) return;
         const curYm = getLocalYmd(new Date()).slice(0, 7);
         if (st.restoreMonth !== curYm) {
@@ -17468,7 +17547,7 @@
         st.brokenCount = 0;
         st.lastBrokenCount = 0;
         st.missedDays = 0;
-        safeSet(STORAGE_KEY_STREAK, st);
+        saveCachedUserStreak(uKey, st);
         renderStudyStreakUI(st);
         syncUserStreakToCloud(st, true);
         const left = MAX_MONTHLY_STREAK_RESTORES - st.restoresUsed;
@@ -17477,19 +17556,25 @@
 
       async function syncUserStreakToCloud(st, force) {
         try {
-          if (!st || !state.activeUser || !state.activeUser.name) return;
-          const uKey = normalizeUserKey(state.activeUser.name);
-          if (!uKey || uKey === 'user') return;
-          const sig = uKey + '|' + (st.count || 1) + '|' + (st.best || 1) + '|' + (st.lastDate || '') + '|' + (st.lastBrokenCount || 0);
-          if (!force && localStorage.getItem('r_edu_streak_sync_sig_v1') === sig) return;
+          const uKey = getActiveStreakUserKey();
+          if (!st || !uKey) return;
+          const sig = uKey + '|' + (st.count || 1) + '|' + (st.best || 1) + '|' + (st.lastDate || '') + '|' + (st.restoresUsed || 0) + '|' + (st.canRestore ? 1 : 0) + '|' + (st.brokenCount || 0);
+          const sigKey = 'r_edu_streak_sync_sig_v2_' + uKey;
+          if (!force && localStorage.getItem(sigKey) === sig) return;
           const cfg = getCloudConfig();
-          const url = cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_users/' + encodeURIComponent(uKey) + '/streak.json';
+          const url = cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_users/' + encodeURIComponent(uKey) + '/streak.json?print=silent';
           const payload = {
             count: Number(st.count) || 1,
             best: Number(st.best) || Number(st.count) || 1,
             lastDate: st.lastDate || getLocalYmd(new Date()),
+            restoreMonth: st.restoreMonth || getLocalYmd(new Date()).slice(0, 7),
+            restoresUsed: Number(st.restoresUsed) || 0,
+            canRestore: !!st.canRestore,
+            brokenCount: Number(st.brokenCount) || 0,
+            missedDays: Number(st.missedDays) || 0,
             lastBrokenCount: Number(st.lastBrokenCount) || 0,
-            lastBrokenAt: st.lastBrokenAt || ''
+            lastBrokenAt: st.lastBrokenAt || '',
+            updatedAt: Date.now()
           };
           const r = await fetch(url, {
             method: 'PUT',
@@ -17497,15 +17582,65 @@
             body: JSON.stringify(payload)
           });
           if (r && r.ok) {
-            try { localStorage.setItem('r_edu_streak_sync_sig_v1', sig); } catch (e) {}
+            try { localStorage.setItem(sigKey, sig); } catch (e) {}
           }
         } catch (e) {}
       }
 
-      function updateAndRenderStudyStreak() {
+      let _streakSyncInFlight = null;
+
+      async function updateAndRenderStudyStreak() {
         const today = getLocalYmd(new Date());
         const curYm = today.slice(0, 7);
-        let st = safeGet(STORAGE_KEY_STREAK, null);
+        const uKey = getActiveStreakUserKey();
+        const localSt = getCachedUserStreak(uKey);
+
+        // Show cached streak immediately (without falsely showing Restore before checking Cloud!)
+        if (localSt && typeof localSt === 'object') {
+          const previewSt = Object.assign({}, localSt);
+          if (uKey && localSt.lastDate !== today) {
+            // Wait for cloud check before showing Restore button
+            previewSt.canRestore = false;
+          }
+          renderStudyStreakUI(previewSt);
+        }
+
+        // Fetch common cloud streak for this username FIRST (so Phone + Tab + Web share ONE streak!)
+        let cloudSt = null;
+        if (uKey) {
+          try {
+            const cfg = getCloudConfig();
+            const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+            const r = await fetch(baseUrl + '/r_edu_users/' + encodeURIComponent(uKey) + '/streak.json?t=' + Date.now(), { cache: 'no-store' });
+            if (r && r.ok) {
+              const data = await r.json();
+              if (data && typeof data === 'object' && data.lastDate) {
+                cloudSt = data;
+              }
+            }
+            // Fallback: if /streak node doesn't exist yet in cloud, derive last active date from /dailyUsage
+            if (!cloudSt) {
+              const rDu = await fetch(baseUrl + '/r_edu_users/' + encodeURIComponent(uKey) + '/dailyUsage.json?t=' + Date.now(), { cache: 'no-store' });
+              if (rDu && rDu.ok) {
+                const du = await rDu.json();
+                if (du && typeof du === 'object') {
+                  const dates = Object.keys(du).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).sort();
+                  if (dates.length > 0) {
+                    const lastDt = dates[dates.length - 1];
+                    let run = 1;
+                    for (let i = dates.length - 1; i > 0; i--) {
+                      if (computeDayDiff(dates[i - 1], dates[i]) === 1) run++;
+                      else break;
+                    }
+                    cloudSt = { count: run, best: run, lastDate: lastDt, restoreMonth: curYm, restoresUsed: 0, canRestore: false, brokenCount: 0, missedDays: 0 };
+                  }
+                }
+              }
+            }
+          } catch (e) {}
+        }
+
+        let st = mergeCommonStreakStates(localSt, cloudSt, curYm);
         if (!st || typeof st !== 'object') {
           st = { count: 1, best: 1, lastDate: today, missedDays: 0, opensToday: 1, brokenCount: 0, lastBrokenCount: 0, lastBrokenAt: '', canRestore: false, restoreMonth: curYm, restoresUsed: 0 };
         } else {
@@ -17515,7 +17650,7 @@
           }
           if (st.lastDate === today) {
             st.opensToday = (Number(st.opensToday) || 1) + 1;
-            if (st.opensToday > 1) st.missedDays = 0;
+            if (!st.canRestore) st.missedDays = 0;
           } else {
             const diff = computeDayDiff(st.lastDate, today);
             if (diff === 1) {
@@ -17523,6 +17658,7 @@
               st.missedDays = 0;
               st.canRestore = false;
               st.brokenCount = 0;
+              st.lastBrokenCount = 0;
             } else if (diff > 1) {
               const prevCnt = Number(st.count) || 1;
               st.missedDays = diff - 1;
@@ -17544,7 +17680,7 @@
             st.opensToday = 1;
           }
         }
-        safeSet(STORAGE_KEY_STREAK, st);
+        saveCachedUserStreak(uKey, st);
         renderStudyStreakUI(st);
         syncUserStreakToCloud(st, false);
         return st;
@@ -17553,7 +17689,7 @@
       const btnStreakPill = document.getElementById('btnHomeStreakPill');
       if (btnStreakPill) {
         btnStreakPill.addEventListener('click', function () {
-          renderStudyStreakUI(safeGet(STORAGE_KEY_STREAK, null));
+          renderStudyStreakUI(getCachedUserStreak(getActiveStreakUserKey()));
           document.getElementById('studyStreakModal').classList.remove('hidden');
         });
       }
@@ -17566,7 +17702,7 @@
       const btnQuickRestore = document.getElementById('btnQuickRestoreStreak');
       if (btnQuickRestore) {
         btnQuickRestore.addEventListener('click', function () {
-          renderStudyStreakUI(safeGet(STORAGE_KEY_STREAK, null));
+          renderStudyStreakUI(getCachedUserStreak(getActiveStreakUserKey()));
           document.getElementById('studyStreakModal').classList.remove('hidden');
         });
       }
@@ -17703,7 +17839,7 @@
 
         // Tier 1: Primary DB /r_edu_broadcast/latest.json
         try {
-          const r = await fetchWithTimeout(getBroadcastApiBase() + '/latest.json', {
+          const r = await fetchWithTimeout(getBroadcastApiBase() + '/latest.json?print=silent', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(bcObj)
@@ -17721,7 +17857,7 @@
         const secBase = getBroadcastSecondaryBase();
         if (!saved && secBase) {
           try {
-            const rSec = await fetchWithTimeout(secBase + '/latest.json', {
+            const rSec = await fetchWithTimeout(secBase + '/latest.json?print=silent', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(bcObj)
@@ -17740,7 +17876,7 @@
         // Tier 3: Primary /r_edu_chat/broadcast_latest.json
         if (!saved) {
           try {
-            const r2 = await fetchWithTimeout(getBroadcastFallbackUrl(), {
+            const r2 = await fetchWithTimeout(getBroadcastFallbackUrl() + '?print=silent', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(bcObj)
@@ -17923,7 +18059,7 @@
         autoToggleEl.addEventListener('change', async function () {
           if (!state.isAdmin) return;
           try {
-            await fetch(getBroadcastApiBase() + '/autoEnabled.json', {
+            await fetch(getBroadcastApiBase() + '/autoEnabled.json?print=silent', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(!!autoToggleEl.checked)
