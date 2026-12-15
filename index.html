@@ -2351,7 +2351,7 @@
       <div class="bg-gradient-to-r from-indigo-900 via-fuchsia-800 to-indigo-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
         <div class="min-w-0">
           <h3 class="text-sm sm:text-base font-extrabold flex items-center gap-1.5"><span>&#10024;</span> DR.Education AI Tutor</h3>
-          <p class="text-[11px] text-indigo-100 truncate">24&times;7 English + &#2361;&#2367;&#2306;&#2342;&#2368; &bull; Photo Scan Solver</p>
+          <p class="text-[11px] text-indigo-100 truncate">24&times;7 AI Tutor &bull; Text &amp; Photo Scan</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="btnAiHeaderConfigGear" type="button" title="AI Engine Setup (Admin)" class="hidden px-2 py-1 rounded-lg bg-amber-400/95 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold transition">&#9881;&#65039; Setup</button>
@@ -2520,7 +2520,7 @@
         <div class="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 flex items-center justify-between gap-3">
           <div class="min-w-0">
             <p class="text-xs font-extrabold text-emerald-900">Auto Daily Study Reminder</p>
-            <p class="text-[11px] text-emerald-800/80 leading-snug">Subah &amp; Shaam smart study alert sabhi ko automatically bhejta hai (active users ko positive target, inactive ko comeback reminder).</p>
+            <p class="text-[11px] text-emerald-800/80 leading-snug">Har 2 ghante me (24 ghante me 12 baar equal time par) AI se bilkul naya study alert automatically bhejta hai.</p>
           </div>
           <label class="inline-flex items-center cursor-pointer shrink-0">
             <input id="toggleAutoDailyReminder" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded" />
@@ -18420,10 +18420,18 @@
       }
 
       const AUTO_DAILY_REMINDERS = [
-        { title: '🔥 Daily 10-Min Study Target', body: 'Aaj ka 10-minute revision baaki hai! SSC/HSSC ka naya PDF ya Video Class open karke apni streak aage badhayein.' },
-        { title: '🎯 Aaj ka Study Goal Ready Hai', body: 'Roz thoda-thoda padhne wale hi exam crack karte hain! Abhi DR.Education par 1 topic revise karein.' },
-        { title: '📚 Exam Preparation Reminder', body: 'Aaj ke naye Study Notes aur Practice Videos ready hain — sirf 10 min nikaal kar revision complete karein!' },
-        { title: '💪 Keep Your Study Streak Alive!', body: 'Kal ka selection aaj ki consistency se banta hai! Apna DR.Education app open karke aaj ka target pura karein.' }
+        { hint: 'Midnight quick 5-min static GK revision before sleep', title: '🌙 Night Quick GK Recap', body: 'Sone se pehle 5 minute ka Static GK revision zaroor karein — SSC/HSSC me direct sawal aate hain!' },
+        { hint: 'Late night calm revision quote & tomorrow plan', title: '✨ Kal Ka Study Plan Ready?', body: 'Kal ke liye 1 Maths aur 1 GK topic fix kar lein — roz ki chhoti planning bada result laati hai.' },
+        { hint: 'Early dawn 4 AM - 6 AM Brahmamuhurta focus study boost', title: '🌅 Early Bird Study Boost', body: 'Subah ka shaant samay padhai ke liye best hota hai! Aaj 1 PDF notes ya Haryana GK revise karein.' },
+        { hint: 'Morning 6 AM - 8 AM fresh start & daily streak target', title: '☀️ Good Morning Study Target', body: 'Naye din ki shuruat 10-minute revision se karein aur apni Daily Study Streak aage badhayein!' },
+        { hint: 'Morning 8 AM - 10 AM Maths & Reasoning practice reminder', title: '🧮 Maths & Reasoning Practice', body: 'Aaj Maths ke 10 questions aur Reasoning ki 1 short trick zaroor practice karein!' },
+        { hint: 'Mid-morning 10 AM - 12 PM Haryana GK & India GK booster', title: '📚 Haryana & India GK Booster', body: 'DR.Education par naye GK PDFs ready hain — 10 min nikaal kar important facts revise karein!' },
+        { hint: 'Noon 12 PM - 2 PM Current Affairs & Science quick check', title: '⚡ Noon Current Affairs Check', body: 'Dopahar ke break me 1 Science ya Current Affairs topic revise karke apni taiyari mazboot karein!' },
+        { hint: 'Afternoon 2 PM - 4 PM Video Class & concept clarity reminder', title: '🎬 Afternoon Concept Class', body: 'Kisi ek weak topic ki Video Class dekh kar uska concept aaj hi pakka kar lein!' },
+        { hint: 'Evening 4 PM - 6 PM Mock Test & speed accuracy challenge', title: '📝 Evening Mock Test Time', body: 'Shaam ko 1 chhota Mock Test ya Daily Quiz dekar apni speed aur accuracy check karein!' },
+        { hint: 'Evening 6 PM - 8 PM AI Tutor doubt solving & formula revision', title: '✨ AI Tutor se Doubts Clear Karein', body: 'Koi bhi Maths ya GK ka doubt atka ho to abhi AI Tutor me pooch kar clear kar lein!' },
+        { hint: 'Night 8 PM - 10 PM daily target & streak completion alert', title: '🔥 Daily Streak Complete Karein', body: 'Din khatam hone se pehle 10-minute revision complete karke apni study streak save rakhein!' },
+        { hint: 'Late evening 10 PM - 12 AM calm revision & motivation', title: '🎯 Aaj Ki Mehnat Kal Ka Selection', body: 'Aaj jitna padha hai uska 5-minute quick recap zaroor karein — consistency hi selection dilati hai!' }
       ];
 
       function getBroadcastApiBase() {
@@ -18695,22 +18703,36 @@
             renderBroadcastBanner(null);
           }
 
-          // Auto Daily Smart Reminder (Morning 7-11 AM / Evening 5-9 PM • max 1 per slot globally!)
+          // Auto 2-Hourly AI Smart Reminder (Exactly 12 equal slots in 24 Hours = once every 2 hours)
           if (autoEnabled) {
             const nowDt = new Date();
-            const hr = nowDt.getHours();
-            const slot = (hr >= 7 && hr <= 11) ? 'AM' : ((hr >= 17 && hr <= 21) ? 'PM' : '');
-            if (slot) {
-              const slotKey = getLocalYmd(nowDt) + '_' + slot;
-              if (!data || data.lastAutoSlot !== slotKey) {
-                await fetch(getBroadcastApiBase() + '/lastAutoSlot.json', {
+            const slotIdx = Math.floor(nowDt.getHours() / 2); // 0..11 (every 2 hours)
+            const slotKey = getLocalYmd(nowDt) + '_H2_' + slotIdx;
+            const localLastSlot = safeGet('r_edu_last_auto_slot', '');
+            const minGapOk = !latest || !latest.ts || (Date.now() - Number(latest.ts)) >= (110 * 60 * 1000);
+            if ((!data || data.lastAutoSlot !== slotKey) && localLastSlot !== slotKey && minGapOk) {
+              safeSet('r_edu_last_auto_slot', slotKey);
+              try {
+                await fetch(getBroadcastApiBase() + '/lastAutoSlot.json?print=silent', {
                   method: 'PUT',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify(slotKey)
                 });
-                const pick = AUTO_DAILY_REMINDERS[(nowDt.getDate() + (slot === 'PM' ? 1 : 0)) % AUTO_DAILY_REMINDERS.length];
-                await publishBroadcastAlert(pick.title, pick.body, true, true);
+              } catch (eSlot) {}
+              const fallbackPick = AUTO_DAILY_REMINDERS[slotIdx % AUTO_DAILY_REMINDERS.length];
+              let alertTitle = fallbackPick.title;
+              let alertBody = fallbackPick.body;
+              if (drAiConfig && drAiConfig.workerUrl && typeof callDrEducationAi === 'function') {
+                try {
+                  const aiHint = fallbackPick.hint + ' (Date: ' + getLocalYmd(nowDt) + ', Slot ' + (slotIdx + 1) + '/12, make it 100% fresh and unique)';
+                  const aiResp = await callDrEducationAi({ mode: 'broadcast_draft', hint: aiHint });
+                  if (aiResp && aiResp.ok && aiResp.title && aiResp.body) {
+                    alertTitle = aiResp.title;
+                    alertBody = aiResp.body;
+                  }
+                } catch (eAiBc) {}
               }
+              await publishBroadcastAlert(alertTitle, alertBody, true, true);
             }
           }
         } catch (e) {}
@@ -18999,6 +19021,7 @@
         s = s.replace(/\\le/g, '≤').replace(/\\ge/g, '≥').replace(/\\neq/g, '≠').replace(/\\pi/g, 'π');
         s = s.replace(/\\([a-zA-Z]+)/g, '$1');
         s = s.replace(/^\s*\*\s+/gm, '• ');
+        s = s.replace(/^#{1,3}\s+(.+)$/gm, '**$1**');
         let safe = escapeHtml(s);
         safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<strong class="font-extrabold text-slate-900">$1</strong>');
         return safe;
@@ -19054,7 +19077,7 @@
             '<div class="rounded-2xl bg-white border border-indigo-100 p-4 text-center space-y-1.5 shadow-sm">' +
               '<div class="text-2xl">&#10024;</div>' +
               '<div class="text-sm font-extrabold text-slate-800">Namaste! DR.Education AI Tutor</div>' +
-              '<div class="text-xs text-slate-500">Maths, Reasoning, GK ya Science ka sawal likho ya <strong>&#128247; Camera Scan</strong> / <strong>&#128444;&#65039; Photo</strong> bhejo — jawab <strong>English + &#2361;&#2367;&#2306;&#2342;&#2368;</strong> dono me milega!</div>' +
+              '<div class="text-xs text-slate-500">English, Hindi ya Hinglish me koi bhi sawal likho ya left side <strong>Scan</strong> icon se photo bhejo — bilkul Gemini jaisa turant aur clear jawab milega!</div>' +
             '</div>';
           return;
         }
@@ -19066,7 +19089,7 @@
             return '<div class="flex justify-end"><div class="max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-600 text-white px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-pre-wrap shadow-sm">' + imgHtml + escapeHtml(m.text) + '</div></div>';
           }
           return '<div class="flex justify-start"><div class="max-w-[92%] rounded-2xl rounded-bl-sm bg-white border border-slate-200 text-slate-800 px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap shadow-sm">' +
-                   '<div class="text-[10px] font-extrabold text-fuchsia-700 mb-1">&#10024; AI Tutor (English + &#2361;&#2367;&#2306;&#2342;&#2368;)</div>' +
+                   '<div class="text-[10px] font-extrabold text-fuchsia-700 mb-1">&#10024; AI Tutor</div>' +
                    formatAiRichText(m.text) +
                  '</div></div>';
         }).join('');
@@ -19212,7 +19235,7 @@
             if (!q && !imgToSend) return;
             if (inp) inp.value = '';
             clearAiPendingImage();
-            const userDisplayTxt = q || 'Is photo wale sawal ko solve karo';
+            const userDisplayTxt = q || 'Photo question';
             aiDoubtMessages.push({
               role: 'user',
               text: userDisplayTxt,
