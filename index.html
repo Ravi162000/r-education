@@ -2299,6 +2299,26 @@
     </div>
   </div>
 
+  <!-- Admin PDF Read / Download Users List Modal -->
+  <div id="pdfActivityUsersModal" class="hidden fixed inset-0 z-[84] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full overflow-hidden shadow-2xl animate-fade-in max-h-[82vh] flex flex-col">
+      <div id="pdfActivityUsersHeader" class="bg-gradient-to-r from-indigo-700 to-indigo-600 text-white px-4 py-3 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="pdfActivityUsersTitle" class="text-sm sm:text-base font-extrabold flex items-center gap-1.5">Read By</h3>
+          <p id="pdfActivityUsersSub" class="text-[11px] text-white/80 truncate mt-0.5"></p>
+        </div>
+        <button id="closePdfActivityUsersModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition shrink-0">&#10005;</button>
+      </div>
+      <div class="p-3.5 overflow-y-auto flex-1">
+        <div id="pdfActivityUsersLoading" class="hidden text-center py-2 text-[11px] font-semibold text-slate-400">Syncing latest users...</div>
+        <div id="pdfActivityUsersList" class="space-y-1.5"></div>
+        <div id="pdfActivityUsersEmpty" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4 text-center text-xs font-semibold text-slate-500">
+          Abhi tak kisi user ka naam record nahi hua hai.
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Admin Broadcast Notification & Auto Daily Reminder Modal -->
   <div id="adminViewAlertModal" class="hidden fixed inset-0 z-[83] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-fade-in">
@@ -5764,16 +5784,18 @@
                 (state.isAdmin
                   ? (function () {
                       const st = (state.pdfStats && state.pdfStats[pdf.id]) ? state.pdfStats[pdf.id] : {};
-                      const opens = Number(st.studentOpens || 0);
-                      const dls = Number(st.studentDownloads || 0);
-                      return '<span title="Students Opened / Read in App" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold">' +
+                      const openedByCnt = (st.openedBy && typeof st.openedBy === 'object') ? Object.keys(st.openedBy).length : 0;
+                      const downloadedByCnt = (st.downloadedBy && typeof st.downloadedBy === 'object') ? Object.keys(st.downloadedBy).length : 0;
+                      const opens = Math.max(Number(st.studentOpens || 0), openedByCnt);
+                      const dls = Math.max(Number(st.studentDownloads || 0), downloadedByCnt);
+                      return '<button type="button" data-action="stat-opens" title="Tap to see who read this PDF" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200 text-[11px] font-bold cursor-pointer transition">' +
                                '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>' +
                                opens +
-                             '</span>' +
-                             '<span title="Students Downloaded / Saved to Gallery" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">' +
+                             '</button>' +
+                             '<button type="button" data-action="stat-downloads" title="Tap to see who downloaded this PDF" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer transition">' +
                                '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>' +
                                dls +
-                             '</span>';
+                             '</button>';
                     })()
                   : '') +
                 renameBtnHtml +
@@ -5794,6 +5816,24 @@
           });
 
           if (state.isAdmin) {
+            const statOpensBtn = card.querySelector('[data-action="stat-opens"]');
+            const statDownloadsBtn = card.querySelector('[data-action="stat-downloads"]');
+            if (statOpensBtn) {
+              statOpensBtn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                if (typeof openPdfActivityUsersModal === 'function') {
+                  openPdfActivityUsersModal(pdf, 'open');
+                }
+              });
+            }
+            if (statDownloadsBtn) {
+              statDownloadsBtn.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                if (typeof openPdfActivityUsersModal === 'function') {
+                  openPdfActivityUsersModal(pdf, 'download');
+                }
+              });
+            }
             const upBtn = card.querySelector('[data-move-up]');
             const dnBtn = card.querySelector('[data-move-down]');
             const posBtn = card.querySelector('[data-move-pos]');
@@ -12683,6 +12723,10 @@
               if (silentRender && state.isAdmin && typeof renderPdfs === 'function') {
                 renderPdfs();
               }
+              if (state.isAdmin && !window._pdfUsersBackfillDone && typeof backfillAllPdfActivityUsersFromCloud === 'function') {
+                window._pdfUsersBackfillDone = true;
+                backfillAllPdfActivityUsersFromCloud().catch(function () {});
+              }
             }
           }
         } catch (e) {}
@@ -12729,13 +12773,13 @@
             if (!pRes.ok) {
               const gRes = await fetch(stUrl + '?t=' + now, { cache: 'no-store' });
               const prevSt = (gRes.ok ? await gRes.json() : null) || {};
-              const nextSt = {
+              const nextSt = Object.assign({}, prevSt, {
                 id: pdf.id,
                 title: pdf.title || prevSt.title || 'PDF',
                 studentOpens: Number(prevSt.studentOpens || 0) + (actionType === 'gallery' ? 0 : 1),
                 studentDownloads: Number(prevSt.studentDownloads || 0) + (actionType === 'gallery' ? 1 : 0),
                 lastUpdated: now
-              };
+              });
               await fetch(stUrl, {
                 method: 'PUT',
                 keepalive: true,
@@ -12746,8 +12790,33 @@
           } catch (e) {}
         }
 
+        // 2b. Record per-user name + role (student/admin) under /r_edu_pdf_stats/<pdfId>/openedBy or downloadedBy
+        const uName = (state.activeUser && state.activeUser.name)
+          ? state.activeUser.name
+          : ((state.studentUser && state.studentUser.name)
+            ? state.studentUser.name
+            : ((state.isAdmin && state.savedAdmin && state.savedAdmin.name) ? state.savedAdmin.name : (state.isAdmin ? 'Admin' : '')));
+        if (uName) {
+          try {
+            const actorKey = normalizeUserKey(uName);
+            const actorField = actionType === 'gallery' ? 'downloadedBy' : 'openedBy';
+            const actorRole = state.isAdmin ? 'admin' : 'student';
+            const actorEntry = { name: String(uName).trim(), role: actorRole, at: now };
+            if (!curStat[actorField] || typeof curStat[actorField] !== 'object') curStat[actorField] = {};
+            curStat[actorField][actorKey] = actorEntry;
+            state.pdfStats[pdf.id] = curStat;
+            safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
+            const actorUrl = baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pdf.id) + '/' + actorField + '/' + encodeURIComponent(actorKey) + '.json';
+            fetch(actorUrl, {
+              method: 'PUT',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(actorEntry)
+            }).catch(function () {});
+          } catch (e) {}
+        }
+
         // 3. Log PDF activity per-date under active user's profile (PATCH so sessions/dailyUsage are never overwritten)
-        const uName = (state.activeUser && state.activeUser.name) ? state.activeUser.name : ((state.studentUser && state.studentUser.name) ? state.studentUser.name : '');
         if (uName) {
           try {
             const uKey = normalizeUserKey(uName);
@@ -12803,6 +12872,252 @@
           } catch (e) {}
         }
       }
+
+      function normPdfTitleKey(t) {
+        return String(t || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      function collectPdfActivityUsersForPdf(pdf, mode, extraStatObj) {
+        const isDownload = mode === 'download';
+        const fieldKey = isDownload ? 'downloadedBy' : 'openedBy';
+        const merged = {};
+        const pdfIdStr = String(pdf && pdf.id ? pdf.id : '');
+        const pdfTitleNorm = normPdfTitleKey(pdf && pdf.title ? pdf.title : '');
+
+        function upsertEntry(rawName, rawRole, rawAt) {
+          const cleanName = String(rawName || '').trim();
+          if (!cleanName) return;
+          const k = normalizeUserKey(cleanName);
+          if (!k) return;
+          const roleNorm = String(rawRole || '').toLowerCase() === 'admin' ? 'admin' : 'student';
+          const atNum = Number(rawAt || 0);
+          if (!merged[k]) {
+            merged[k] = { key: k, name: cleanName, role: roleNorm, at: atNum };
+          } else {
+            if (roleNorm === 'admin') merged[k].role = 'admin';
+            if (atNum > merged[k].at) merged[k].at = atNum;
+          }
+        }
+
+        // Source 1: state.pdfStats[pdf.id][openedBy/downloadedBy] & fresh cloud stat
+        const statSources = [];
+        if (state.pdfStats && state.pdfStats[pdfIdStr]) statSources.push(state.pdfStats[pdfIdStr]);
+        if (extraStatObj && typeof extraStatObj === 'object') statSources.push(extraStatObj);
+        statSources.forEach(function (stObj) {
+          const mapObj = stObj && stObj[fieldKey];
+          if (mapObj && typeof mapObj === 'object') {
+            Object.keys(mapObj).forEach(function (k) {
+              const rec = mapObj[k];
+              if (rec && rec.name) upsertEntry(rec.name, rec.role, rec.at);
+            });
+          }
+        });
+
+        // Source 2: Historical + current per-user pdfLogs from registeredUsersList (/r_edu_users)
+        (Array.isArray(registeredUsersList) ? registeredUsersList : []).forEach(function (u) {
+          if (!u || !u.name) return;
+          let logs = [];
+          if (Array.isArray(u.pdfLogs)) logs = u.pdfLogs;
+          else if (u.pdfLogs && typeof u.pdfLogs === 'object') logs = Object.values(u.pdfLogs);
+          for (let i = 0; i < logs.length; i++) {
+            const l = logs[i];
+            if (!l) continue;
+            const idMatch = pdfIdStr && l.pdfId && String(l.pdfId) === pdfIdStr;
+            const titleMatch = pdfTitleNorm && l.title && normPdfTitleKey(l.title) === pdfTitleNorm;
+            if (!idMatch && !titleMatch) continue;
+            const actStr = String(l.action || '').toLowerCase();
+            const logIsDownload = actStr.indexOf('download') !== -1 || actStr.indexOf('gallery') !== -1;
+            if (isDownload ? logIsDownload : !logIsDownload) {
+              upsertEntry(u.name, u.role, l.at || u.lastActiveAt || 0);
+            }
+          }
+        });
+
+        return Object.keys(merged).map(function (k) { return merged[k]; }).sort(function (a, b) {
+          return (b.at || 0) - (a.at || 0) || a.name.localeCompare(b.name);
+        });
+      }
+
+      function renderPdfActivityUsersListHtml(users) {
+        const listEl = document.getElementById('pdfActivityUsersList');
+        const emptyEl = document.getElementById('pdfActivityUsersEmpty');
+        if (!listEl || !emptyEl) return;
+        if (!users || users.length === 0) {
+          listEl.innerHTML = '';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+        emptyEl.classList.add('hidden');
+        listEl.innerHTML = users.map(function (u) {
+          const isAdm = u.role === 'admin';
+          const roleClass = isAdm
+            ? 'bg-indigo-100 text-indigo-700 border border-indigo-200'
+            : 'bg-slate-200/80 text-slate-600 border border-slate-200';
+          const roleText = isAdm ? 'admin' : 'student';
+          return '<div class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-50 border border-slate-100">' +
+                   '<span class="text-sm font-semibold text-slate-800 truncate">' + escapeHtml(u.name) + '</span>' +
+                   '<span class="text-[9px] leading-none font-semibold px-1.5 py-0.5 rounded ' + roleClass + ' shrink-0">' + roleText + '</span>' +
+                 '</div>';
+        }).join('');
+      }
+
+      async function backfillAllPdfActivityUsersFromCloud() {
+        try {
+          if (!state.isAdmin) return;
+          if (typeof fetchRegisteredUsers === 'function') {
+            await fetchRegisteredUsers();
+          }
+          const users = Array.isArray(registeredUsersList) ? registeredUsersList : [];
+          if (!users.length) return;
+          if (!state.pdfStats || typeof state.pdfStats !== 'object') state.pdfStats = {};
+
+          // Map normalized title -> pdf.id for fallback matching
+          const titleToPdfId = {};
+          (Array.isArray(state.pdfs) ? state.pdfs : []).forEach(function (p) {
+            if (p && p.id && p.title) titleToPdfId[normPdfTitleKey(p.title)] = String(p.id);
+          });
+
+          const patchesByPdf = {};
+          users.forEach(function (u) {
+            if (!u || !u.name) return;
+            const uKey = normalizeUserKey(u.name);
+            if (!uKey) return;
+            const uRole = String(u.role || '').toLowerCase() === 'admin' ? 'admin' : 'student';
+            let logs = [];
+            if (Array.isArray(u.pdfLogs)) logs = u.pdfLogs;
+            else if (u.pdfLogs && typeof u.pdfLogs === 'object') logs = Object.values(u.pdfLogs);
+            logs.forEach(function (l) {
+              if (!l) return;
+              let pid = l.pdfId ? String(l.pdfId) : '';
+              if (!pid && l.title) pid = titleToPdfId[normPdfTitleKey(l.title)] || '';
+              if (!pid) return;
+              const actStr = String(l.action || '').toLowerCase();
+              const fieldKey = (actStr.indexOf('download') !== -1 || actStr.indexOf('gallery') !== -1) ? 'downloadedBy' : 'openedBy';
+              const curSt = state.pdfStats[pid] || {};
+              const existingMap = (curSt[fieldKey] && typeof curSt[fieldKey] === 'object') ? curSt[fieldKey] : {};
+              if (!existingMap[uKey]) {
+                if (!patchesByPdf[pid]) patchesByPdf[pid] = { openedBy: {}, downloadedBy: {} };
+                const entry = { name: String(u.name).trim(), role: uRole, at: Number(l.at || u.lastActiveAt || Date.now()) };
+                patchesByPdf[pid][fieldKey][uKey] = entry;
+                if (!state.pdfStats[pid]) state.pdfStats[pid] = { id: pid, title: l.title || 'PDF', studentOpens: 0, studentDownloads: 0 };
+                if (!state.pdfStats[pid][fieldKey]) state.pdfStats[pid][fieldKey] = {};
+                state.pdfStats[pid][fieldKey][uKey] = entry;
+              }
+            });
+          });
+
+          const cfg = getCloudConfig();
+          const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+          const pids = Object.keys(patchesByPdf);
+          if (pids.length > 0) {
+            safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
+            if (typeof renderPdfs === 'function') renderPdfs();
+            for (let i = 0; i < pids.length; i++) {
+              const pid = pids[i];
+              const pObj = patchesByPdf[pid];
+              if (Object.keys(pObj.openedBy).length > 0) {
+                fetch(baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pid) + '/openedBy.json', {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(pObj.openedBy)
+                }).catch(function () {});
+              }
+              if (Object.keys(pObj.downloadedBy).length > 0) {
+                fetch(baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pid) + '/downloadedBy.json', {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(pObj.downloadedBy)
+                }).catch(function () {});
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      async function openPdfActivityUsersModal(pdf, mode) {
+        if (!state.isAdmin || !pdf || !pdf.id) return;
+        const modal = document.getElementById('pdfActivityUsersModal');
+        const header = document.getElementById('pdfActivityUsersHeader');
+        const titleEl = document.getElementById('pdfActivityUsersTitle');
+        const subEl = document.getElementById('pdfActivityUsersSub');
+        const loadingEl = document.getElementById('pdfActivityUsersLoading');
+        if (!modal) return;
+
+        const isDownload = mode === 'download';
+        if (header) {
+          header.className = isDownload
+            ? 'bg-gradient-to-r from-emerald-700 to-teal-600 text-white px-4 py-3 flex items-center justify-between gap-2'
+            : 'bg-gradient-to-r from-indigo-700 to-indigo-600 text-white px-4 py-3 flex items-center justify-between gap-2';
+        }
+        if (titleEl) {
+          titleEl.innerHTML = isDownload
+            ? '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg> Downloaded By'
+            : '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg> Read By';
+        }
+        if (subEl) subEl.textContent = pdf.title || 'PDF';
+
+        // 1. Instant render from local cache
+        const initialUsers = collectPdfActivityUsersForPdf(pdf, mode, null);
+        renderPdfActivityUsersListHtml(initialUsers);
+        if (loadingEl) loadingEl.classList.remove('hidden');
+        modal.classList.remove('hidden');
+
+        // 2. Live sync from Firebase (/r_edu_pdf_stats/<pdfId> + /r_edu_users) & auto-backfill missing past users
+        try {
+          const cfg = getCloudConfig();
+          const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+          const stUrl = baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pdf.id) + '.json?t=' + Date.now();
+          const results = await Promise.all([
+            fetch(stUrl, { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
+            (typeof fetchRegisteredUsers === 'function') ? fetchRegisteredUsers().catch(function () {}) : Promise.resolve()
+          ]);
+          const freshStat = results[0];
+          if (freshStat && typeof freshStat === 'object') {
+            if (!state.pdfStats || typeof state.pdfStats !== 'object') state.pdfStats = {};
+            state.pdfStats[pdf.id] = freshStat;
+            safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
+          }
+          const finalUsers = collectPdfActivityUsersForPdf(pdf, mode, freshStat);
+          renderPdfActivityUsersListHtml(finalUsers);
+
+          // Auto-backfill any historical users found in /r_edu_users into /r_edu_pdf_stats/<pdfId>/<fieldKey>
+          const fieldKey = isDownload ? 'downloadedBy' : 'openedBy';
+          const existingMap = (freshStat && freshStat[fieldKey] && typeof freshStat[fieldKey] === 'object') ? freshStat[fieldKey] : {};
+          const patchPayload = {};
+          finalUsers.forEach(function (u) {
+            if (!existingMap[u.key]) {
+              patchPayload[u.key] = { name: u.name, role: u.role, at: u.at || Date.now() };
+            }
+          });
+          if (Object.keys(patchPayload).length > 0) {
+            if (!state.pdfStats[pdf.id]) state.pdfStats[pdf.id] = { id: pdf.id, title: pdf.title || 'PDF', studentOpens: 0, studentDownloads: 0 };
+            if (!state.pdfStats[pdf.id][fieldKey]) state.pdfStats[pdf.id][fieldKey] = {};
+            Object.assign(state.pdfStats[pdf.id][fieldKey], patchPayload);
+            safeSet(STORAGE_KEY_PDF_STATS, state.pdfStats);
+            fetch(baseUrl + '/r_edu_pdf_stats/' + encodeURIComponent(pdf.id) + '/' + fieldKey + '.json', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(patchPayload)
+            }).catch(function () {});
+          }
+        } catch (e) {
+        } finally {
+          if (loadingEl) loadingEl.classList.add('hidden');
+        }
+      }
+
+      (function bindPdfActivityUsersModalEvents() {
+        const modal = document.getElementById('pdfActivityUsersModal');
+        const closeBtn = document.getElementById('closePdfActivityUsersModal');
+        if (closeBtn && modal) {
+          closeBtn.addEventListener('click', function () { modal.classList.add('hidden'); });
+        }
+        if (modal) {
+          modal.addEventListener('click', function (e) {
+            if (e.target === modal) modal.classList.add('hidden');
+          });
+        }
+      })();
 
       function getUsersApiBase() {
         const cfg = getCloudConfig();
