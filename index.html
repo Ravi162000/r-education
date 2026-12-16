@@ -1957,7 +1957,7 @@
   </div>
 
   <!-- Live Direct Camera Capture Modal (Opens Phone Camera Directly) -->
-  <div id="liveCameraModal" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+  <div id="liveCameraModal" class="hidden fixed inset-0 z-[110] bg-black flex flex-col">
     <div class="px-4 py-3 flex items-center justify-between text-white bg-black/80">
       <span class="text-sm font-bold">DR.Education Camera</span>
       <div class="flex items-center gap-2">
@@ -11940,25 +11940,60 @@
         document.getElementById('liveCameraModal').classList.add('hidden');
       }
 
-      async function launchDirectPhoneCamera() {
+      let liveCameraOnCapture = null;
+      let liveCameraFallbackInputId = 'chatCameraInput';
+
+      async function launchDirectPhoneCamera(options) {
+        if (options && typeof options === 'object') {
+          liveCameraOnCapture = typeof options.onCapture === 'function' ? options.onCapture : null;
+          liveCameraFallbackInputId = options.fallbackInputId || 'chatCameraInput';
+          // In v2.2.3+ Android APK, launch the phone's real native Camera app via MediaStore.ACTION_IMAGE_CAPTURE
+          if (options.preferNativeApkCamera && window.REducationAndroid && typeof window.REducationAndroid.supportsNativeCameraCapture === 'function' && window.REducationAndroid.supportsNativeCameraCapture()) {
+            const natInp = document.getElementById(liveCameraFallbackInputId);
+            if (natInp) {
+              natInp.value = '';
+              natInp.click();
+              return;
+            }
+          }
+        } else if (options !== '__flip__') {
+          liveCameraOnCapture = null;
+          liveCameraFallbackInputId = 'chatCameraInput';
+        }
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           try {
             if (liveCameraStream) {
               liveCameraStream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
             }
-            liveCameraStream = await navigator.mediaDevices.getUserMedia({
-              video: { facingMode: { ideal: cameraFacingMode } },
-              audio: false
-            });
+            try {
+              liveCameraStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: cameraFacingMode } },
+                audio: false
+              });
+            } catch (firstErr) {
+              liveCameraStream = await navigator.mediaDevices.getUserMedia({
+                video: true,
+                audio: false
+              });
+            }
             const vid = document.getElementById('liveCameraVideo');
             vid.srcObject = liveCameraStream;
             document.getElementById('liveCameraModal').classList.remove('hidden');
+            try { await vid.play(); } catch (playErr) {}
             return;
           } catch (err) {
-            // Fall back to native Android/iOS camera input if getUserMedia is restricted
+            // If running inside older APK where capture input opens Gallery, guide user to allow Camera permission
+            if (typeof window.REducationAndroid !== 'undefined' && !(typeof window.REducationAndroid.supportsNativeCameraCapture === 'function' && window.REducationAndroid.supportsNativeCameraCapture())) {
+              showToast('Camera permission allow karein (Settings > Apps > DR.Education > Permissions > Camera) ya naya APK install karein');
+              return;
+            }
           }
         }
-        document.getElementById('chatCameraInput').click();
+        const fbInp = document.getElementById(liveCameraFallbackInputId || 'chatCameraInput');
+        if (fbInp) {
+          fbInp.value = '';
+          fbInp.click();
+        }
       }
 
       document.getElementById('btnPermDeny').addEventListener('click', function () {
@@ -11986,13 +12021,15 @@
 
       document.getElementById('btnFlipCamera').addEventListener('click', function () {
         cameraFacingMode = (cameraFacingMode === 'environment') ? 'user' : 'environment';
-        launchDirectPhoneCamera();
+        launchDirectPhoneCamera('__flip__');
       });
 
       document.getElementById('btnCaptureLivePhoto').addEventListener('click', function () {
         const vid = document.getElementById('liveCameraVideo');
         if (!vid || !vid.videoWidth) return;
-        const maxDim = 960;
+        const cb = liveCameraOnCapture;
+        const maxDim = cb ? 1280 : 960;
+        const quality = cb ? 0.78 : 0.58;
         let w = vid.videoWidth;
         let h = vid.videoHeight;
         if (w > maxDim || h > maxDim) {
@@ -12004,8 +12041,13 @@
         c.height = h;
         const ctx = c.getContext('2d');
         ctx.drawImage(vid, 0, 0, w, h);
-        const compressed = c.toDataURL('image/jpeg', 0.58);
+        const compressed = c.toDataURL('image/jpeg', quality);
+        liveCameraOnCapture = null;
         stopLiveCamera();
+        if (typeof cb === 'function') {
+          cb({ dataUrl: compressed, base64: compressed.split(',')[1] || '', mimeType: 'image/jpeg' });
+          return;
+        }
         chatState.pendingPhotoDataUrl = compressed;
         document.getElementById('chatPhotoPreviewImg').src = compressed;
         document.getElementById('chatPhotoPreviewBar').classList.remove('hidden');
@@ -20027,6 +20069,7 @@
         if (btnSheetPhotos && galInp) {
           btnSheetPhotos.addEventListener('click', function () {
             if (scanSheet) scanSheet.classList.add('hidden');
+            galInp.value = '';
             galInp.click();
           });
           galInp.addEventListener('change', function () {
@@ -20036,7 +20079,24 @@
         if (btnSheetCamera && camInp) {
           btnSheetCamera.addEventListener('click', function () {
             if (scanSheet) scanSheet.classList.add('hidden');
-            camInp.click();
+            cameraFacingMode = 'environment';
+            if (typeof launchDirectPhoneCamera === 'function') {
+              launchDirectPhoneCamera({
+                preferNativeApkCamera: true,
+                fallbackInputId: 'aiDoubtCameraInput',
+                onCapture: function (comp) {
+                  aiPendingImage = comp;
+                  const bar = document.getElementById('aiDoubtImgPreviewBar');
+                  const thumb = document.getElementById('aiDoubtImgPreviewThumb');
+                  if (thumb) thumb.src = comp.dataUrl;
+                  if (bar) bar.classList.remove('hidden');
+                  showToast('Camera photo ready!');
+                }
+              });
+            } else {
+              camInp.value = '';
+              camInp.click();
+            }
           });
           camInp.addEventListener('change', function () {
             if (camInp.files && camInp.files[0]) handleAiPhotoSelected(camInp.files[0]);
