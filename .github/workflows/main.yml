@@ -131,8 +131,8 @@ jobs:
                   applicationId "com.reducation.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 5
-                  versionName "2.2.1"
+                  versionCode 6
+                  versionName "2.2.2"
               }
 
               signingConfigs {
@@ -443,6 +443,97 @@ jobs:
                                   sp.edit().putLong("last_chat_ts", maxChatTs).apply();
                               }
                           }
+
+                          // 3. Check for Manual & Auto Study Broadcast Alerts (Works even when app is CLOSED!)
+                          String bcRaw = httpGet(FIREBASE_BASE + "/r_edu_broadcast/latest.json");
+                          if (bcRaw != null && bcRaw.startsWith("{")) {
+                              JSONObject bc = new JSONObject(bcRaw);
+                              long bcTs = bc.optLong("createdAt", bc.optLong("ts", 0));
+                              String bcTitle = bc.optString("title", "DR.Education Alert");
+                              String bcBody = bc.optString("body", bc.optString("message", ""));
+                              long prevBcTs = sp.getLong("last_bc_ts", 0);
+                              if (prevBcTs > 0 && bcTs > prevBcTs && !bcBody.isEmpty()) {
+                                  NotificationHelper.showHeadsUp(
+                                      getApplicationContext(),
+                                      bcTitle,
+                                      bcBody,
+                                      "pdf"
+                                  );
+                              }
+                              if (bcTs > prevBcTs) {
+                                  sp.edit().putLong("last_bc_ts", bcTs).apply();
+                              }
+                          }
+
+                          // 4. Check PDF Download Requests in Background (Admin: New Pending | Student: Own Approved/Rejected!)
+                          String userRole = sp.getString("user_role", "Student");
+                          String userKey = sp.getString("user_key", "");
+                          String dlRaw = httpGet(FIREBASE_BASE + "/r_edu_dl_requests.json");
+                          if (dlRaw != null && dlRaw.startsWith("{")) {
+                              JSONObject reqs = new JSONObject(dlRaw);
+                              if ("Admin".equalsIgnoreCase(userRole)) {
+                                  long maxPendTs = 0;
+                                  String pendStu = "";
+                                  String pendPdf = "";
+                                  Iterator<String> rKeys = reqs.keys();
+                                  while (rKeys.hasNext()) {
+                                      JSONObject r = reqs.optJSONObject(rKeys.next());
+                                      if (r == null) continue;
+                                      if (!"pending".equalsIgnoreCase(r.optString("status", ""))) continue;
+                                      long ts = r.optLong("createdAt", 0);
+                                      if (ts > maxPendTs) {
+                                          maxPendTs = ts;
+                                          pendStu = r.optString("userName", "Student");
+                                          pendPdf = r.optString("pdfTitle", "PDF Notes");
+                                      }
+                                  }
+                                  long prevPendTs = sp.getLong("last_dl_pend_ts", 0);
+                                  if (prevPendTs > 0 && maxPendTs > prevPendTs) {
+                                      NotificationHelper.showHeadsUp(
+                                          getApplicationContext(),
+                                          "New PDF Download Request",
+                                          pendStu + " requested "" + pendPdf + """,
+                                          "pdf"
+                                      );
+                                  }
+                                  if (maxPendTs > prevPendTs) {
+                                      sp.edit().putLong("last_dl_pend_ts", maxPendTs).apply();
+                                  }
+                              } else if (!userKey.isEmpty()) {
+                                  long maxDecTs = 0;
+                                  String decStatus = "";
+                                  String decPdf = "";
+                                  Iterator<String> rKeys = reqs.keys();
+                                  while (rKeys.hasNext()) {
+                                      JSONObject r = reqs.optJSONObject(rKeys.next());
+                                      if (r == null) continue;
+                                      if (!userKey.equalsIgnoreCase(r.optString("userKey", ""))) continue;
+                                      String st = r.optString("status", "");
+                                      if (!"approved".equalsIgnoreCase(st) && !"rejected".equalsIgnoreCase(st)) continue;
+                                      long ts = "approved".equalsIgnoreCase(st) ? r.optLong("approvedAt", 0) : r.optLong("rejectedAt", 0);
+                                      if (ts > maxDecTs) {
+                                          maxDecTs = ts;
+                                          decStatus = st;
+                                          decPdf = r.optString("pdfTitle", "PDF Notes");
+                                      }
+                                  }
+                                  long prevDecTs = sp.getLong("last_dl_dec_ts", 0);
+                                  if (prevDecTs > 0 && maxDecTs > prevDecTs) {
+                                      boolean isApp = "approved".equalsIgnoreCase(decStatus);
+                                      NotificationHelper.showHeadsUp(
+                                          getApplicationContext(),
+                                          isApp ? "Download Request Approved!" : "Download Request Rejected",
+                                          isApp
+                                              ? ("Admin approved "" + decPdf + "". Open DR.Education to download 1 time.")
+                                              : ("Your request for "" + decPdf + "" was rejected. You can request again."),
+                                          "pdf"
+                                      );
+                                  }
+                                  if (maxDecTs > prevDecTs) {
+                                      sp.edit().putLong("last_dl_dec_ts", maxDecTs).apply();
+                                  }
+                              }
+                          }
                       } catch (Exception ignored) {
                       } finally {
                           jobFinished(params, false);
@@ -503,6 +594,17 @@ jobs:
                   @JavascriptInterface
                   public void showNotification(String title, String body, String type) {
                       NotificationHelper.showHeadsUp(getApplicationContext(), title, body, type);
+                  }
+
+                  @JavascriptInterface
+                  public void setUserSession(String userKey, String role) {
+                      try {
+                          getSharedPreferences("r_edu_bg_notif_prefs", MODE_PRIVATE)
+                              .edit()
+                              .putString("user_key", userKey != null ? userKey : "")
+                              .putString("user_role", role != null ? role : "Student")
+                              .apply();
+                      } catch (Exception ignored) {}
                   }
 
                   @JavascriptInterface
