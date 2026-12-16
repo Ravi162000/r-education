@@ -2684,18 +2684,24 @@
           <div class="flex flex-wrap gap-1.5">
             <button type="button" data-bc-tpl="revision" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-bold text-amber-800 transition">&#128293; 10-Min Revision</button>
             <button type="button" data-bc-tpl="newpdf" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-bold text-indigo-800 transition">&#128218; New Notes Alert</button>
+            <button type="button" data-bc-tpl="dailyquiz" class="px-2.5 py-1 rounded-lg bg-violet-50 hover:bg-violet-100 border border-violet-200 text-[11px] font-bold text-violet-800 transition">&#9889; Daily Quiz &amp; Rank</button>
             <button type="button" data-bc-tpl="streak" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-800 transition">&#127919; Evening Target</button>
             <button type="button" data-bc-tpl="comeback" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[11px] font-bold text-rose-800 transition">&#128170; Motivation Push</button>
           </div>
         </div>
 
         <form id="adminBroadcastForm" class="space-y-3">
+          <!-- Topic-Based AI Alert Writer -->
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold text-indigo-900">&#10024; AI se Alert Likhwao (Topic batayein)</span>
+              <button id="btnAiDraftBroadcast" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-[11px] font-extrabold shadow-sm transition shrink-0">&#10024; AI se Alert Banao</button>
+            </div>
+            <input id="broadcastAiTopicInput" type="text" maxlength="180" placeholder="e.g., Aaj ka Daily Quiz lagao aur Rank dekho / Naya HSSC PDF aaya hai..." class="w-full px-3 py-1.5 rounded-lg border border-indigo-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <p class="text-[10px] text-indigo-700/80 leading-snug">Topic likh kar button dabayein — AI Alert Title &amp; Message khud likh dega, aap edit karke bhej sakte hain.</p>
+          </div>
           <div>
             <label for="broadcastTitleInput" class="block text-xs font-bold text-slate-700 mb-1">Alert Title *</label>
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="text-[11px] font-bold text-indigo-700">Quick AI Draft</span>
-              <button id="btnAiDraftBroadcast" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-[11px] font-extrabold shadow-sm transition">&#10024; AI se Alert Banao</button>
-            </div>
             <input id="broadcastTitleInput" type="text" required maxlength="160" placeholder="e.g., 🔥 Daily Study Reminder" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
@@ -19365,18 +19371,18 @@
       }
 
       const AUTO_DAILY_REMINDERS = [
-        { hint: 'Midnight quick 5-min static GK revision before sleep', title: '🌙 Night Quick GK Recap', body: 'Sone se pehle 5 minute ka Static GK revision zaroor karein — SSC/HSSC me direct sawal aate hain!' },
-        { hint: 'Late night calm revision quote & tomorrow plan', title: '✨ Kal Ka Study Plan Ready?', body: 'Kal ke liye 1 Maths aur 1 GK topic fix kar lein — roz ki chhoti planning bada result laati hai.' },
-        { hint: 'Early dawn 4 AM - 6 AM Brahmamuhurta focus study boost', title: '🌅 Early Bird Study Boost', body: 'Subah ka shaant samay padhai ke liye best hota hai! Aaj 1 PDF notes ya Haryana GK revise karein.' },
-        { hint: 'Morning 6 AM - 8 AM fresh start & daily streak target', title: '☀️ Good Morning Study Target', body: 'Naye din ki shuruat 10-minute revision se karein aur apni Daily Study Streak aage badhayein!' },
-        { hint: 'Morning 8 AM - 10 AM Maths & Reasoning practice reminder', title: '🧮 Maths & Reasoning Practice', body: 'Aaj Maths ke 10 questions aur Reasoning ki 1 short trick zaroor practice karein!' },
-        { hint: 'Mid-morning 10 AM - 12 PM Haryana GK & India GK booster', title: '📚 Haryana & India GK Booster', body: 'DR.Education par naye GK PDFs ready hain — 10 min nikaal kar important facts revise karein!' },
-        { hint: 'Noon 12 PM - 2 PM Current Affairs & Science quick check', title: '⚡ Noon Current Affairs Check', body: 'Dopahar ke break me 1 Science ya Current Affairs topic revise karke apni taiyari mazboot karein!' },
-        { hint: 'Afternoon 2 PM - 4 PM Video Class & concept clarity reminder', title: '🎬 Afternoon Concept Class', body: 'Kisi ek weak topic ki Video Class dekh kar uska concept aaj hi pakka kar lein!' },
-        { hint: 'Evening 4 PM - 6 PM Mock Test & speed accuracy challenge', title: '📝 Evening Mock Test Time', body: 'Shaam ko 1 chhota Mock Test ya Daily Quiz dekar apni speed aur accuracy check karein!' },
-        { hint: 'Evening 6 PM - 8 PM AI Tutor doubt solving & formula revision', title: '✨ AI Tutor se Doubts Clear Karein', body: 'Koi bhi Maths ya GK ka doubt atka ho to abhi AI Tutor me pooch kar clear kar lein!' },
-        { hint: 'Night 8 PM - 10 PM daily target & streak completion alert', title: '🔥 Daily Streak Complete Karein', body: 'Din khatam hone se pehle 10-minute revision complete karke apni study streak save rakhein!' },
-        { hint: 'Late evening 10 PM - 12 AM calm revision & motivation', title: '🎯 Aaj Ki Mehnat Kal Ka Selection', body: 'Aaj jitna padha hai uska 5-minute quick recap zaroor karein — consistency hi selection dilati hai!' }
+        { hint: 'Midnight quick 5-min PDF Notes static GK revision before sleep', title: '🌙 Night Quick PDF Recap', body: 'Sone se pehle PDF Notes section se 5 minute ka Static GK revision zaroor karein — SSC/HSSC me direct sawal aate hain!' },
+        { hint: 'Late night calm study plan using PDF Notes & My Revision', title: '✨ Kal Ka Study Plan Ready?', body: 'Kal ke liye PDF Notes se 1 Maths aur 1 GK topic fix kar lein — roz ki chhoti planning bada result laati hai.' },
+        { hint: 'Early dawn 4 AM - 6 AM Brahmamuhurta PDF Notes focus study boost', title: '🌅 Early Bird PDF Study Boost', body: 'Subah ka shaant samay padhai ke liye best hota hai! Abhi PDF Notes open karke 1 topic ya Haryana GK revise karein.' },
+        { hint: 'Morning 6 AM - 8 AM Daily Current Affairs headlines & 10Q Daily Quiz rank check', title: '📰 Morning Current Affairs & Quiz', body: 'Aaj ki Daily Current Affairs headlines padhein aur 10Q Daily Quiz dekar apne Marks aur Live Rank check karein!' },
+        { hint: 'Morning 8 AM - 10 AM Maths & Reasoning PDF Notes + AI Tutor doubt solving', title: '🧮 Maths & Reasoning PDF Practice', body: 'PDF Notes se Maths & Reasoning revise karein — kisi bhi sawal me atkein to 24x7 AI Tutor me photo ya text bhej kar solution paayein!' },
+        { hint: 'Mid-morning 10 AM - 12 PM Haryana GK & India GK PDF Notes booster', title: '📚 Haryana & India GK PDF Booster', body: 'DR.Education ke PDF Notes section me important GK PDFs ready hain — 10 min nikaal kar revise karein!' },
+        { hint: 'Noon 12 PM - 2 PM 10Q Daily Quiz attempt & live leaderboard rank check', title: '⚡ Aaj Ka 10Q Daily Quiz Lagaya?', body: 'Dopahar ke break me Daily Current Affairs ka 10Q Daily Quiz zaroor dein aur dekhein aapke kitne marks aur kaunsi rank aayi!' },
+        { hint: 'Afternoon 2 PM - 4 PM PDF Notes deep study & 24x7 AI Tutor concept clarity', title: '📖 Afternoon PDF & AI Tutor Session', body: 'Kisi ek weak topic ke PDF Notes padhein aur agar koi concept samajh na aaye to turant AI Tutor se pooch kar pakka kar lein!' },
+        { hint: 'Evening 4 PM - 6 PM 10Q Daily Quiz & Leaderboard Rank challenge', title: '🏆 Evening Daily Quiz Rank Challenge', body: 'Shaam ko 10Q Daily Quiz attempt karke apni taiyari parkhein aur Live Rank leaderboard me Top par aane ki koshish karein!' },
+        { hint: 'Evening 6 PM - 8 PM 24x7 AI Tutor doubt solving & formula revision', title: '✨ AI Tutor se Doubts Clear Karein', body: 'Koi bhi Maths, Reasoning ya GK ka doubt atka ho to abhi 24x7 AI Tutor me photo click karke ya likh kar clear kar lein!' },
+        { hint: 'Night 8 PM - 10 PM PDF Notes revision, Daily Quiz & Study Streak completion', title: '🔥 Daily Streak Complete Karein', body: 'Din khatam hone se pehle 1 PDF Notes revise karein ya 10Q Daily Quiz dekar apni Daily Study Streak save rakhein!' },
+        { hint: 'Late evening 10 PM - 12 AM calm PDF revision & exam tracker motivation', title: '🎯 Aaj Ki Mehnat Kal Ka Selection', body: 'Aaj jo PDF Notes aur Current Affairs padhe hain unka 5-minute quick recap zaroor karein — consistency hi selection dilati hai!' }
       ];
 
       function getBroadcastApiBase() {
@@ -19669,7 +19675,7 @@
               let alertBody = fallbackPick.body;
               if (drAiConfig && drAiConfig.workerUrl && typeof callDrEducationAi === 'function') {
                 try {
-                  const aiHint = fallbackPick.hint + ' (Date: ' + getLocalYmd(nowDt) + ', Slot ' + (slotIdx + 1) + '/12, make it 100% fresh and unique)';
+                  const aiHint = fallbackPick.hint + ' | ONLY promote PDF Notes, AI Tutor, Daily Current Affairs, 10Q Daily Quiz (Marks/Rank) or Streak. NEVER mention Video Classes or Mock Tests. Slot ' + (slotIdx + 1) + '/12';
                   const aiResp = await callDrEducationAi({ mode: 'broadcast_draft', hint: aiHint });
                   if (aiResp && aiResp.ok && aiResp.title && aiResp.body) {
                     alertTitle = aiResp.title;
@@ -19715,10 +19721,11 @@
           const tInp = document.getElementById('broadcastTitleInput');
           const mInp = document.getElementById('broadcastMsgInput');
           const map = {
-            revision: ['🔥 Daily 10-Min Revision', 'Aaj ka 10-minute revision baaki hai! SSC/HSSC ka naya PDF padh lo — DR.Education'],
-            newpdf: ['📚 New Study Notes Uploaded!', 'Naye important Exam PDFs aur Notes add ho gaye hain — abhi open karke revise karein!'],
-            streak: ['🎯 Evening Study Target', 'Shaam ka study target complete karein! 1 PDF ya Video Class dekh kar apni daily streak aage badhayein!'],
-            comeback: ['💪 Padhai Rukni Nahi Chahiye!', 'Aaj sirf 10 minute DR.Education par revision kar lo — har din ki chhoti mehnat hi selection dilati hai!']
+            revision: ['🔥 Daily 10-Min PDF Revision', 'Aaj ka 10-minute revision baaki hai! PDF Notes open karke SSC/HSSC ka 1 topic revise kar lo — DR.Education'],
+            newpdf: ['📚 New Study Notes Uploaded!', 'PDF Notes section me naye important Exam PDFs aur Notes add ho gaye hain — abhi open karke padhein!'],
+            dailyquiz: ['⚡ Aaj Ka 10Q Daily Quiz Live Hai!', 'Aaj ke Current Affairs padhein aur 10Q Daily Quiz dekar apne Marks aur Live Rank check karein — DR.Education'],
+            streak: ['🎯 Evening Study Target', 'Shaam ka study target complete karein! 1 PDF Notes padh kar ya 10Q Daily Quiz dekar apni daily streak aage badhayein!'],
+            comeback: ['💪 Padhai Rukni Nahi Chahiye!', 'Aaj sirf 10 minute DR.Education par PDF Notes padh lo ya AI Tutor se doubts clear karo — consistency hi selection dilati hai!']
           };
           if (map[k] && tInp && mInp) {
             tInp.value = map[k][0];
@@ -20365,29 +20372,39 @@
         const btnAiDaily = document.getElementById('btnAiDailyGk5');
         if (btnAiDaily) btnAiDaily.addEventListener('click', function () { triggerAiMockTestGen(true); });
 
-        // Admin 1-Click AI Broadcast Alert Draft
+        // Admin Topic-Based AI Broadcast Alert Writer (fills both Title & Message for easy editing)
         const btnAiBc = document.getElementById('btnAiDraftBroadcast');
         if (btnAiBc) {
           btnAiBc.addEventListener('click', async function () {
             if (!state.isAdmin) return;
+            const topicInp = document.getElementById('broadcastAiTopicInput');
             const tInp = document.getElementById('broadcastTitleInput');
-            const mInp = document.getElementById('broadcastBodyInput') || document.getElementById('broadcastMessageInput');
+            const mInp = document.getElementById('broadcastMsgInput') || document.getElementById('broadcastBodyInput') || document.getElementById('broadcastMessageInput');
+            const userTopic = (topicInp && topicInp.value.trim()) || (tInp && tInp.value.trim()) || '';
+            const finalHint = userTopic
+              ? (userTopic.slice(0, 145) + ' | Hinglish alert for DR.Education students')
+              : 'PDF Notes, 24x7 AI Tutor & 10Q Daily Quiz (Marks & Live Rank) reminder for SSC/HSSC/Railway. No Video/Mock Test';
             const origHtml = btnAiBc.innerHTML;
             btnAiBc.disabled = true;
-            btnAiBc.textContent = 'Drafting...';
-            const resp = await callDrEducationAi({
-              mode: 'broadcast_draft',
-              hint: (tInp && tInp.value.trim()) ? tInp.value.trim() : 'Daily study motivation & revision reminder for SSC, HSSC & Railway students'
-            });
-            btnAiBc.disabled = false;
-            btnAiBc.innerHTML = origHtml;
-            if (resp.ok) {
-              if (tInp && resp.title) tInp.value = resp.title;
-              if (mInp && resp.body) mInp.value = resp.body;
-              showToast('✨ AI Alert draft ready! Review karke Send karein.');
-            } else {
-              showToast(resp.error || 'AI draft fail hua');
-              if (resp.notConfigured) openAiConfigModal();
+            btnAiBc.textContent = 'Likha ja raha hai...';
+            try {
+              const resp = await callDrEducationAi({
+                mode: 'broadcast_draft',
+                hint: finalHint
+              });
+              if (resp && resp.ok) {
+                if (tInp && resp.title) tInp.value = resp.title;
+                if (mInp && resp.body) mInp.value = resp.body;
+                showToast('✨ AI Alert ready! Chahein to edit karke Send karein.');
+              } else {
+                showToast((resp && resp.error) || 'AI draft fail hua');
+                if (resp && resp.notConfigured) openAiConfigModal();
+              }
+            } catch (eAiErr) {
+              showToast('AI draft error — internet check karein');
+            } finally {
+              btnAiBc.disabled = false;
+              btnAiBc.innerHTML = origHtml;
             }
           });
         }
@@ -22710,8 +22727,164 @@
 
       let savedDailyCa = safeGet(STORAGE_KEY_DAILY_CA, null);
       let currentDailyCaData = (savedDailyCa && Array.isArray(savedDailyCa.quiz) && savedDailyCa.quiz.length >= 10) ? savedDailyCa : FALLBACK_DAILY_CA;
-      let dailyCaQuizAnswers = {};
+      function getDailyQuizDateKey() {
+        return getLocalDateKey(Date.now());
+      }
+      function loadSavedTodayQuizAnswers() {
+        const saved = safeGet('r_edu_dq_ans_' + getDailyQuizDateKey(), null);
+        return (saved && typeof saved === 'object') ? saved : {};
+      }
+      function saveTodayQuizAnswers(ansObj) {
+        safeSet('r_edu_dq_ans_' + getDailyQuizDateKey(), ansObj || {});
+      }
+      let dailyCaQuizAnswers = loadSavedTodayQuizAnswers();
       let activeDailyCaTab = 'news';
+      let dailyQuizLbState = { loading: false, dateKey: '', ts: 0, entries: [], totalAttempts: 0 };
+      let dailyQuizAdminLbExpanded = true;
+
+      function getCurrentUserFormattedAddr() {
+        const u = state.activeUser || {};
+        const parts = [u.village || u.city || '', u.district || '', u.state || ''].map(function (s) { return String(s || '').trim(); }).filter(Boolean);
+        return parts.length ? parts.join(', ') : String(u.address || '').trim();
+      }
+
+      async function saveDailyQuizScoreToCloud(correctCnt, totalQ, answeredCnt) {
+        if (!state.activeUser || !state.activeUser.name) return;
+        const uKey = normalizeUserKey(state.activeUser.name);
+        if (!uKey) return;
+        const dateKey = getDailyQuizDateKey();
+        const d = currentDailyCaData || FALLBACK_DAILY_CA;
+        const pct = totalQ > 0 ? Math.round((correctCnt / totalQ) * 100) : 0;
+        const payload = {
+          name: String(state.activeUser.name).trim(),
+          addr: getCurrentUserFormattedAddr(),
+          role: state.isAdmin ? 'Admin' : 'Student',
+          score: Number(correctCnt) || 0,
+          total: Number(totalQ) || 10,
+          answered: Number(answeredCnt) || 0,
+          pct: pct,
+          dateLabel: String(d.dateLabel || dateKey),
+          at: Date.now()
+        };
+        try {
+          const primary = getDlDbBaseUrl();
+          const url = primary + '/r_edu_users/' + encodeURIComponent(uKey) + '/dailyQuizScores/' + encodeURIComponent(dateKey) + '.json?print=silent';
+          await fetch(url, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          // Keep Firebase lean: prune >15 old date keys occasionally
+          if (answeredCnt >= totalQ) {
+            pruneOldDailyQuizScores(uKey).catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      async function pruneOldDailyQuizScores(uKey) {
+        try {
+          const primary = getDlDbBaseUrl();
+          const base = primary + '/r_edu_users/' + encodeURIComponent(uKey) + '/dailyQuizScores';
+          const r = await fetch(base + '.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!r || !r.ok) return;
+          const obj = await r.json();
+          if (!obj || typeof obj !== 'object') return;
+          const keys = Object.keys(obj).sort();
+          if (keys.length <= 15) return;
+          const delKeys = keys.slice(0, keys.length - 15);
+          await Promise.all(delKeys.map(function (k) {
+            return fetch(base + '/' + encodeURIComponent(k) + '.json?print=silent', { method: 'DELETE' }).catch(function () {});
+          }));
+        } catch (e) {}
+      }
+
+      async function fetchDailyQuizLeaderboard(forceRefresh) {
+        const dateKey = getDailyQuizDateKey();
+        if (!forceRefresh && dailyQuizLbState.dateKey === dateKey && (Date.now() - dailyQuizLbState.ts) < 8000 && dailyQuizLbState.entries) {
+          return dailyQuizLbState;
+        }
+        dailyQuizLbState.loading = true;
+        try {
+          const primary = getDlDbBaseUrl();
+          const r = await fetch(primary + '/r_edu_users.json?t=' + Date.now(), { cache: 'no-store' });
+          const entries = [];
+          if (r && r.ok) {
+            const allUsers = await r.json();
+            if (allUsers && typeof allUsers === 'object') {
+              Object.keys(allUsers).forEach(function (uKey) {
+                const uObj = allUsers[uKey];
+                const scores = uObj && uObj.dailyQuizScores;
+                const rec = scores && scores[dateKey];
+                if (rec && typeof rec === 'object' && Number(rec.answered || 0) > 0) {
+                  const uAddr = String(rec.addr || '').trim() || [uObj.village || uObj.city || '', uObj.district || '', uObj.state || ''].filter(Boolean).join(', ');
+                  entries.push({
+                    uKey: uKey,
+                    name: String(rec.name || uObj.name || uKey).trim(),
+                    addr: uAddr,
+                    role: rec.role === 'Admin' ? 'Admin' : 'Student',
+                    score: Number(rec.score || 0),
+                    total: Number(rec.total || 10),
+                    answered: Number(rec.answered || 0),
+                    pct: Number(rec.pct || 0),
+                    at: Number(rec.at || 0)
+                  });
+                }
+              });
+            }
+          }
+          entries.sort(function (a, b) {
+            if (b.score !== a.score) return b.score - a.score;
+            if (b.answered !== a.answered) return b.answered - a.answered;
+            return (a.at || 0) - (b.at || 0);
+          });
+          // Assign standard competition ranks (#1, #2, #3...)
+          entries.forEach(function (item, idx) {
+            if (idx > 0 && item.score === entries[idx - 1].score && item.answered === entries[idx - 1].answered) {
+              item.rank = entries[idx - 1].rank;
+            } else {
+              item.rank = idx + 1;
+            }
+          });
+          dailyQuizLbState = { loading: false, dateKey: dateKey, ts: Date.now(), entries: entries, totalAttempts: entries.length };
+        } catch (e) {
+          dailyQuizLbState.loading = false;
+        }
+        return dailyQuizLbState;
+      }
+
+      function buildDailyQuizLeaderboardHtml(entries, isAdminView, myKey) {
+        if (!entries || !entries.length) {
+          return '<div class="p-3 rounded-xl bg-white border border-slate-200 text-center text-[11px] font-semibold text-slate-500">Aaj abhi tak kisi ne Daily Quiz attempt nahi kiya hai.</div>';
+        }
+        const rows = entries.map(function (item) {
+          const isMe = myKey && item.uKey === myKey;
+          const medal = item.rank === 1 ? '🥇' : (item.rank === 2 ? '🥈' : (item.rank === 3 ? '🥉' : ('#' + item.rank)));
+          const timeStr = item.at ? new Date(item.at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '';
+          const roleTag = item.role === 'Admin' ? ' <span class="px-1 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-extrabold">Admin</span>' : '';
+          const meTag = isMe ? ' <span class="px-1 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold">You</span>' : '';
+          return '<tr class="' + (isMe ? 'bg-emerald-50/80' : 'bg-white') + '">' +
+            '<td class="px-2 py-1.5 border border-slate-200 text-center font-black text-slate-800 whitespace-nowrap">' + medal + '</td>' +
+            '<td class="px-2 py-1.5 border border-slate-200">' +
+              '<div class="font-extrabold text-slate-900 leading-tight">' + escapeHtml(item.name) + roleTag + meTag + '</div>' +
+              (item.addr ? '<div class="text-[10px] text-slate-500 mt-0.5">📍 ' + escapeHtml(item.addr) + '</div>' : '') +
+            '</td>' +
+            '<td class="px-2 py-1.5 border border-slate-200 text-right whitespace-nowrap">' +
+              '<div class="font-black text-indigo-700">' + item.score + ' / ' + item.total + ' <span class="text-[10px] font-bold text-slate-500">(' + item.pct + '%)</span></div>' +
+              '<div class="text-[9px] text-slate-400">' + item.answered + '/' + item.total + ' Q' + (timeStr ? ' • ' + timeStr : '') + '</div>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+        return '<div class="overflow-x-auto rounded-lg border border-slate-200">' +
+          '<table class="w-full text-[11px] border-collapse">' +
+            '<thead><tr class="bg-slate-100 text-slate-700 font-extrabold">' +
+              '<th class="px-2 py-1.5 border border-slate-200 text-center w-12">Rank</th>' +
+              '<th class="px-2 py-1.5 border border-slate-200 text-left">Name &amp; Address</th>' +
+              '<th class="px-2 py-1.5 border border-slate-200 text-right w-24">Marks</th>' +
+            '</tr></thead>' +
+            '<tbody>' + rows + '</tbody>' +
+          '</table>' +
+        '</div>';
+      }
 
       function getDailyCaApiUrl() {
         const cfg = getCloudConfig();
@@ -22747,6 +22920,9 @@
         if (btnQ) btnQ.className = 'py-2 rounded-lg text-xs font-extrabold ' + (tab === 'quiz' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-white');
         if (pnlN) pnlN.classList.toggle('hidden', tab !== 'news');
         if (pnlQ) pnlQ.classList.toggle('hidden', tab !== 'quiz');
+        if (tab === 'quiz') {
+          fetchDailyQuizLeaderboard(false).then(function () { renderDailyCaModal(); });
+        }
       }
 
       function renderDailyCaModal() {
@@ -22814,11 +22990,53 @@
               if (dailyCaQuizAnswers[qi] === q.correct) correctCnt++;
             }
           });
-          const scoreBanner = answered > 0
-            ? '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-extrabold text-emerald-900"><span>Your Quiz Score: ' + correctCnt + ' / ' + qs.length + ' (' + answered + '/' + qs.length + ' done)</span><button type="button" id="btnResetDailyQuiz" class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-[10px] text-emerald-700">Retry</button></div>'
-            : '';
+          const myKey = (state.activeUser && state.activeUser.name) ? normalizeUserKey(state.activeUser.name) : '';
+          const lbEntries = (dailyQuizLbState && Array.isArray(dailyQuizLbState.entries)) ? dailyQuizLbState.entries : [];
+          const myLbRow = myKey ? lbEntries.find(function (x) { return x.uKey === myKey; }) : null;
+          const pctNow = qs.length > 0 ? Math.round((correctCnt / qs.length) * 100) : 0;
+
+          // Admin Live Attempts & Rank Panel (visible immediately without needing to attempt quiz!)
+          let adminLbCard = '';
+          if (state.isAdmin) {
+            const avgScore = lbEntries.length ? (lbEntries.reduce(function (s, x) { return s + x.score; }, 0) / lbEntries.length).toFixed(1) : '0';
+            const topOne = lbEntries.length ? (escapeHtml(lbEntries[0].name) + ' (' + lbEntries[0].score + '/' + lbEntries[0].total + ')') : '—';
+            adminLbCard = '<div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-2.5 space-y-2">' +
+              '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+                '<div>' +
+                  '<div class="text-xs font-black text-indigo-950">🏆 Today\'s Quiz Attempts &amp; Live Rank</div>' +
+                  '<div class="text-[10px] font-bold text-indigo-700">Total Attempted: ' + lbEntries.length + ' • Avg: ' + avgScore + '/' + qs.length + ' • Top: ' + topOne + '</div>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button type="button" id="btnRefreshDailyQuizLb" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-[10px] font-extrabold text-indigo-700 hover:bg-indigo-100">🔄 Refresh</button>' +
+                  '<button type="button" id="btnToggleAdminQuizLb" class="px-2 py-1 rounded-lg bg-indigo-600 text-white text-[10px] font-extrabold">' + (dailyQuizAdminLbExpanded ? 'Hide' : 'Show') + '</button>' +
+                '</div>' +
+              '</div>' +
+              (dailyQuizAdminLbExpanded ? buildDailyQuizLeaderboardHtml(lbEntries, true, myKey) : '') +
+            '</div>';
+          }
+
+          // Student / Self Score + Live Rank Banner
+          let scoreBanner = '';
+          if (answered > 0) {
+            const rankBadge = myLbRow
+              ? ('<span class="px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-black">🏆 Rank #' + myLbRow.rank + ' / ' + lbEntries.length + '</span>')
+              : '<span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-emerald-700 text-[10px] font-bold">Rank syncing...</span>';
+            scoreBanner = '<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">' +
+              '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+                '<div class="space-y-0.5">' +
+                  '<div class="text-xs font-black text-emerald-950">Your Marks: ' + correctCnt + ' / ' + qs.length + ' (' + pctNow + '%) • ' + answered + '/' + qs.length + ' Done</div>' +
+                  '<div class="flex items-center gap-1.5 flex-wrap">' + rankBadge + '</div>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button type="button" id="btnRefreshDailyQuizLb" class="px-2 py-1 rounded-lg bg-white border border-emerald-300 text-[10px] font-extrabold text-emerald-800">🔄 Rank</button>' +
+                  '<button type="button" id="btnResetDailyQuiz" class="px-2 py-1 rounded-lg bg-white border border-emerald-300 text-[10px] font-extrabold text-emerald-700">Retry</button>' +
+                '</div>' +
+              '</div>' +
+              (!state.isAdmin && lbEntries.length > 0 ? '<div class="pt-1 border-t border-emerald-200/80"><div class="text-[10px] font-extrabold text-emerald-900 mb-1">🏆 Today\'s Live Leaderboard (' + lbEntries.length + ' Students)</div>' + buildDailyQuizLeaderboardHtml(lbEntries.slice(0, 15), false, myKey) + '</div>' : '') +
+            '</div>';
+          }
           const letters = ['A', 'B', 'C', 'D'];
-          quizPnl.innerHTML = scoreBanner + qs.map(function (q, qi) {
+          quizPnl.innerHTML = adminLbCard + scoreBanner + qs.map(function (q, qi) {
             const loc = getLocalizedQuestionView(q);
             ensureQuestionTranslatedIfNeeded(q, function () { renderDailyCaModal(); });
             const picked = dailyCaQuizAnswers[qi];
@@ -22860,8 +23078,19 @@
 
       const caQuizPnl = document.getElementById('dailyCaQuizPanel');
       if (caQuizPnl) caQuizPnl.addEventListener('click', function (ev) {
+        if (ev.target && ev.target.id === 'btnToggleAdminQuizLb') {
+          dailyQuizAdminLbExpanded = !dailyQuizAdminLbExpanded;
+          renderDailyCaModal();
+          return;
+        }
+        if (ev.target && ev.target.id === 'btnRefreshDailyQuizLb') {
+          ev.target.textContent = '...';
+          fetchDailyQuizLeaderboard(true).then(function () { renderDailyCaModal(); });
+          return;
+        }
         if (ev.target && ev.target.id === 'btnResetDailyQuiz') {
           dailyCaQuizAnswers = {};
+          saveTodayQuizAnswers({});
           renderDailyCaModal();
           return;
         }
@@ -22871,15 +23100,27 @@
         const oi = parseInt(optBtn.getAttribute('data-ca-opt'), 10);
         if (typeof dailyCaQuizAnswers[qi] === 'number') return;
         dailyCaQuizAnswers[qi] = oi;
+        saveTodayQuizAnswers(dailyCaQuizAnswers);
         renderDailyCaModal();
 
-        // Log Daily Quiz attempt live into Users Report -> Tests!
+        // Log Daily Quiz attempt live into Users Report + Sync Marks & Live Rank to Firebase!
         const d = currentDailyCaData || FALLBACK_DAILY_CA;
         const qs = d.quiz || [];
         let cCnt = 0;
-        qs.forEach(function (q, idx) { if (dailyCaQuizAnswers[idx] === q.correct) cCnt++; });
+        let aCnt = 0;
+        qs.forEach(function (q, idx) {
+          if (typeof dailyCaQuizAnswers[idx] === 'number') {
+            aCnt++;
+            if (dailyCaQuizAnswers[idx] === q.correct) cCnt++;
+          }
+        });
         const todayKey = getLocalDateKey(Date.now());
         recordUserTestOrQuizLog('daily_ca_quiz_' + todayKey, 'Daily CA Quiz (' + (d.dateLabel || 'Today') + ')', cCnt + '/' + qs.length);
+        saveDailyQuizScoreToCloud(cCnt, qs.length, aCnt).then(function () {
+          return fetchDailyQuizLeaderboard(true);
+        }).then(function () {
+          renderDailyCaModal();
+        });
       });
 
       const btnShareCa = document.getElementById('btnShareDailyCa');
