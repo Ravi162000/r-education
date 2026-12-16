@@ -2511,31 +2511,9 @@
           <p class="text-[11px] text-indigo-100 truncate">24&times;7 AI Tutor &bull; Text &amp; Photo Scan</p>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnStudentPersonalKeyToggle" type="button" title="My Personal AI Key" class="hidden px-2 py-1 rounded-lg bg-emerald-400/95 hover:bg-emerald-300 text-slate-950 text-[11px] font-extrabold transition">&#128273; My Key</button>
           <button id="btnAiHeaderConfigGear" type="button" title="AI Engine Setup (Admin)" class="hidden px-2 py-1 rounded-lg bg-amber-400/95 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold transition">&#9881;&#65039; Setup</button>
           <button id="btnClearAiDoubtChat" type="button" title="Clear Chat" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold transition">Clear</button>
           <button id="closeAiDoubtModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition">&#10005;</button>
-        </div>
-      </div>
-
-      <!-- Student Personal Free AI Key Bar (Separate Quota per Student — Never drains Admin Combined AI!) -->
-      <div id="studentPersonalAiKeyStatusBar" class="hidden px-3.5 py-1.5 bg-emerald-50 border-b border-emerald-200 flex items-center justify-between gap-2 text-[11px] shrink-0">
-        <span class="font-extrabold text-emerald-800 truncate">&#9989; Personal AI Key Active (Aapki apni alag free limit)</span>
-        <button id="btnEditStudentAiKey" type="button" class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-emerald-700 font-bold shrink-0">Change</button>
-      </div>
-      <div id="studentPersonalAiKeyCard" class="hidden px-3.5 py-2.5 bg-indigo-50 border-b border-indigo-200 space-y-2 shrink-0">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <p class="text-xs font-extrabold text-indigo-950">&#128273; Apni Personal Free AI Key Lagayein (1-Min Setup)</p>
-            <p class="text-[11px] text-indigo-800 leading-snug">Har student ki apni alag free limit rahegi — kisi aur ke use se aapka AI Tutor kabhi band nahi hoga.</p>
-          </div>
-          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shrink-0">Get Free Key &#8599;</a>
-        </div>
-        <p class="text-[10px] text-slate-600 font-semibold">1. "Get Free Key" kholein &bull; 2. "Create API Key" copy karein &bull; 3. Niche paste karke Save karein (sirf aapke phone me safe rahegi)</p>
-        <div class="flex items-center gap-1.5">
-          <input id="studentPersonalGeminiKeyInput" type="password" autocomplete="off" placeholder="AIza... apni free Gemini API key paste karein" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <button id="btnSaveStudentPersonalKey" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0">Save</button>
-          <button id="btnClearStudentPersonalKey" type="button" class="hidden px-2 py-1.5 rounded-lg bg-rose-100 text-rose-700 text-[11px] font-bold shrink-0">Remove</button>
         </div>
       </div>
 
@@ -20242,10 +20220,7 @@
               payload.imageBase64 = imgToSend.base64;
               payload.imageMime = imgToSend.mimeType;
             }
-            const personalKey = getStudentPersonalAiKey();
-            const resp = personalKey
-              ? await callPersonalGeminiKey(personalKey, payload)
-              : await callDrEducationAi(payload);
+            const resp = await callDrEducationAi(payload);
             aiDoubtMessages.pop();
             if (resp.ok && resp.reply) {
               aiDoubtMessages.push({ role: 'ai', text: resp.reply });
@@ -23596,126 +23571,6 @@
       }
 
     
-      // === STUDENT PERSONAL GEMINI AI KEY (Separate Per-Student Quota, 0 Load on Shared Worker) ===
-      const STORAGE_KEY_STUDENT_PERSONAL_AI = 'r_edu_student_personal_ai_key_v1';
-
-      function getStudentPersonalAiKey() {
-        try {
-          const k = localStorage.getItem(STORAGE_KEY_STUDENT_PERSONAL_AI);
-          return (k && k.trim().indexOf('AIza') === 0) ? k.trim() : '';
-        } catch (e) { return ''; }
-      }
-
-      function refreshStudentPersonalAiKeyUI(forceOpenCard) {
-        const key = getStudentPersonalAiKey();
-        const bar = document.getElementById('studentPersonalAiKeyStatusBar');
-        const card = document.getElementById('studentPersonalAiKeyCard');
-        const inp = document.getElementById('studentPersonalGeminiKeyInput');
-        const btnClr = document.getElementById('btnClearStudentPersonalKey');
-        const btnTog = document.getElementById('btnStudentPersonalKeyToggle');
-        if (inp && key && !inp.value) inp.value = key;
-        if (btnClr) btnClr.classList.toggle('hidden', !key);
-        if (btnTog) {
-          btnTog.innerHTML = key ? '&#9989; My Key' : '&#128273; Add Key';
-          btnTog.className = key
-            ? 'px-2 py-1 rounded-lg bg-emerald-400/95 hover:bg-emerald-300 text-slate-950 text-[11px] font-extrabold transition'
-            : 'px-2 py-1 rounded-lg bg-amber-300 hover:bg-amber-200 text-slate-950 text-[11px] font-extrabold transition';
-        }
-        if (forceOpenCard) {
-          if (bar) bar.classList.add('hidden');
-          if (card) card.classList.remove('hidden');
-          return;
-        }
-        if (key) {
-          if (bar) bar.classList.remove('hidden');
-          if (card) card.classList.add('hidden');
-        } else {
-          if (bar) bar.classList.add('hidden');
-          if (card) card.classList.add('hidden');
-        }
-      }
-
-      function openStudentPersonalKeySetup(forceOpen) {
-        refreshStudentPersonalAiKeyUI(!!forceOpen);
-      }
-
-      async function callPersonalGeminiKey(apiKey, payload) {
-        const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash'];
-        const q = String((payload && payload.question) || '').trim();
-        const img = String((payload && payload.imageBase64) || '').trim();
-        const mime = String((payload && payload.imageMime) || 'image/jpeg').trim();
-        if (!q && !img) return { ok: false, error: 'Question or photo required' };
-        const sys = 'You are DR.Education AI Tutor (just like Google Gemini assistant) for Indian Govt Exam students (SSC, HSSC, Railway). ' +
-          '1. LANGUAGE MATCHING: Always reply in the EXACT same language/script the student used! English -> English, Hinglish -> Hinglish, Hindi (Devanagari) -> Hindi (Devanagari). If only a photo is sent, reply in the same language as the photo. ' +
-          '2. CLEAN MATH: NEVER use LaTeX, $ signs, \\frac, \\times, \\div, \\circ, or \\text. Always use clean Unicode symbols: ×, ÷, °, √, ², ³, π, ≤, ≥, (a / b). ' +
-          '3. STRUCTURE: Give clear numbered steps + shortcut trick + final answer. End with 1 short Exam Tip when relevant.';
-        const parts = [{ text: q || 'Solve the question shown in this photo clearly.' }];
-        if (img) parts.push({ inline_data: { mime_type: mime, data: img } });
-        let lastErr = 'AI unavailable';
-        for (let i = 0; i < models.length; i++) {
-          try {
-            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + models[i] + ':generateContent?key=' + encodeURIComponent(apiKey);
-            const r = await fetchWithTimeout(url, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                system_instruction: { parts: [{ text: sys }] },
-                contents: [{ role: 'user', parts: parts }],
-                generationConfig: { temperature: 0.5, maxOutputTokens: 2048 }
-              })
-            }, 30000);
-            const d = await r.json().catch(function () { return null; });
-            if (!r.ok) {
-              lastErr = (d && d.error && d.error.message) ? d.error.message : ('HTTP ' + r.status);
-              continue;
-            }
-            const c = (d && d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || [];
-            const out = c.map(function (p) { return p.text || ''; }).join('').trim();
-            if (out) return { ok: true, reply: out + '\n\n_✨ AI se banaya gaya jawab — exam se pehle verify karein._' };
-          } catch (e) {
-            lastErr = (e && e.message) ? e.message : 'Network error';
-          }
-        }
-        return { ok: false, error: 'Personal AI Key error: ' + lastErr };
-      }
-
-      document.addEventListener('click', function (ev) {
-        if (ev.target && (ev.target.id === 'btnStudentPersonalKeyToggle' || ev.target.id === 'btnEditStudentAiKey')) {
-          const card = document.getElementById('studentPersonalAiKeyCard');
-          const willOpen = card ? card.classList.contains('hidden') : true;
-          refreshStudentPersonalAiKeyUI(willOpen);
-          return;
-        }
-        if (ev.target && ev.target.id === 'btnSaveStudentPersonalKey') {
-          const inp = document.getElementById('studentPersonalGeminiKeyInput');
-          const val = inp ? inp.value.trim() : '';
-          if (!val || val.indexOf('AIza') !== 0 || val.length < 25) {
-            showToast('Sahi Gemini API key (AIza...) paste karein');
-            return;
-          }
-          try { localStorage.setItem(STORAGE_KEY_STUDENT_PERSONAL_AI, val); } catch (e) {}
-          refreshStudentPersonalAiKeyUI(false);
-          showToast('✅ Personal AI Key save ho gayi! Ab aapka AI Tutor apni alag limit par chalega.');
-          return;
-        }
-        if (ev.target && ev.target.id === 'btnClearStudentPersonalKey') {
-          try { localStorage.removeItem(STORAGE_KEY_STUDENT_PERSONAL_AI); } catch (e) {}
-          const inp = document.getElementById('studentPersonalGeminiKeyInput');
-          if (inp) inp.value = '';
-          refreshStudentPersonalAiKeyUI(true);
-          showToast('Personal AI Key hata di gayi');
-        }
-      });
-
-      // Auto-sync personal key UI whenever AI Tutor modal opens
-      const _btnOpenAiTutorHome = document.getElementById('btnOpenAiDoubtTutor');
-      if (_btnOpenAiTutorHome) {
-        _btnOpenAiTutorHome.addEventListener('click', function () {
-          setTimeout(function () { refreshStudentPersonalAiKeyUI(false); }, 40);
-        });
-      }
-      setTimeout(function () { refreshStudentPersonalAiKeyUI(false); }, 500);
-
     })();
     </script>
   <!-- Universal Bottom Share Sheet (Fallback when Native Android/OS Share Sheet unavailable) -->
