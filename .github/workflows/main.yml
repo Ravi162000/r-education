@@ -131,8 +131,8 @@ jobs:
                   applicationId "com.reducation.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 6
-                  versionName "2.2.2"
+                  versionCode 7
+                  versionName "2.2.3"
               }
 
               signingConfigs {
@@ -209,6 +209,12 @@ jobs:
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.VIBRATE" />
 
+              <queries>
+                  <intent>
+                      <action android:name="android.media.action.IMAGE_CAPTURE" />
+                  </intent>
+              </queries>
+
               <application
                   android:allowBackup="true"
                   android:label="@string/app_name"
@@ -232,8 +238,26 @@ jobs:
                       android:name=".NotificationJobService"
                       android:permission="android.permission.BIND_JOB_SERVICE"
                       android:exported="true" />
+
+                  <provider
+                      android:name="androidx.core.content.FileProvider"
+                      android:authorities="com.reducation.app.fileprovider"
+                      android:exported="false"
+                      android:grantUriPermissions="true">
+                      <meta-data
+                          android:name="android.support.FILE_PROVIDER_PATHS"
+                          android:resource="@xml/file_paths" />
+                  </provider>
               </application>
           </manifest>
+          """)
+
+          write_file('android/app/src/main/res/xml/file_paths.xml', """
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths xmlns:android="http://schemas.android.com/apk/res/android">
+              <cache-path name="camera_photos" path="camera/" />
+              <cache-path name="root_cache" path="." />
+          </paths>
           """)
 
           write_file('android/app/src/main/java/com/reducation/app/NotificationHelper.java', """
@@ -492,7 +516,7 @@ jobs:
                                       NotificationHelper.showHeadsUp(
                                           getApplicationContext(),
                                           "New PDF Download Request",
-                                          pendStu + " requested "" + pendPdf + """,
+                                          pendStu + " requested '" + pendPdf + "'",
                                           "pdf"
                                       );
                                   }
@@ -524,8 +548,8 @@ jobs:
                                           getApplicationContext(),
                                           isApp ? "Download Request Approved!" : "Download Request Rejected",
                                           isApp
-                                              ? ("Admin approved "" + decPdf + "". Open DR.Education to download 1 time.")
-                                              : ("Your request for "" + decPdf + "" was rejected. You can request again."),
+                                              ? ("Admin approved '" + decPdf + "'. Open DR.Education to download 1 time.")
+                                              : ("Your request for '" + decPdf + "' was rejected. You can request again."),
                                           "pdf"
                                       );
                                   }
@@ -580,6 +604,7 @@ jobs:
           import androidx.appcompat.app.AppCompatActivity;
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
+          import androidx.core.content.FileProvider;
           import java.util.ArrayList;
           import java.util.List;
 
@@ -587,13 +612,22 @@ jobs:
               private static final String LIVE_URL = "https://ravi162000.github.io/r-education/";
               private static final int FILE_CHOOSER_REQ = 1001;
               private static final int PERM_REQ = 1002;
+              private static final int CAMERA_CAPTURE_REQ = 1003;
+              private static final int CAMERA_PERM_REQ = 1004;
               private WebView webView;
               private ValueCallback<Uri[]> filePathCallback;
+              private Uri pendingCameraPhotoUri = null;
+              private WebChromeClient.FileChooserParams pendingFileChooserParams = null;
 
               public class AndroidBridge {
                   @JavascriptInterface
                   public void showNotification(String title, String body, String type) {
                       NotificationHelper.showHeadsUp(getApplicationContext(), title, body, type);
+                  }
+
+                  @JavascriptInterface
+                  public boolean supportsNativeCameraCapture() {
+                      return true;
                   }
 
                   @JavascriptInterface
@@ -699,14 +733,18 @@ jobs:
                               MainActivity.this.filePathCallback.onReceiveValue(null);
                           }
                           MainActivity.this.filePathCallback = filePathCallback;
-                          try {
-                              Intent intent = fileChooserParams.createIntent();
-                              startActivityForResult(intent, FILE_CHOOSER_REQ);
-                          } catch (Exception e) {
-                              MainActivity.this.filePathCallback = null;
-                              return false;
+                          MainActivity.this.pendingCameraPhotoUri = null;
+                          MainActivity.this.pendingFileChooserParams = fileChooserParams;
+
+                          if (fileChooserParams != null && fileChooserParams.isCaptureEnabled()) {
+                              if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                                  ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.CAMERA}, CAMERA_PERM_REQ);
+                                  return true;
+                              }
+                              return launchNativeCameraCapture(fileChooserParams);
                           }
-                          return true;
+
+                          return launchStandardFileChooser(fileChooserParams);
                       }
                   });
 
@@ -752,14 +790,84 @@ jobs:
                   }
               }
 
+              private boolean launchStandardFileChooser(WebChromeClient.FileChooserParams fileChooserParams) {
+                  try {
+                      Intent intent = fileChooserParams.createIntent();
+                      startActivityForResult(intent, FILE_CHOOSER_REQ);
+                      return true;
+                  } catch (Exception e) {
+                      if (this.filePathCallback != null) {
+                          this.filePathCallback.onReceiveValue(null);
+                          this.filePathCallback = null;
+                      }
+                      return false;
+                  }
+              }
+
+              private boolean launchNativeCameraCapture(WebChromeClient.FileChooserParams fallbackParams) {
+                  try {
+                      File camDir = new File(getCacheDir(), "camera");
+                      if (!camDir.exists()) camDir.mkdirs();
+                      File photoFile = new File(camDir, "dr_edu_cam_" + System.currentTimeMillis() + ".jpg");
+                      Uri photoUri = FileProvider.getUriForFile(this, "com.reducation.app.fileprovider", photoFile);
+                      this.pendingCameraPhotoUri = photoUri;
+
+                      Intent camIntent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+                      camIntent.putExtra(MediaStore.EXTRA_OUTPUT, photoUri);
+                      camIntent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                      startActivityForResult(camIntent, CAMERA_CAPTURE_REQ);
+                      return true;
+                  } catch (Exception e) {
+                      this.pendingCameraPhotoUri = null;
+                      if (fallbackParams != null) {
+                          return launchStandardFileChooser(fallbackParams);
+                      }
+                      if (this.filePathCallback != null) {
+                          this.filePathCallback.onReceiveValue(null);
+                          this.filePathCallback = null;
+                      }
+                      return false;
+                  }
+              }
+
+              @Override
+              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+                  if (requestCode == CAMERA_PERM_REQ) {
+                      boolean granted = grantResults != null && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+                      if (granted && filePathCallback != null) {
+                          launchNativeCameraCapture(pendingFileChooserParams);
+                      } else {
+                          Toast.makeText(this, "Camera permission denied", Toast.LENGTH_SHORT).show();
+                          if (filePathCallback != null) {
+                              filePathCallback.onReceiveValue(null);
+                              filePathCallback = null;
+                          }
+                      }
+                      pendingFileChooserParams = null;
+                  }
+              }
+
               @Override
               protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-                  if (requestCode == FILE_CHOOSER_REQ) {
+                  if (requestCode == CAMERA_CAPTURE_REQ) {
+                      if (filePathCallback != null) {
+                          Uri[] results = null;
+                          if (resultCode == RESULT_OK && pendingCameraPhotoUri != null) {
+                              results = new Uri[]{ pendingCameraPhotoUri };
+                          }
+                          filePathCallback.onReceiveValue(results);
+                          filePathCallback = null;
+                      }
+                      pendingCameraPhotoUri = null;
+                      pendingFileChooserParams = null;
+                  } else if (requestCode == FILE_CHOOSER_REQ) {
                       if (filePathCallback != null) {
                           Uri[] results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
                           filePathCallback.onReceiveValue(results);
                           filePathCallback = null;
                       }
+                      pendingFileChooserParams = null;
                   } else {
                       super.onActivityResult(requestCode, resultCode, data);
                   }
