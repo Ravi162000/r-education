@@ -1,0 +1,97 @@
+// DR.Education Offline App Shell Service Worker (Network-First + Safe Offline Fallback)
+const CACHE_NAME = 'dr-edu-shell-v1';
+const CORE_SHELL = ['./', './index.html'];
+const ALLOWED_CDN_HOSTS = [
+  'cdn.tailwindcss.com',
+  'cdnjs.cloudflare.com',
+  'unpkg.com',
+  'fonts.googleapis.com',
+  'fonts.gstatic.com'
+];
+
+self.addEventListener('install', function (event) {
+  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(function (cache) {
+      return Promise.all(
+        CORE_SHELL.map(function (url) {
+          return cache.add(url).catch(function () {});
+        })
+      );
+    })
+  );
+});
+
+self.addEventListener('activate', function (event) {
+  event.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(
+        keys.map(function (k) {
+          if (k !== CACHE_NAME && k.indexOf('dr-edu-shell-') === 0) {
+            return caches.delete(k);
+          }
+        })
+      );
+    }).then(function () {
+      return self.clients.claim();
+    })
+  );
+});
+
+self.addEventListener('fetch', function (event) {
+  const req = event.request;
+  if (!req || req.method !== 'GET') return;
+  let url;
+  try {
+    url = new URL(req.url);
+  } catch (e) {
+    return;
+  }
+
+  const isSameOrigin = url.origin === self.location.origin;
+  const isAllowedCdn = ALLOWED_CDN_HOSTS.indexOf(url.hostname) !== -1;
+
+  // Never intercept Firebase RTDB, Cloudflare AI Worker, or other live APIs
+  if (!isSameOrigin && !isAllowedCdn) return;
+
+  if (isSameOrigin) {
+    // Network-First for HTML / navigation / same-origin files so online users always get latest updates
+    event.respondWith(
+      fetch(req).then(function (networkResp) {
+        if (networkResp && networkResp.ok) {
+          const copy = networkResp.clone();
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put(req, copy).catch(function () {});
+          });
+        }
+        return networkResp;
+      }).catch(function () {
+        return caches.match(req).then(function (cached) {
+          if (cached) return cached;
+          if (req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') !== -1) {
+            return caches.match('./index.html').then(function (idx) {
+              return idx || caches.match('./');
+            });
+          }
+          return new Response('Offline', { status: 503, statusText: 'Offline' });
+        });
+      })
+    );
+    return;
+  }
+
+  // Allowed CDN scripts/fonts/CSS: Network-First with Cache Fallback (keeps offline UI + PDF viewer working)
+  event.respondWith(
+    fetch(req).then(function (networkResp) {
+      if (networkResp && (networkResp.ok || networkResp.type === 'opaque')) {
+        const copy = networkResp.clone();
+        caches.open(CACHE_NAME).then(function (cache) {
+          cache.put(req, copy).catch(function () {});
+        });
+      }
+      return networkResp;
+    }).catch(function () {
+      return caches.match(req);
+    })
+  );
+});
