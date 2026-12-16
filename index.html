@@ -501,11 +501,25 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             Users Report
           </button>
+          <button id="btnHomeOpenDownloadRequests" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-sm transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>Download Requests</span>
+            <span id="adminDlReqBadge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-rose-700 text-[10px] font-black leading-none">0</span>
+          </button>
           <button id="btnHomeOpenBroadcastModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold shadow-sm transition">
             <span>&#128226;</span>
             Send Alert
           </button>
           <span class="text-[11px] text-indigo-200 font-medium">Tap pencil on any box to Edit or Remove</span>
+        </div>
+
+        <!-- Student Personal Download Requests Bar (Visible ONLY in Student Mode, exact same spot!) -->
+        <div id="studentHomeControls" class="hidden flex flex-wrap items-center gap-2 pt-1 border-t border-white/10">
+          <button id="btnHomeOpenMyDownloadRequests" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-sm transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span>My Download Requests</span>
+            <span id="studentDlApprovedBadge" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-300 text-slate-900 text-[10px] font-black leading-none">0</span>
+          </button>
         </div>
 
         <!-- Home Boxes Grid (Styled like sleek glass cards: PDF Notes + Test [Coming Soon], Admin editable) -->
@@ -3349,6 +3363,127 @@
     </div>
   </div>
 
+  <!-- Student PDF Download Permission & Approved Download Modal -->
+  <div id="pdfDownloadLimitModal" class="hidden fixed inset-0 z-[130] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in border border-slate-200">
+      <div class="flex items-start justify-between gap-2">
+        <div class="space-y-1 min-w-0">
+          <span id="pdfDlLimitBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">Admin Permission Required</span>
+          <h3 id="pdfDlLimitTitle" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug line-clamp-2">PDF Notes</h3>
+          <p id="pdfDlLimitMeta" class="text-[11px] font-semibold text-indigo-600 truncate"></p>
+        </div>
+        <button id="closePdfDlLimitModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Mode 1: Approved Download Ready -->
+      <div id="pdfDlFirstModeBox" class="hidden space-y-3">
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed space-y-1">
+          <p class="font-bold text-amber-900">&#128274; Personal Copy &amp; Privacy</p>
+          <p>Your <b>Name &amp; Address</b> are lightly stamped on every page. For your privacy, use only for study/print and do not share &mdash; ask friends to get their own free copy on <b>DR.Education</b>.</p>
+        </div>
+        <div class="flex items-center gap-2 pt-0.5">
+          <button id="btnCancelPdfDlFirst" type="button" class="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition">Cancel</button>
+          <button id="btnConfirmPdfDlFirst" type="button" class="flex-[1.5] py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">Download PDF Now</button>
+        </div>
+      </div>
+
+      <!-- Mode 2: Permission Required + Special Admin Request Box -->
+      <div id="pdfDlBlockedModeBox" class="space-y-3">
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 leading-relaxed">
+          <b>Privacy Note:</b> Admin approval is required to download. Approved PDFs carry your <b>Name &amp; Address</b> on every page &mdash; use only for personal study/print and do not share with others.
+        </div>
+
+        <div id="pdfDlPendingNotice" class="hidden p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 space-y-1">
+          <p class="font-extrabold">&#9203; Request Pending Approval</p>
+          <p id="pdfDlPendingReasonText" class="text-[11px] text-indigo-700 italic"></p>
+          <p id="pdfDlPendingTimeText" class="text-[10px] text-indigo-500"></p>
+          <p class="text-[11px] text-indigo-600">You will be notified automatically once Admin approves.</p>
+        </div>
+
+        <form id="pdfDlSpecialReqForm" class="space-y-2.5">
+          <label for="pdfDlSpecialReqMsg" class="block text-xs font-bold text-slate-700">Request Download Permission from Admin</label>
+          <textarea id="pdfDlSpecialReqMsg" rows="3" maxlength="180" placeholder="Write your reason (e.g., need for printing / offline study)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none" required></textarea>
+          <button id="btnSendPdfDlReq" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">Send Request to Admin</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Download Requests Report & Approval Modal -->
+  <div id="adminDownloadRequestsModal" class="hidden fixed inset-0 z-[132] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-4 sm:p-5 shadow-2xl flex flex-col max-h-[88vh] animate-fade-in border border-slate-200">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Download Requests Report</h3>
+          <p class="text-[11px] text-slate-500">Approve student PDF download requests with Admin record</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btnRefreshAdminDlReqs" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Refresh</button>
+          <button id="closeAdminDlReqModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Compulsory Editable Approving Admin Name (Auto-filled from active Admin, editable anytime) -->
+      <div class="pt-2.5 pb-2 border-b border-slate-100 shrink-0">
+        <label for="adminDlApproverNameInput" class="block text-[11px] font-bold text-slate-600 mb-1">Approving Admin Name <span class="text-rose-600">*</span></label>
+        <input id="adminDlApproverNameInput" type="text" maxlength="40" placeholder="Enter Admin Name (Compulsory)" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/40 focus:bg-white text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </div>
+
+      <!-- 3 Filter Tabs: Pending | Approved | Rejected -->
+      <div class="grid grid-cols-3 gap-1.5 pt-2.5 pb-1 shrink-0">
+        <button id="tabAdminDlPending" type="button" data-admdl-tab="pending" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-amber-500 text-white shadow-sm transition">Pending (0)</button>
+        <button id="tabAdminDlApproved" type="button" data-admdl-tab="approved" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Approved (0)</button>
+        <button id="tabAdminDlRejected" type="button" data-admdl-tab="rejected" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Rejected (0)</button>
+      </div>
+
+      <div id="adminDlRequestsList" class="flex-1 overflow-y-auto py-2.5 space-y-2.5">
+        <div class="text-center text-xs text-slate-400 py-8">Loading requests...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Student Personal Download Requests & Approval History Modal (STRICTLY PERSONAL) -->
+  <div id="studentMyDownloadRequestsModal" class="hidden fixed inset-0 z-[132] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-4 sm:p-5 shadow-2xl flex flex-col max-h-[86vh] animate-fade-in border border-slate-200">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200 shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">My Download Requests</h3>
+          <p class="text-[11px] text-slate-500">Your personal PDF download approval history</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="btnRefreshMyDlReqs" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Refresh</button>
+          <button id="closeStudentMyDlReqModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <!-- 3 Filter Tabs: Pending | Approved | Rejected -->
+      <div class="grid grid-cols-3 gap-1.5 pt-2.5 pb-1 shrink-0">
+        <button id="tabStuDlPending" type="button" data-studl-tab="pending" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-amber-500 text-white shadow-sm transition">Pending (0)</button>
+        <button id="tabStuDlApproved" type="button" data-studl-tab="approved" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Approved (0)</button>
+        <button id="tabStuDlRejected" type="button" data-studl-tab="rejected" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Rejected (0)</button>
+      </div>
+
+      <div id="studentMyDlRequestsList" class="flex-1 overflow-y-auto py-2.5 space-y-2.5">
+        <div class="text-center text-xs text-slate-400 py-8">Loading your requests...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User-Only Download Request Approved Notification Modal -->
+  <div id="userDlApprovedNotifModal" class="hidden fixed inset-0 z-[135] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-3.5 animate-fade-in border border-emerald-200 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mx-auto">&#9989;</div>
+      <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Download Request Approved!</h3>
+      <p id="userDlApprovedNotifMsg" class="text-xs sm:text-sm text-slate-600 leading-relaxed">Admin has approved your request. You can now download this PDF 1 time.</p>
+      <button id="btnCloseUserDlApprovedNotif" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm transition">OK, Got It</button>
+    </div>
+  </div>
+
   <!-- Edit / Change User Name Modal (Works for both Student & Admin anytime) -->
   <div id="editProfileNameModal" class="hidden fixed inset-0 z-[75] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-fade-in">
@@ -5340,6 +5475,7 @@
           }
           btnAdminUploadTop.classList.remove('hidden');
           btnAdminUploadTop.classList.add('inline-flex');
+          if (typeof refreshAdminDlReqBadge === 'function') refreshAdminDlReqBadge();
           const btnChPin = document.getElementById('btnChangePin');
           if (btnChPin) { btnChPin.classList.remove('hidden'); btnChPin.classList.add('inline-flex'); }
           const btnAppUpd = document.getElementById('btnOpenAppUpdateAdmin');
@@ -10541,8 +10677,12 @@
       });
 
       // === 2. PDF Download Logic (Google Drive + Firebase: Exact Title + Chrome-Style Live MB/Pending Progress!) ===
-      async function executePdfDownload(pdf) {
+      async function executePdfDownload(pdf, skipStudentGate) {
         if (!pdf) return;
+        if (!skipStudentGate && !state.isAdmin && !pdf.isPersonal && typeof openStudentDownloadLimitGate === 'function') {
+          openStudentDownloadLimitGate(pdf);
+          return;
+        }
         // Always use the exact clean PDF title shown in DR.Education (never "uc" or random names!)
         const rawPdfTitle = String(pdf.title || pdf.fileName || 'DR_Education_Notes').replace(/\.pdf$/i, '').trim();
         const exactFileName = (rawPdfTitle.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'DR_Education_Notes') + '.pdf';
@@ -10606,6 +10746,14 @@
             bytes = withCoverDl;
             try { await savePdfBytes(pdf.id, bytes); } catch (e) {}
           }
+        }
+
+        // Student-only personal single-line stamp (Name + Address + DR.Education App) on every page
+        if (!state.isAdmin && !pdf.isPersonal && typeof stampStudentPersonalLineOnPdf === 'function') {
+          try {
+            const stampedBytes = await stampStudentPersonalLineOnPdf(bytes);
+            if (stampedBytes && stampedBytes.length > 0) bytes = stampedBytes;
+          } catch (eStamp) {}
         }
 
         // Show completion notification in app + Android notification bar (Chrome-style!)
@@ -15019,6 +15167,10 @@
         }
         if (adminHomeCtrls) {
           adminHomeCtrls.classList.toggle('hidden', !state.isAdmin);
+        }
+        const studentHomeCtrls = document.getElementById('studentHomeControls');
+        if (studentHomeCtrls) {
+          studentHomeCtrls.classList.toggle('hidden', !!state.isAdmin);
         }
         const adminAlertChip = document.getElementById('btnAdminAlertChip');
         if (adminAlertChip) {
@@ -20408,6 +20560,653 @@
       const locModalBg = document.getElementById('indiaLocationPickerModal');
       if (locModalBg) locModalBg.addEventListener('click', function (e) {
         if (e.target === locModalBg) closeIndiaLocPicker();
+      });
+
+      
+      // === STUDENT PERMISSION-BASED PDF DOWNLOAD + ADMIN REPORT + STUDENT PERSONAL HISTORY + LIGHT PERSONAL PDF STAMP ===
+      const STORAGE_KEY_STU_DL_LIMITS = 'r_edu_stu_dl_limits_v2';
+      let activeDlGateCtx = { pdf: null, mode: 'blocked', pdfKey: '', approvedReqKey: '', examName: '', subjectName: '' };
+
+      function getDlDbBaseUrl() {
+        try {
+          const cfg = (typeof getCloudConfig === 'function') ? getCloudConfig() : null;
+          return String((cfg && cfg.firebaseUrl) || 'https://r-education-b05e0-default-rtdb.firebaseio.com').replace(/\/+$/, '');
+        } catch (e) {
+          return 'https://r-education-b05e0-default-rtdb.firebaseio.com';
+        }
+      }
+
+      function normalizeDlKey(str) {
+        return String(str || 'item').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'item';
+      }
+
+      function formatTinyDateTime(ts) {
+        if (!ts) return '';
+        try {
+          const d = new Date(Number(ts));
+          if (isNaN(d.getTime())) return '';
+          return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+        } catch (e) { return ''; }
+      }
+
+      function getPdfExamAndSubjectNames(pdf) {
+        let examName = String((pdf && pdf.exam) || '').trim();
+        let subjectName = '';
+        try {
+          if (pdf && pdf.exam && Array.isArray(state.exams)) {
+            const ex = state.exams.find(x => x && (x.id === pdf.exam || x.name === pdf.exam));
+            if (ex && ex.name) examName = ex.name;
+          }
+          if (pdf && pdf.subjectId && Array.isArray(state.subjects)) {
+            const sb = state.subjects.find(x => x && x.id === pdf.subjectId);
+            if (sb && sb.name) subjectName = sb.name;
+          }
+        } catch (e) {}
+        return { examName: examName || 'General', subjectName: subjectName || 'Notes' };
+      }
+
+      function getCurrentStudentIdentity() {
+        const uObj = Object.assign({}, state.studentUser || {}, state.activeUser || {});
+        const name = String(uObj.name || 'Student').trim() || 'Student';
+        const addr = [uObj.city, uObj.district, uObj.state].map(x => String(x || '').trim()).filter(Boolean).join(', ');
+        const uKey = (typeof normalizeUserKey === 'function') ? normalizeUserKey(name) : normalizeDlKey(name);
+        return { name, addr, uKey };
+      }
+
+      function sanitizeWinAnsiPdfText(str) {
+        return String(str || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim();
+      }
+
+      async function stampStudentPersonalLineOnPdf(srcBytes) {
+        if (!window.PDFLib || !srcBytes) return srcBytes;
+        try {
+          const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
+          const doc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
+          const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+          const stu = getCurrentStudentIdentity();
+          const safeName = sanitizeWinAnsiPdfText(stu.name) || 'Student';
+          const safeAddr = sanitizeWinAnsiPdfText(stu.addr);
+          const ownerTag = safeAddr ? (safeName + ' (' + safeAddr + ')') : safeName;
+          const lineTxt = 'Personal Copy: ' + ownerTag + '  |  Get your own free PDF on DR.Education App';
+
+          const pages = doc.getPages();
+          pages.forEach(function (page) {
+            const sz = page.getSize();
+            const pw = sz.width || 595;
+            let fSize = pw < 450 ? 6.2 : 7.0;
+            let fw = fontBold.widthOfTextAtSize(lineTxt, fSize);
+            while (fw > (pw - 14) && fSize > 4.8) {
+              fSize -= 0.3;
+              fw = fontBold.widthOfTextAtSize(lineTxt, fSize);
+            }
+            page.drawRectangle({
+              x: 0, y: 0, width: pw, height: 18,
+              color: rgb(0.97, 0.98, 1), opacity: 0.96
+            });
+            page.drawRectangle({
+              x: 0, y: 18, width: pw, height: 0.6,
+              color: rgb(0.31, 0.275, 0.898), opacity: 0.3
+            });
+            page.drawText(lineTxt, {
+              x: Math.max(7, (pw - fw) / 2),
+              y: 5.8,
+              size: fSize,
+              font: fontBold,
+              color: rgb(0.32, 0.36, 0.48)
+            });
+          });
+          const outBytes = await doc.save();
+          return new Uint8Array(outBytes);
+        } catch (e) {
+          return srcBytes;
+        }
+      }
+
+      async function fetchAllDlRequests() {
+        try {
+          const res = await fetch(getDlDbBaseUrl() + '/r_edu_dl_requests.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) return [];
+          const data = await res.json();
+          if (!data || typeof data !== 'object') return [];
+          return Object.keys(data).map(k => Object.assign({ reqKey: k }, data[k])).filter(x => x && x.userKey);
+        } catch (e) {
+          return [];
+        }
+      }
+
+      async function fetchStudentPdfDlState(uKey, pdfKey) {
+        const all = await fetchAllDlRequests();
+        const mine = all.filter(r => r.userKey === uKey && r.pdfKey === pdfKey);
+        mine.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        const approvedReq = mine.find(r => r.status === 'approved') || null;
+        const pendingReq = mine.find(r => r.status === 'pending') || null;
+        return { approvedReq, pendingReq, history: mine };
+      }
+
+      async function consumeApprovedDownload(reqKey, uKey, pdfKey) {
+        if (!reqKey) return;
+        const base = getDlDbBaseUrl();
+        const now = Date.now();
+        try {
+          await Promise.all([
+            fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(reqKey) + '.json?print=silent', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: 'used', usedAt: now, notifiedUser: true })
+            }),
+            fetch(base + '/r_edu_dl_limits/' + encodeURIComponent(uKey) + '/' + encodeURIComponent(pdfKey) + '.json?print=silent', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ extraAllowance: 0, lastDownloadedAt: now })
+            })
+          ]);
+        } catch (e) {}
+        refreshStudentDlApprovedBadge();
+      }
+
+      async function openStudentDownloadLimitGate(pdf) {
+        const modal = document.getElementById('pdfDownloadLimitModal');
+        if (!modal || !pdf) return executePdfDownload(pdf, true);
+        const stu = getCurrentStudentIdentity();
+        const pdfKey = normalizeDlKey(pdf.id || pdf.title || 'pdf');
+        const meta = getPdfExamAndSubjectNames(pdf);
+
+        const st = await fetchStudentPdfDlState(stu.uKey, pdfKey);
+        const badgeEl = document.getElementById('pdfDlLimitBadge');
+        const titleEl = document.getElementById('pdfDlLimitTitle');
+        const metaEl = document.getElementById('pdfDlLimitMeta');
+        const firstBox = document.getElementById('pdfDlFirstModeBox');
+        const blockedBox = document.getElementById('pdfDlBlockedModeBox');
+        const pendingNotice = document.getElementById('pdfDlPendingNotice');
+        const pendingReason = document.getElementById('pdfDlPendingReasonText');
+        const pendingTime = document.getElementById('pdfDlPendingTimeText');
+        const reqForm = document.getElementById('pdfDlSpecialReqForm');
+        const reqMsgInp = document.getElementById('pdfDlSpecialReqMsg');
+
+        if (titleEl) titleEl.textContent = pdf.title || 'PDF Notes';
+        if (metaEl) metaEl.textContent = meta.examName + ' • ' + meta.subjectName;
+
+        if (st.approvedReq) {
+          activeDlGateCtx = { pdf, mode: 'approved', pdfKey, approvedReqKey: st.approvedReq.reqKey, examName: meta.examName, subjectName: meta.subjectName };
+          if (badgeEl) {
+            badgeEl.textContent = 'Admin Approved (+1 Download)';
+            badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800';
+          }
+          if (firstBox) firstBox.classList.remove('hidden');
+          if (blockedBox) blockedBox.classList.add('hidden');
+        } else {
+          activeDlGateCtx = { pdf, mode: 'blocked', pdfKey, approvedReqKey: '', examName: meta.examName, subjectName: meta.subjectName };
+          if (badgeEl) {
+            badgeEl.textContent = 'Admin Permission Required';
+            badgeEl.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800';
+          }
+          if (firstBox) firstBox.classList.add('hidden');
+          if (blockedBox) blockedBox.classList.remove('hidden');
+          if (st.pendingReq) {
+            if (pendingNotice) pendingNotice.classList.remove('hidden');
+            if (pendingReason) pendingReason.textContent = '"' + String(st.pendingReq.reason || '') + '"';
+            if (pendingTime) pendingTime.textContent = 'Requested: ' + formatTinyDateTime(st.pendingReq.createdAt);
+            if (reqForm) reqForm.classList.add('hidden');
+          } else {
+            if (pendingNotice) pendingNotice.classList.add('hidden');
+            if (reqForm) reqForm.classList.remove('hidden');
+            if (reqMsgInp) reqMsgInp.value = '';
+          }
+        }
+        modal.classList.remove('hidden');
+      }
+
+      function closePdfDlLimitModal() {
+        const modal = document.getElementById('pdfDownloadLimitModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      const btnCloseDlLim = document.getElementById('closePdfDlLimitModal');
+      if (btnCloseDlLim) btnCloseDlLim.addEventListener('click', closePdfDlLimitModal);
+      const btnCancelDlFirst = document.getElementById('btnCancelPdfDlFirst');
+      if (btnCancelDlFirst) btnCancelDlFirst.addEventListener('click', closePdfDlLimitModal);
+
+      const btnConfirmDlFirst = document.getElementById('btnConfirmPdfDlFirst');
+      if (btnConfirmDlFirst) {
+        btnConfirmDlFirst.addEventListener('click', async function () {
+          const ctx = activeDlGateCtx;
+          if (!ctx || !ctx.pdf || ctx.mode !== 'approved') return closePdfDlLimitModal();
+          const stu = getCurrentStudentIdentity();
+          closePdfDlLimitModal();
+          await consumeApprovedDownload(ctx.approvedReqKey, stu.uKey, ctx.pdfKey);
+          await executePdfDownload(ctx.pdf, true);
+        });
+      }
+
+      const dlSpecialReqForm = document.getElementById('pdfDlSpecialReqForm');
+      if (dlSpecialReqForm) {
+        dlSpecialReqForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const ctx = activeDlGateCtx;
+          const msgEl = document.getElementById('pdfDlSpecialReqMsg');
+          const reason = msgEl ? msgEl.value.trim() : '';
+          if (!reason || !ctx || !ctx.pdf) {
+            showToast('Please write a short reason for your request');
+            return;
+          }
+          const stu = getCurrentStudentIdentity();
+          const now = Date.now();
+          const uniqueReqKey = stu.uKey + '__' + ctx.pdfKey + '__' + now;
+          const payload = {
+            reqKey: uniqueReqKey,
+            userKey: stu.uKey,
+            userName: stu.name,
+            userAddress: stu.addr,
+            pdfId: ctx.pdf.id || '',
+            pdfKey: ctx.pdfKey,
+            pdfTitle: ctx.pdf.title || 'PDF Notes',
+            examId: ctx.pdf.exam || '',
+            examName: ctx.examName || 'General',
+            subjectId: ctx.pdf.subjectId || '',
+            subjectName: ctx.subjectName || 'Notes',
+            reason: reason,
+            status: 'pending',
+            notifiedUser: false,
+            createdAt: now
+          };
+          const btn = document.getElementById('btnSendPdfDlReq');
+          if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+          try {
+            await fetch(getDlDbBaseUrl() + '/r_edu_dl_requests/' + encodeURIComponent(uniqueReqKey) + '.json?print=silent', {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            showToast('Request sent to Admin!');
+            closePdfDlLimitModal();
+          } catch (err) {
+            showToast('Unable to send request — check internet');
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Send Request to Admin'; }
+          }
+        });
+      }
+
+      async function refreshAdminDlReqBadge() {
+        if (!state.isAdmin) return;
+        const badge = document.getElementById('adminDlReqBadge');
+        if (!badge) return;
+        const all = await fetchAllDlRequests();
+        const pendingCount = all.filter(x => x.status === 'pending').length;
+        if (pendingCount > 0) {
+          badge.textContent = String(pendingCount);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      async function refreshStudentDlApprovedBadge() {
+        if (state.isAdmin || !state.activeUser || !state.activeUser.name) return;
+        const badge = document.getElementById('studentDlApprovedBadge');
+        if (!badge) return;
+        const stu = getCurrentStudentIdentity();
+        const all = await fetchAllDlRequests();
+        const readyCount = all.filter(x => x.userKey === stu.uKey && x.status === 'approved').length;
+        if (readyCount > 0) {
+          badge.textContent = String(readyCount);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      let adminDlActiveTab = 'pending';
+      let adminDlCachedAll = [];
+      let stuDlActiveTab = 'approved';
+      let stuDlCachedMine = [];
+
+      function computeAttemptNumbers(allReqs) {
+        const asc = allReqs.slice().sort((a, b) => Number(a.createdAt || 0) - Number(b.createdAt || 0));
+        const counts = {};
+        const map = {};
+        asc.forEach(r => {
+          const k = String(r.userKey || '') + '||' + String(r.pdfKey || '');
+          counts[k] = (counts[k] || 0) + 1;
+          map[r.reqKey] = counts[k];
+        });
+        return map;
+      }
+
+      function ordinalAttemptLabel(n) {
+        if (n === 1) return '1st Request';
+        if (n === 2) return '2nd Request';
+        if (n === 3) return '3rd Request';
+        return n + 'th Request';
+      }
+
+      function updateAdminDlTabStyles(pCount, aCount, rCount) {
+        const tabs = [
+          { id: 'tabAdminDlPending', key: 'pending', label: 'Pending (' + pCount + ')', activeCls: 'bg-amber-500 text-white shadow-sm' },
+          { id: 'tabAdminDlApproved', key: 'approved', label: 'Approved (' + aCount + ')', activeCls: 'bg-emerald-600 text-white shadow-sm' },
+          { id: 'tabAdminDlRejected', key: 'rejected', label: 'Rejected (' + rCount + ')', activeCls: 'bg-rose-600 text-white shadow-sm' }
+        ];
+        tabs.forEach(t => {
+          const el = document.getElementById(t.id);
+          if (!el) return;
+          el.textContent = t.label;
+          el.className = 'py-1.5 px-2 rounded-xl text-xs font-extrabold transition ' + (adminDlActiveTab === t.key ? t.activeCls : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+        });
+      }
+
+      function renderAdminDownloadRequestsTab() {
+        const listEl = document.getElementById('adminDlRequestsList');
+        if (!listEl) return;
+        const all = adminDlCachedAll.slice().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        const attemptMap = computeAttemptNumbers(all);
+
+        const pendingList = all.filter(r => r.status === 'pending');
+        const approvedList = all.filter(r => r.status === 'approved' || r.status === 'used');
+        const rejectedList = all.filter(r => r.status === 'rejected');
+        updateAdminDlTabStyles(pendingList.length, approvedList.length, rejectedList.length);
+
+        const filtered = adminDlActiveTab === 'pending' ? pendingList : (adminDlActiveTab === 'approved' ? approvedList : rejectedList);
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="text-center text-xs text-slate-500 py-10">No ' + escapeHtml(adminDlActiveTab) + ' requests found.</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.slice(0, 120).map(function (r) {
+          const isPending = r.status === 'pending';
+          const attNum = attemptMap[r.reqKey] || 1;
+          const attBadge = attNum === 1
+            ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[9.5px] font-extrabold shrink-0">1st Request</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[9.5px] font-extrabold shrink-0">' + escapeHtml(ordinalAttemptLabel(attNum)) + '</span>';
+          const statusPill = isPending
+            ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">Pending</span>'
+            : (r.status === 'approved' || r.status === 'used')
+              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">' + (r.status === 'used' ? 'Approved & Downloaded' : 'Approved') + '</span>'
+              : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold shrink-0">Rejected</span>';
+          const addrHtml = r.userAddress ? '<div class="text-[10px] font-medium text-slate-500">&#128205; ' + escapeHtml(r.userAddress) + '</div>' : '';
+          const reqDt = formatTinyDateTime(r.createdAt);
+          const actDt = formatTinyDateTime(r.approvedAt || r.rejectedAt);
+          const byAdmin = r.approvedBy
+            ? '<span class="text-emerald-700 font-bold">Approved by ' + escapeHtml(r.approvedBy) + '</span>'
+            : (r.rejectedBy ? '<span class="text-rose-600 font-bold">Rejected by ' + escapeHtml(r.rejectedBy) + '</span>' : '');
+          const metaTimesHtml = '<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[9.5px] text-slate-400 pt-1 border-t border-slate-100">' +
+            '<span>Req: ' + escapeHtml(reqDt || '-') + '</span>' +
+            (byAdmin ? '<span>' + byAdmin + (actDt ? ' &middot; ' + escapeHtml(actDt) : '') + '</span>' : '') +
+          '</div>';
+          const actionBtns = isPending
+            ? '<div class="flex items-center gap-2 pt-1.5">' +
+                '<button type="button" data-dlreq-action="approve" data-dlreq-key="' + escapeHtml(r.reqKey) + '" data-dlreq-ukey="' + escapeHtml(r.userKey) + '" data-dlreq-pkey="' + escapeHtml(r.pdfKey) + '" class="flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Approve (+1)</button>' +
+                '<button type="button" data-dlreq-action="reject" data-dlreq-key="' + escapeHtml(r.reqKey) + '" class="py-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-bold transition">Reject</button>' +
+              '</div>'
+            : '';
+          return '<div class="p-3.5 rounded-2xl border ' + (isPending ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-slate-50/60') + ' space-y-1.5">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">' + escapeHtml(r.userName || 'Student') + '</div>' +
+                addrHtml +
+              '</div>' +
+              '<div class="flex items-center gap-1 shrink-0">' + attBadge + statusPill + '</div>' +
+            '</div>' +
+            '<div class="text-[10.5px] font-bold text-slate-600">Exam: <span class="text-slate-900">' + escapeHtml(r.examName || r.examId || 'General') + '</span> &bull; Subject: <span class="text-slate-900">' + escapeHtml(r.subjectName || 'Notes') + '</span></div>' +
+            '<div class="text-xs font-bold text-indigo-700 leading-snug">&#128196; ' + escapeHtml(r.pdfTitle || 'PDF') + '</div>' +
+            '<div class="text-xs text-slate-700 bg-white rounded-xl p-2 border border-slate-100 italic">"' + escapeHtml(r.reason || '') + '"</div>' +
+            metaTimesHtml +
+            actionBtns +
+          '</div>';
+        }).join('');
+      }
+
+      async function loadAdminDownloadRequestsList() {
+        const listEl = document.getElementById('adminDlRequestsList');
+        const admNameInp = document.getElementById('adminDlApproverNameInput');
+        if (admNameInp && !admNameInp.value.trim()) {
+          const defAdm = (state.activeUser && state.activeUser.name) || (state.savedAdmin && state.savedAdmin.name) || safeGet('r_edu_last_admin_name_v1', '') || '';
+          admNameInp.value = String(defAdm || '').trim();
+        }
+        if (listEl) listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-8">Loading requests...</div>';
+        adminDlCachedAll = await fetchAllDlRequests();
+        renderAdminDownloadRequestsTab();
+        refreshAdminDlReqBadge();
+      }
+
+      function updateStuDlTabStyles(pCount, aCount, rCount) {
+        const tabs = [
+          { id: 'tabStuDlPending', key: 'pending', label: 'Pending (' + pCount + ')', activeCls: 'bg-amber-500 text-white shadow-sm' },
+          { id: 'tabStuDlApproved', key: 'approved', label: 'Approved (' + aCount + ')', activeCls: 'bg-emerald-600 text-white shadow-sm' },
+          { id: 'tabStuDlRejected', key: 'rejected', label: 'Rejected (' + rCount + ')', activeCls: 'bg-rose-600 text-white shadow-sm' }
+        ];
+        tabs.forEach(t => {
+          const el = document.getElementById(t.id);
+          if (!el) return;
+          el.textContent = t.label;
+          el.className = 'py-1.5 px-2 rounded-xl text-xs font-extrabold transition ' + (stuDlActiveTab === t.key ? t.activeCls : 'bg-slate-100 text-slate-600 hover:bg-slate-200');
+        });
+      }
+
+      function renderStudentMyDownloadRequestsTab() {
+        const listEl = document.getElementById('studentMyDlRequestsList');
+        if (!listEl) return;
+        const mine = stuDlCachedMine.slice().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+        const pendingList = mine.filter(r => r.status === 'pending');
+        const approvedList = mine.filter(r => r.status === 'approved' || r.status === 'used');
+        const rejectedList = mine.filter(r => r.status === 'rejected');
+        updateStuDlTabStyles(pendingList.length, approvedList.length, rejectedList.length);
+
+        const filtered = stuDlActiveTab === 'pending' ? pendingList : (stuDlActiveTab === 'approved' ? approvedList : rejectedList);
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="text-center text-xs text-slate-500 py-10">No ' + escapeHtml(stuDlActiveTab) + ' requests found.</div>';
+          return;
+        }
+
+        const stu = getCurrentStudentIdentity();
+        listEl.innerHTML = filtered.map(function (r) {
+          const isPending = r.status === 'pending';
+          const isApproved = r.status === 'approved';
+          const isUsed = r.status === 'used';
+          const isRejected = r.status === 'rejected';
+          const pill = isApproved
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">Approved &middot; Ready</span>'
+            : isUsed
+              ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-extrabold shrink-0">Approved &amp; Downloaded</span>'
+              : isPending
+                ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">Pending</span>'
+                : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold shrink-0">Rejected</span>';
+          const reqDt = formatTinyDateTime(r.createdAt);
+          const appDt = formatTinyDateTime(r.approvedAt || r.rejectedAt);
+          const footInfo = (isApproved || isUsed)
+            ? '<span class="text-emerald-700 font-bold">Approved' + (r.approvedBy ? ' by ' + escapeHtml(r.approvedBy) : '') + (appDt ? ' &middot; ' + escapeHtml(appDt) : '') + '</span>'
+            : (isRejected
+                ? '<span class="text-rose-600 font-semibold">Rejected' + (appDt ? ' &middot; ' + escapeHtml(appDt) : '') + '</span>'
+                : '<span class="text-amber-700 font-semibold">Waiting for Admin</span>');
+
+          let stuActionBtn = '';
+          if (isApproved) {
+            stuActionBtn = '<div class="pt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">Download PDF (1 Time)</button></div>';
+          } else if (isUsed || isRejected) {
+            stuActionBtn = '<div class="pt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="w-full py-1.5 px-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold transition">' + (isRejected ? 'Request Again (Special Msg)' : 'Request Again') + '</button></div>';
+          }
+
+          return '<div class="p-3.5 rounded-2xl border ' + (isApproved ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60') + ' space-y-1.5">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs font-extrabold text-slate-900 truncate">' + escapeHtml(r.userName || stu.name) + '</div>' +
+                '<div class="text-[10.5px] font-bold text-slate-600">Exam: <span class="text-slate-900">' + escapeHtml(r.examName || r.examId || 'General') + '</span> &bull; Subject: <span class="text-slate-900">' + escapeHtml(r.subjectName || 'Notes') + '</span></div>' +
+              '</div>' +
+              pill +
+            '</div>' +
+            '<div class="text-xs sm:text-sm font-extrabold text-indigo-800 leading-snug">&#128196; ' + escapeHtml(r.pdfTitle || 'PDF') + '</div>' +
+            '<div class="text-[11px] text-slate-600 bg-white rounded-xl p-2 border border-slate-100 italic">"' + escapeHtml(r.reason || '') + '"</div>' +
+            '<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[9.5px] text-slate-400 pt-1 border-t border-slate-100">' +
+              '<span>Req: ' + escapeHtml(reqDt || '-') + '</span>' +
+              footInfo +
+            '</div>' +
+            stuActionBtn +
+          '</div>';
+        }).join('');
+      }
+
+      async function loadStudentMyDownloadRequestsList() {
+        const listEl = document.getElementById('studentMyDlRequestsList');
+        if (listEl) listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-8">Loading your requests...</div>';
+        const stu = getCurrentStudentIdentity();
+        const all = await fetchAllDlRequests();
+        // STRICTLY PERSONAL: ONLY this student's own requests!
+        stuDlCachedMine = all.filter(r => r.userKey === stu.uKey);
+        const hasPending = stuDlCachedMine.some(r => r.status === 'pending');
+        const hasApproved = stuDlCachedMine.some(r => r.status === 'approved' || r.status === 'used');
+        if (stuDlActiveTab === 'approved' && !hasApproved && hasPending) stuDlActiveTab = 'pending';
+        renderStudentMyDownloadRequestsTab();
+        refreshStudentDlApprovedBadge();
+      }
+
+      document.addEventListener('click', function (e) {
+        const admTab = e.target.closest('button[data-admdl-tab]');
+        if (admTab) {
+          adminDlActiveTab = admTab.getAttribute('data-admdl-tab') || 'pending';
+          renderAdminDownloadRequestsTab();
+          return;
+        }
+        const stuTab = e.target.closest('button[data-studl-tab]');
+        if (stuTab) {
+          stuDlActiveTab = stuTab.getAttribute('data-studl-tab') || 'pending';
+          renderStudentMyDownloadRequestsTab();
+          return;
+        }
+        const openPdfBtn = e.target.closest('button[data-studl-open-pdf]');
+        if (openPdfBtn) {
+          const pid = openPdfBtn.getAttribute('data-studl-open-pdf') || '';
+          const pkey = openPdfBtn.getAttribute('data-studl-pkey') || '';
+          const pdfObj = (Array.isArray(state.pdfs) ? state.pdfs : []).find(p => p && ((pid && p.id === pid) || (pkey && normalizeDlKey(p.id || p.title) === pkey)));
+          if (!pdfObj) {
+            showToast('This PDF is no longer available in the catalog');
+            return;
+          }
+          document.getElementById('studentMyDownloadRequestsModal').classList.add('hidden');
+          openStudentDownloadLimitGate(pdfObj);
+        }
+      });
+
+      const btnHomeDlReqAdm = document.getElementById('btnHomeOpenDownloadRequests');
+      if (btnHomeDlReqAdm) {
+        btnHomeDlReqAdm.addEventListener('click', function () {
+          const m = document.getElementById('adminDownloadRequestsModal');
+          if (m) m.classList.remove('hidden');
+          loadAdminDownloadRequestsList();
+        });
+      }
+      const btnCloseAdmDlReq = document.getElementById('closeAdminDlReqModal');
+      if (btnCloseAdmDlReq) btnCloseAdmDlReq.addEventListener('click', function () {
+        document.getElementById('adminDownloadRequestsModal').classList.add('hidden');
+      });
+      const btnRefAdmDlReq = document.getElementById('btnRefreshAdminDlReqs');
+      if (btnRefAdmDlReq) btnRefAdmDlReq.addEventListener('click', loadAdminDownloadRequestsList);
+
+      const btnHomeMyDlReq = document.getElementById('btnHomeOpenMyDownloadRequests');
+      if (btnHomeMyDlReq) {
+        btnHomeMyDlReq.addEventListener('click', function () {
+          const m = document.getElementById('studentMyDownloadRequestsModal');
+          if (m) m.classList.remove('hidden');
+          loadStudentMyDownloadRequestsList();
+        });
+      }
+      const btnCloseMyDlReq = document.getElementById('closeStudentMyDlReqModal');
+      if (btnCloseMyDlReq) btnCloseMyDlReq.addEventListener('click', function () {
+        document.getElementById('studentMyDownloadRequestsModal').classList.add('hidden');
+      });
+      const btnRefMyDlReq = document.getElementById('btnRefreshMyDlReqs');
+      if (btnRefMyDlReq) btnRefMyDlReq.addEventListener('click', loadStudentMyDownloadRequestsList);
+
+      document.addEventListener('click', async function (e) {
+        const btn = e.target.closest('button[data-dlreq-action]');
+        if (!btn || !state.isAdmin) return;
+        const admInp = document.getElementById('adminDlApproverNameInput');
+        const admName = admInp ? admInp.value.trim() : '';
+        if (!admName) {
+          showToast('Please enter Approving Admin Name first');
+          if (admInp) admInp.focus();
+          return;
+        }
+        const action = btn.getAttribute('data-dlreq-action');
+        const reqKey = btn.getAttribute('data-dlreq-key');
+        const uKey = btn.getAttribute('data-dlreq-ukey');
+        const pKey = btn.getAttribute('data-dlreq-pkey');
+        btn.disabled = true;
+        const base = getDlDbBaseUrl();
+        const now = Date.now();
+        try {
+          if (action === 'approve') {
+            await Promise.all([
+              fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(reqKey) + '.json?print=silent', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ status: 'approved', approvedBy: admName, approvedAt: now, notifiedUser: false })
+              }),
+              fetch(base + '/r_edu_dl_limits/' + encodeURIComponent(uKey) + '/' + encodeURIComponent(pKey) + '.json?print=silent', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ extraAllowance: 1, approvedAt: now, approvedBy: admName })
+              })
+            ]);
+            showToast('Approved by ' + admName + '! User will be notified.');
+          } else {
+            await fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(reqKey) + '.json?print=silent', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ status: 'rejected', rejectedBy: admName, rejectedAt: now })
+            });
+            showToast('Request rejected by ' + admName);
+          }
+          loadAdminDownloadRequestsList();
+        } catch (err) {
+          showToast('Action failed — check internet');
+          btn.disabled = false;
+        }
+      });
+
+      // User-only notification check when Admin approves their specific request
+      let pendingNotifReqKeys = [];
+      async function checkUserApprovedDownloadRequests() {
+        if (state.isAdmin || !state.activeUser || !state.activeUser.name) return;
+        const stu = getCurrentStudentIdentity();
+        const all = await fetchAllDlRequests();
+        const approvedList = all.filter(r => r.userKey === stu.uKey && r.status === 'approved' && !r.notifiedUser);
+        refreshStudentDlApprovedBadge();
+        if (approvedList.length === 0) return;
+        pendingNotifReqKeys = approvedList.map(r => r.reqKey).filter(Boolean);
+        const titles = approvedList.map(r => '"' + String(r.pdfTitle || 'PDF') + '"').join(', ');
+        const msgEl = document.getElementById('userDlApprovedNotifMsg');
+        if (msgEl) {
+          msgEl.textContent = 'Admin approved your download request for ' + titles + '. You can now download it 1 time.';
+        }
+        const m = document.getElementById('userDlApprovedNotifModal');
+        if (m) m.classList.remove('hidden');
+      }
+
+      const btnCloseUserNotif = document.getElementById('btnCloseUserDlApprovedNotif');
+      if (btnCloseUserNotif) {
+        btnCloseUserNotif.addEventListener('click', async function () {
+          document.getElementById('userDlApprovedNotifModal').classList.add('hidden');
+          const keys = pendingNotifReqKeys.slice();
+          pendingNotifReqKeys = [];
+          const base = getDlDbBaseUrl();
+          for (const rk of keys) {
+            try {
+              await fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(rk) + '.json?print=silent', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ notifiedUser: true })
+              });
+            } catch (e) {}
+          }
+        });
+      }
+
+      setTimeout(function () {
+        if (state.isAdmin) refreshAdminDlReqBadge();
+        else checkUserApprovedDownloadRequests();
+      }, 2500);
+      window.addEventListener('focus', function () {
+        if (state.isAdmin) refreshAdminDlReqBadge();
+        else checkUserApprovedDownloadRequests();
       });
 
       // === 5-IN-1 STUDY SUITE: Share, PYQ Filter, Daily CA & Quiz, Exam Tracker, Revision Folder ===
