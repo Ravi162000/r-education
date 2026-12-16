@@ -3444,8 +3444,19 @@
         <button id="tabAdminDlRejected" type="button" data-admdl-tab="rejected" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Rejected (0)</button>
       </div>
 
-      <div id="adminDlRequestsList" class="flex-1 overflow-y-auto py-2.5 space-y-2.5">
-        <div class="text-center text-xs text-slate-400 py-8">Loading requests...</div>
+      <div class="flex-1 overflow-auto mt-2 rounded-2xl border border-slate-200 bg-white">
+        <table class="w-full text-left border-collapse min-w-[520px]">
+          <thead class="sticky top-0 z-10 bg-indigo-700 text-white text-[11px] font-extrabold uppercase tracking-wide">
+            <tr>
+              <th class="px-3 py-2.5">Student Name &amp; Address</th>
+              <th class="px-3 py-2.5">Exam / Subject / PDF</th>
+              <th class="px-3 py-2.5 text-right">Status / Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminDlRequestsList" class="divide-y divide-slate-200 text-xs">
+            <tr><td colspan="3" class="px-4 py-8 text-center text-slate-400 font-medium">Loading requests...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -3472,8 +3483,19 @@
         <button id="tabStuDlRejected" type="button" data-studl-tab="rejected" class="py-1.5 px-2 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Rejected (0)</button>
       </div>
 
-      <div id="studentMyDlRequestsList" class="flex-1 overflow-y-auto py-2.5 space-y-2.5">
-        <div class="text-center text-xs text-slate-400 py-8">Loading your requests...</div>
+      <div class="flex-1 overflow-auto mt-2 rounded-2xl border border-slate-200 bg-white">
+        <table class="w-full text-left border-collapse min-w-[460px]">
+          <thead class="sticky top-0 z-10 bg-emerald-700 text-white text-[11px] font-extrabold uppercase tracking-wide">
+            <tr>
+              <th class="px-3 py-2.5">Name &amp; Exam / Subject</th>
+              <th class="px-3 py-2.5">PDF &amp; Reason</th>
+              <th class="px-3 py-2.5 text-right">Status / Action</th>
+            </tr>
+          </thead>
+          <tbody id="studentMyDlRequestsList" class="divide-y divide-slate-200 text-xs">
+            <tr><td colspan="3" class="px-4 py-8 text-center text-slate-400 font-medium">Loading your requests...</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -20888,8 +20910,8 @@
       }
 
       function renderAdminDownloadRequestsTab() {
-        const listEl = document.getElementById('adminDlRequestsList');
-        if (!listEl) return;
+        const tbody = document.getElementById('adminDlRequestsList');
+        if (!tbody) return;
         const all = adminDlCachedAll.slice().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
         const attemptMap = computeAttemptNumbers(all);
 
@@ -20900,62 +20922,65 @@
 
         const filtered = adminDlActiveTab === 'pending' ? pendingList : (adminDlActiveTab === 'approved' ? approvedList : rejectedList);
         if (filtered.length === 0) {
-          listEl.innerHTML = '<div class="text-center text-xs text-slate-500 py-10">No ' + escapeHtml(adminDlActiveTab) + ' requests found.</div>';
+          tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-xs text-slate-500 font-medium">No ' + escapeHtml(adminDlActiveTab) + ' requests found.</td></tr>';
           return;
         }
 
-        listEl.innerHTML = filtered.slice(0, 120).map(function (r) {
+        tbody.innerHTML = filtered.slice(0, 120).map(function (r, idx) {
           const isPending = r.status === 'pending';
           const attNum = attemptMap[r.reqKey] || 1;
           const attBadge = attNum === 1
-            ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[9.5px] font-extrabold shrink-0">1st Request</span>'
-            : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[9.5px] font-extrabold shrink-0">' + escapeHtml(ordinalAttemptLabel(attNum)) + '</span>';
+            ? '<span class="inline-block px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9.5px] font-extrabold">1st Request</span>'
+            : '<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[9.5px] font-extrabold">' + escapeHtml(ordinalAttemptLabel(attNum)) + '</span>';
           const statusPill = isPending
-            ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">Pending</span>'
+            ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Pending</span>'
             : (r.status === 'approved' || r.status === 'used')
-              ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">' + (r.status === 'used' ? 'Approved & Downloaded' : 'Approved') + '</span>'
-              : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold shrink-0">Rejected</span>';
-          const addrHtml = r.userAddress ? '<div class="text-[10px] font-medium text-slate-500">&#128205; ' + escapeHtml(r.userAddress) + '</div>' : '';
+              ? '<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">' + (r.status === 'used' ? 'Approved & Downloaded' : 'Approved') + '</span>'
+              : '<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">Rejected</span>';
+          const addrHtml = r.userAddress
+            ? '<div class="text-[10px] font-medium text-slate-500 mt-0.5 leading-snug">&#128205; ' + escapeHtml(r.userAddress) + '</div>'
+            : '<div class="text-[10px] text-slate-400 mt-0.5">Address not set</div>';
           const reqDt = formatTinyDateTime(r.createdAt);
           const actDt = formatTinyDateTime(r.approvedAt || r.rejectedAt);
           const byAdmin = r.approvedBy
-            ? '<span class="text-emerald-700 font-bold">Approved by ' + escapeHtml(r.approvedBy) + '</span>'
-            : (r.rejectedBy ? '<span class="text-rose-600 font-bold">Rejected by ' + escapeHtml(r.rejectedBy) + '</span>' : '');
-          const metaTimesHtml = '<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[9.5px] text-slate-400 pt-1 border-t border-slate-100">' +
-            '<span>Req: ' + escapeHtml(reqDt || '-') + '</span>' +
-            (byAdmin ? '<span>' + byAdmin + (actDt ? ' &middot; ' + escapeHtml(actDt) : '') + '</span>' : '') +
-          '</div>';
+            ? '<div class="text-[9.5px] text-emerald-700 font-bold mt-1">By ' + escapeHtml(r.approvedBy) + (actDt ? '<br><span class="text-slate-400 font-normal">' + escapeHtml(actDt) + '</span>' : '') + '</div>'
+            : (r.rejectedBy ? '<div class="text-[9.5px] text-rose-600 font-bold mt-1">By ' + escapeHtml(r.rejectedBy) + (actDt ? '<br><span class="text-slate-400 font-normal">' + escapeHtml(actDt) + '</span>' : '') + '</div>' : '');
           const actionBtns = isPending
-            ? '<div class="flex items-center gap-2 pt-1.5">' +
-                '<button type="button" data-dlreq-action="approve" data-dlreq-key="' + escapeHtml(r.reqKey) + '" data-dlreq-ukey="' + escapeHtml(r.userKey) + '" data-dlreq-pkey="' + escapeHtml(r.pdfKey) + '" class="flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">Approve (+1)</button>' +
-                '<button type="button" data-dlreq-action="reject" data-dlreq-key="' + escapeHtml(r.reqKey) + '" class="py-1.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-bold transition">Reject</button>' +
+            ? '<div class="flex flex-col gap-1 items-end mt-1">' +
+                '<button type="button" data-dlreq-action="approve" data-dlreq-key="' + escapeHtml(r.reqKey) + '" data-dlreq-ukey="' + escapeHtml(r.userKey) + '" data-dlreq-pkey="' + escapeHtml(r.pdfKey) + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold whitespace-nowrap transition">Approve (+1)</button>' +
+                '<button type="button" data-dlreq-action="reject" data-dlreq-key="' + escapeHtml(r.reqKey) + '" class="px-2.5 py-1 rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-[11px] font-bold whitespace-nowrap transition">Reject</button>' +
               '</div>'
             : '';
-          return '<div class="p-3.5 rounded-2xl border ' + (isPending ? 'border-amber-200 bg-amber-50/40' : 'border-slate-200 bg-slate-50/60') + ' space-y-1.5">' +
-            '<div class="flex items-start justify-between gap-2">' +
-              '<div class="min-w-0">' +
-                '<div class="text-xs sm:text-sm font-extrabold text-slate-900 truncate">' + escapeHtml(r.userName || 'Student') + '</div>' +
-                addrHtml +
-              '</div>' +
-              '<div class="flex items-center gap-1 shrink-0">' + attBadge + statusPill + '</div>' +
-            '</div>' +
-            '<div class="text-[10.5px] font-bold text-slate-600">Exam: <span class="text-slate-900">' + escapeHtml(r.examName || r.examId || 'General') + '</span> &bull; Subject: <span class="text-slate-900">' + escapeHtml(r.subjectName || 'Notes') + '</span></div>' +
-            '<div class="text-xs font-bold text-indigo-700 leading-snug">&#128196; ' + escapeHtml(r.pdfTitle || 'PDF') + '</div>' +
-            '<div class="text-xs text-slate-700 bg-white rounded-xl p-2 border border-slate-100 italic">"' + escapeHtml(r.reason || '') + '"</div>' +
-            metaTimesHtml +
-            actionBtns +
-          '</div>';
+
+          return '<tr class="' + (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70') + ' align-top">' +
+            '<td class="px-3 py-2.5">' +
+              '<div class="font-extrabold text-slate-900 leading-snug">' + escapeHtml(r.userName || 'Student') + '</div>' +
+              addrHtml +
+              '<div class="mt-1">' + attBadge + '</div>' +
+            '</td>' +
+            '<td class="px-3 py-2.5 space-y-1">' +
+              '<div class="text-[10px] font-bold text-slate-500">' + escapeHtml(r.examName || r.examId || 'General') + ' &bull; ' + escapeHtml(r.subjectName || 'Notes') + '</div>' +
+              '<div class="font-extrabold text-indigo-700 leading-snug">&#128196; ' + escapeHtml(r.pdfTitle || 'PDF') + '</div>' +
+              '<div class="text-[11px] text-slate-700 italic">"' + escapeHtml(r.reason || '') + '"</div>' +
+              '<div class="text-[9.5px] text-slate-400">Req: ' + escapeHtml(reqDt || '-') + '</div>' +
+            '</td>' +
+            '<td class="px-3 py-2.5 text-right whitespace-nowrap">' +
+              statusPill +
+              byAdmin +
+              actionBtns +
+            '</td>' +
+          '</tr>';
         }).join('');
       }
 
       async function loadAdminDownloadRequestsList() {
-        const listEl = document.getElementById('adminDlRequestsList');
+        const tbody = document.getElementById('adminDlRequestsList');
         const admNameInp = document.getElementById('adminDlApproverNameInput');
         if (admNameInp && !admNameInp.value.trim()) {
           const defAdm = (state.activeUser && state.activeUser.name) || (state.savedAdmin && state.savedAdmin.name) || safeGet('r_edu_last_admin_name_v1', '') || '';
           admNameInp.value = String(defAdm || '').trim();
         }
-        if (listEl) listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-8">Loading requests...</div>';
+        if (tbody) tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-xs text-slate-400">Loading requests...</td></tr>';
         adminDlCachedAll = await fetchAllDlRequests();
         renderAdminDownloadRequestsTab();
         refreshAdminDlReqBadge();
@@ -20976,8 +21001,8 @@
       }
 
       function renderStudentMyDownloadRequestsTab() {
-        const listEl = document.getElementById('studentMyDlRequestsList');
-        if (!listEl) return;
+        const tbody = document.getElementById('studentMyDlRequestsList');
+        if (!tbody) return;
         const mine = stuDlCachedMine.slice().sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
         const pendingList = mine.filter(r => r.status === 'pending');
         const approvedList = mine.filter(r => r.status === 'approved' || r.status === 'used');
@@ -20986,60 +21011,60 @@
 
         const filtered = stuDlActiveTab === 'pending' ? pendingList : (stuDlActiveTab === 'approved' ? approvedList : rejectedList);
         if (filtered.length === 0) {
-          listEl.innerHTML = '<div class="text-center text-xs text-slate-500 py-10">No ' + escapeHtml(stuDlActiveTab) + ' requests found.</div>';
+          tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-xs text-slate-500 font-medium">No ' + escapeHtml(stuDlActiveTab) + ' requests found.</td></tr>';
           return;
         }
 
         const stu = getCurrentStudentIdentity();
-        listEl.innerHTML = filtered.map(function (r) {
+        tbody.innerHTML = filtered.map(function (r, idx) {
           const isPending = r.status === 'pending';
           const isApproved = r.status === 'approved';
           const isUsed = r.status === 'used';
           const isRejected = r.status === 'rejected';
           const pill = isApproved
-            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">Approved &middot; Ready</span>'
+            ? '<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Approved &middot; Ready</span>'
             : isUsed
-              ? '<span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-extrabold shrink-0">Approved &amp; Downloaded</span>'
+              ? '<span class="inline-block px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 text-[10px] font-extrabold">Approved &amp; Used</span>'
               : isPending
-                ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold shrink-0">Pending</span>'
-                : '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold shrink-0">Rejected</span>';
+                ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Pending</span>'
+                : '<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">Rejected</span>';
           const reqDt = formatTinyDateTime(r.createdAt);
           const appDt = formatTinyDateTime(r.approvedAt || r.rejectedAt);
           const footInfo = (isApproved || isUsed)
-            ? '<span class="text-emerald-700 font-bold">Approved' + (r.approvedBy ? ' by ' + escapeHtml(r.approvedBy) : '') + (appDt ? ' &middot; ' + escapeHtml(appDt) : '') + '</span>'
+            ? '<div class="text-[9.5px] text-emerald-700 font-bold mt-1">' + (r.approvedBy ? 'By ' + escapeHtml(r.approvedBy) : 'Approved') + (appDt ? '<br><span class="text-slate-400 font-normal">' + escapeHtml(appDt) + '</span>' : '') + '</div>'
             : (isRejected
-                ? '<span class="text-rose-600 font-semibold">Rejected' + (appDt ? ' &middot; ' + escapeHtml(appDt) : '') + '</span>'
-                : '<span class="text-amber-700 font-semibold">Waiting for Admin</span>');
+                ? '<div class="text-[9.5px] text-rose-600 font-semibold mt-1">Rejected' + (appDt ? '<br><span class="text-slate-400 font-normal">' + escapeHtml(appDt) + '</span>' : '') + '</div>'
+                : '<div class="text-[9.5px] text-amber-700 mt-1">Waiting</div>');
 
           let stuActionBtn = '';
           if (isApproved) {
-            stuActionBtn = '<div class="pt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">Download PDF (1 Time)</button></div>';
+            stuActionBtn = '<div class="mt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold whitespace-nowrap shadow-sm transition">Download (1 Time)</button></div>';
           } else if (isUsed || isRejected) {
-            stuActionBtn = '<div class="pt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="w-full py-1.5 px-3 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-xs font-extrabold transition">' + (isRejected ? 'Request Again (Special Msg)' : 'Request Again') + '</button></div>';
+            stuActionBtn = '<div class="mt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-extrabold whitespace-nowrap transition">' + (isRejected ? 'Request Again' : 'Request Again') + '</button></div>';
           }
 
-          return '<div class="p-3.5 rounded-2xl border ' + (isApproved ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60') + ' space-y-1.5">' +
-            '<div class="flex items-start justify-between gap-2">' +
-              '<div class="min-w-0">' +
-                '<div class="text-xs font-extrabold text-slate-900 truncate">' + escapeHtml(r.userName || stu.name) + '</div>' +
-                '<div class="text-[10.5px] font-bold text-slate-600">Exam: <span class="text-slate-900">' + escapeHtml(r.examName || r.examId || 'General') + '</span> &bull; Subject: <span class="text-slate-900">' + escapeHtml(r.subjectName || 'Notes') + '</span></div>' +
-              '</div>' +
+          return '<tr class="' + (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70') + ' align-top">' +
+            '<td class="px-3 py-2.5">' +
+              '<div class="font-extrabold text-slate-900 leading-snug">' + escapeHtml(r.userName || stu.name) + '</div>' +
+              '<div class="text-[10px] font-bold text-slate-500 mt-0.5">' + escapeHtml(r.examName || r.examId || 'General') + ' &bull; ' + escapeHtml(r.subjectName || 'Notes') + '</div>' +
+            '</td>' +
+            '<td class="px-3 py-2.5 space-y-1">' +
+              '<div class="font-extrabold text-indigo-800 leading-snug">&#128196; ' + escapeHtml(r.pdfTitle || 'PDF') + '</div>' +
+              '<div class="text-[11px] text-slate-600 italic">"' + escapeHtml(r.reason || '') + '"</div>' +
+              '<div class="text-[9.5px] text-slate-400">Req: ' + escapeHtml(reqDt || '-') + '</div>' +
+            '</td>' +
+            '<td class="px-3 py-2.5 text-right whitespace-nowrap">' +
               pill +
-            '</div>' +
-            '<div class="text-xs sm:text-sm font-extrabold text-indigo-800 leading-snug">&#128196; ' + escapeHtml(r.pdfTitle || 'PDF') + '</div>' +
-            '<div class="text-[11px] text-slate-600 bg-white rounded-xl p-2 border border-slate-100 italic">"' + escapeHtml(r.reason || '') + '"</div>' +
-            '<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[9.5px] text-slate-400 pt-1 border-t border-slate-100">' +
-              '<span>Req: ' + escapeHtml(reqDt || '-') + '</span>' +
               footInfo +
-            '</div>' +
-            stuActionBtn +
-          '</div>';
+              stuActionBtn +
+            '</td>' +
+          '</tr>';
         }).join('');
       }
 
       async function loadStudentMyDownloadRequestsList() {
         const listEl = document.getElementById('studentMyDlRequestsList');
-        if (listEl) listEl.innerHTML = '<div class="text-center text-xs text-slate-400 py-8">Loading your requests...</div>';
+        if (listEl) listEl.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-xs text-slate-400">Loading your requests...</td></tr>';
         const stu = getCurrentStudentIdentity();
         const all = await fetchAllDlRequests();
         // STRICTLY PERSONAL: ONLY this student's own requests!
@@ -21304,7 +21329,17 @@
         });
       }
 
+      function syncNativeBgNotificationSession() {
+        try {
+          if (window.REducationAndroid && typeof window.REducationAndroid.setUserSession === 'function' && state.activeUser && state.activeUser.name) {
+            const uKey = (typeof normalizeUserKey === 'function') ? normalizeUserKey(state.activeUser.name) : normalizeDlKey(state.activeUser.name);
+            window.REducationAndroid.setUserSession(String(uKey), state.isAdmin ? 'Admin' : 'Student');
+          }
+        } catch (e) {}
+      }
+
       async function pollDownloadRequestNotificationsLive() {
+        syncNativeBgNotificationSession();
         if (dlNotifPollRunning || document.hidden) return;
         if (!state.activeUser || !state.activeUser.name) return;
         dlNotifPollRunning = true;
@@ -21961,7 +21996,7 @@
         const letters = ['A', 'B', 'C', 'D'];
         const isHi = activeExamLang === 'hi';
         const langBar = '<div class="flex items-center justify-between gap-2 pb-1">' +
-          '<span class="text-[11px] font-bold text-slate-500">' + (isHi ? 'भाषा चुनें (Language):' : 'Switch Language:') + '</span>' +
+          '<span class="text-[11px] font-bold text-slate-500">Switch Language:</span>' +
           '<div class="inline-flex items-center rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-[11px] font-extrabold">' +
             '<button type="button" data-exam-lang="en" class="exam-lang-btn px-2.5 py-1 rounded-md ' + (!isHi ? 'bg-indigo-600 text-white' : 'text-slate-600') + ' transition">EN</button>' +
             '<button type="button" data-exam-lang="hi" class="exam-lang-btn px-2.5 py-1 rounded-md ' + (isHi ? 'bg-indigo-600 text-white' : 'text-slate-600') + ' transition">&#2361;&#2367;&#2306;&#2342;&#2368;</button>' +
@@ -21975,10 +22010,10 @@
           const userAns = resObj.answers ? resObj.answers[idx] : undefined;
           const isCorrect = userAns === q.correct;
           const statusPill = typeof userAns !== 'number'
-            ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">' + (isHi ? 'छोड़ा गया' : 'Skipped') + '</span>'
+            ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">Skipped</span>'
             : (isCorrect
-                ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">' + (isHi ? 'सही' : 'Correct') + '</span>'
-                : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">' + (isHi ? 'गलत' : 'Wrong') + '</span>');
+                ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Correct</span>'
+                : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Wrong</span>');
           return '<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">' +
             '<div class="flex items-center justify-between gap-2"><span class="font-extrabold text-indigo-700">Q' + (idx + 1) + '</span>' + statusPill + '</div>' +
             '<div class="font-bold text-slate-900 whitespace-pre-wrap">' + escapeHtml(loc.text) + '</div>' +
@@ -21990,7 +22025,7 @@
                 return '<div class="px-2.5 py-1.5 rounded-lg border ' + oc + '">' + letters[oi] + ') ' + escapeHtml(o) + '</div>';
               }).join('') +
             '</div>' +
-            (loc.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px]"><strong>' + (isHi ? 'व्याख्या:' : 'Explanation:') + '</strong> ' + escapeHtml(loc.solution) + '</div>' : '') +
+            (loc.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px]"><strong>Explanation:</strong> ' + escapeHtml(loc.solution) + '</div>' : '') +
           '</div>';
         }).join('');
       }
@@ -22208,11 +22243,11 @@
         const isHi = activeExamLang === 'hi';
         syncAllExamLangButtons();
         const subEl = document.getElementById('dailyCaDateSubtitle');
-        if (subEl) subEl.textContent = (isHi ? 'अपडेट: ' : 'Updated: ') + (d.dateLabel || 'Today') + ' • SSC / HSSC / Railway';
+        if (subEl) subEl.textContent = 'Updated: ' + (d.dateLabel || 'Today') + ' • SSC / HSSC / Railway';
         const btnN = document.getElementById('tabDailyCaNews');
         const btnQ = document.getElementById('tabDailyCaQuiz');
-        if (btnN) btnN.innerHTML = '&#128240; ' + (isHi ? 'आज की मुख्य खबरें' : "Today's Headlines");
-        if (btnQ) btnQ.innerHTML = '&#9889; ' + (isHi ? '10 प्रश्न डेली क्विज़' : '10Q Daily Quiz');
+        if (btnN) btnN.innerHTML = '&#128240; Today\'s Headlines';
+        if (btnQ) btnQ.innerHTML = '&#9889; 10Q Daily Quiz';
         const admBox = document.getElementById('dailyCaAdminControls');
         if (admBox) admBox.classList.toggle('hidden', !state.isAdmin);
 
@@ -22269,7 +22304,7 @@
             }
           });
           const scoreBanner = answered > 0
-            ? '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-extrabold text-emerald-900"><span>' + (isHi ? 'आपका स्कोर: ' : 'Your Quiz Score: ') + correctCnt + ' / ' + qs.length + ' (' + answered + '/' + qs.length + ' ' + (isHi ? 'हल' : 'done') + ')</span><button type="button" id="btnResetDailyQuiz" class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-[10px] text-emerald-700">' + (isHi ? 'फिर से खेलें' : 'Retry') + '</button></div>'
+            ? '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-extrabold text-emerald-900"><span>Your Quiz Score: ' + correctCnt + ' / ' + qs.length + ' (' + answered + '/' + qs.length + ' done)</span><button type="button" id="btnResetDailyQuiz" class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-[10px] text-emerald-700">Retry</button></div>'
             : '';
           const letters = ['A', 'B', 'C', 'D'];
           quizPnl.innerHTML = scoreBanner + qs.map(function (q, qi) {
@@ -22289,7 +22324,7 @@
                   return '<button type="button" data-ca-q="' + qi + '" data-ca-opt="' + oi + '" class="w-full text-left px-2.5 py-2 rounded-lg border transition ' + cls + '">' + letters[oi] + ') ' + escapeHtml(opt) + '</button>';
                 }).join('') +
               '</div>' +
-              (isPicked && loc.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>' + (isHi ? 'व्याख्या:' : 'Explanation:') + '</strong> ' + escapeHtml(loc.solution) + '</div>' : '') +
+              (isPicked && loc.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>Explanation:</strong> ' + escapeHtml(loc.solution) + '</div>' : '') +
             '</div>';
           }).join('');
         }
