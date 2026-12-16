@@ -22992,6 +22992,9 @@
                 currentDailyCaData = {
                   dateLabel: d.dateLabel || FALLBACK_DAILY_CA.dateLabel,
                   headlines: (Array.isArray(d.headlines) && d.headlines.length) ? d.headlines : FALLBACK_DAILY_CA.headlines,
+                  prevDateLabel: d.prevDateLabel || '',
+                  prevHeadlines: Array.isArray(d.prevHeadlines) ? d.prevHeadlines : [],
+                  quizSourceDateLabel: d.quizSourceDateLabel || '',
                   quiz: cloudQs,
                   updatedAt: d.updatedAt || Date.now()
                 };
@@ -23173,8 +23176,17 @@
               (!state.isAdmin && lbEntries.length > 0 ? '<div class="pt-1 border-t border-emerald-200/80"><div class="text-[10px] font-extrabold text-emerald-900 mb-1">🏆 Today\'s Live Leaderboard (' + lbEntries.length + ' Students)</div>' + buildDailyQuizLeaderboardHtml(lbEntries.slice(0, 15), false, myKey) + '</div>' : '') +
             '</div>';
           }
+          const revSrcDate = String(d.quizSourceDateLabel || '').trim();
+          const isPrevDayRev = !!(revSrcDate && revSrcDate !== String(d.dateLabel || '').trim());
+          const revBanner = '<div class="px-3 py-2 rounded-xl border text-[11px] font-bold flex items-center gap-2 ' +
+            (isPrevDayRev ? 'bg-violet-50 border-violet-200 text-violet-900' : 'bg-sky-50 border-sky-200 text-sky-900') + '">' +
+            '<span>' + (isPrevDayRev ? '🔁' : '⚡') + '</span>' +
+            '<span>' + (isPrevDayRev
+              ? ('Revision Quiz • Based on ' + escapeHtml(revSrcDate) + ' Headlines (Pichle din ke Current Affairs ka Test)')
+              : ('Current Affairs Quiz • ' + escapeHtml(revSrcDate || d.dateLabel || 'Today') + ' Headlines (Next day se pichle din ka auto Revision Quiz banega)')) +
+            '</span></div>';
           const letters = ['A', 'B', 'C', 'D'];
-          quizPnl.innerHTML = adminLbCard + scoreBanner + qs.map(function (q, qi) {
+          quizPnl.innerHTML = revBanner + adminLbCard + scoreBanner + qs.map(function (q, qi) {
             const loc = getLocalizedQuestionView(q);
             // Translated in 1 batch above (saves 90% AI quota)
             const picked = dailyCaQuizAnswers[qi];
@@ -23272,59 +23284,61 @@
         );
       });
 
-      // Admin 1-Click AI Generate & Publish Today's CA + 10Q Quiz
+      function isFallbackDailyCaData(d) {
+        if (!d || !Array.isArray(d.headlines) || !d.headlines.length) return true;
+        if (d.dateLabel === FALLBACK_DAILY_CA.dateLabel) return true;
+        const joined = d.headlines.map(function (h) {
+          return (h && typeof h === 'object') ? (h.en || h.hi || '') : String(h || '');
+        }).join(' ').toLowerCase();
+        return joined.indexOf('sultanpur national park') !== -1 || joined.indexOf('indus valley civilization') !== -1 || joined.indexOf('article 124') !== -1;
+      }
+
+      // Admin 1-Click AI Generate & Publish Today's Live CA + Previous-Day Revision 10Q Quiz
       const btnAiGenCa = document.getElementById('btnAdminAiGenDailyCa');
       if (btnAiGenCa) btnAiGenCa.addEventListener('click', async function () {
         if (!state.isAdmin) return;
         const orig = btnAiGenCa.innerHTML;
         btnAiGenCa.disabled = true;
-        btnAiGenCa.textContent = 'Generating 10Q...';
+        btnAiGenCa.textContent = 'Fetching Live News...';
         try {
           const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+          let prevDateLabel = '';
+          let prevHeadlines = [];
+          const cur = currentDailyCaData;
+          if (cur && !isFallbackDailyCaData(cur) && Array.isArray(cur.headlines) && cur.headlines.length >= 3) {
+            if (cur.dateLabel && cur.dateLabel !== todayLabel) {
+              // New day: shift previous day's headlines into prevHeadlines for today's Revision Quiz!
+              prevDateLabel = cur.dateLabel;
+              prevHeadlines = cur.headlines;
+            } else if (Array.isArray(cur.prevHeadlines) && cur.prevHeadlines.length >= 3) {
+              // Same-day re-generate: preserve yesterday's headlines so Revision Quiz stays intact
+              prevDateLabel = cur.prevDateLabel || '';
+              prevHeadlines = cur.prevHeadlines;
+            }
+          }
           const resp = await callDrEducationAi({
-            mode: 'daily_gk',
-            topic: '10 Important India & Haryana Current Affairs & Static GK MCQs for SSC HSSC Railway (' + todayLabel + ')',
-            count: 10,
-            language: 'English',
-            exam: 'SSC / HSSC / Railway'
+            mode: 'daily_ca_live',
+            todayLabel: todayLabel,
+            prevDateLabel: prevDateLabel,
+            prevHeadlines: prevHeadlines
           });
-          if (resp && resp.ok && Array.isArray(resp.questions) && resp.questions.length) {
-            const qsOut = resp.questions.slice(0, 10);
-            let newHeadlines = qsOut.map(function (q) {
-              const enLine = q.solution ? q.solution : (q.text + ' — Ans: ' + ((q.options && q.options[q.correct]) || ''));
-              return { en: enLine, hi: '' };
-            });
-            // Pre-translate all 10 headlines & MCQs to Hindi (Devanagari) so EN <-> हिंदी switches instantly!
-            btnAiGenCa.textContent = 'Adding हिंदी...';
-            try {
-              const hiReq = 'Translate this JSON array of 10 exam MCQs into clear Hindi (Devanagari script). Return ONLY valid JSON array of same length where each item has keys "text", "options" (4 strings), "solution" (string). No markdown.\n' +
-                JSON.stringify(qsOut.map(function (q) { return { text: q.text, options: q.options || [], solution: q.solution || '' }; }));
-              const hiResp = await callDrEducationAi({ mode: 'doubt', question: hiReq, subject: 'Hindi Translation' });
-              const hiRaw = String((hiResp && (hiResp.reply || hiResp.answer || hiResp.text)) || '').trim();
-              const hiMatch = hiRaw.match(/\[[\s\S]*\]/);
-              if (hiMatch) {
-                const hiArr = JSON.parse(hiMatch[0]);
-                if (Array.isArray(hiArr)) {
-                  qsOut.forEach(function (q, idx) {
-                    const h = hiArr[idx];
-                    if (h && h.text && Array.isArray(h.options) && h.options.length >= 2) {
-                      q.hi = {
-                        text: String(h.text).trim(),
-                        options: h.options.map(function (o) { return String(o || '').trim(); }),
-                        solution: String(h.solution || '').trim()
-                      };
-                      const hiLine = q.hi.solution || (q.hi.text + ' — उत्तर: ' + (q.hi.options[q.correct] || ''));
-                      if (newHeadlines[idx]) newHeadlines[idx].hi = hiLine;
-                    }
-                  });
-                }
+          if (resp && resp.ok && Array.isArray(resp.headlines) && resp.headlines.length && Array.isArray(resp.quiz) && resp.quiz.length) {
+            const newHeadlines = resp.headlines.slice(0, 10).map(function (h) {
+              if (h && typeof h === 'object') {
+                const enT = String(h.en || h.hi || '').trim();
+                const hiT = String(h.hi || '').trim();
+                return hiT ? { en: enT, hi: hiT } : enT;
               }
-            } catch (eHiBatch) {}
-            // If any headline still lacks Hindi, store raw string so on-demand translator translates it cleanly
-            newHeadlines = newHeadlines.map(function (h) { return h.hi ? h : h.en; });
+              return String(h || '').trim();
+            }).filter(Boolean);
+            const qsOut = resp.quiz.slice(0, 10);
+            const quizSrcLabel = resp.quizFromPrev ? (prevDateLabel || 'Previous Day') : todayLabel;
             const payload = {
               dateLabel: todayLabel,
               headlines: newHeadlines,
+              prevDateLabel: prevDateLabel,
+              prevHeadlines: prevHeadlines,
+              quizSourceDateLabel: quizSrcLabel,
               quiz: qsOut,
               updatedAt: Date.now()
             };
@@ -23338,14 +23352,18 @@
               body: JSON.stringify(payload)
             }).catch(function () { return null; });
             renderDailyCaModal();
-            showToast((pubRes && pubRes.ok)
-              ? '✨ Today\'s Bilingual (EN/हिंदी) Current Affairs & 10Q Quiz Published Live!'
-              : '⚠️ Local save hua, par Cloud sync fail hua — internet check karke dubara Publish karein');
+            if (pubRes && pubRes.ok) {
+              showToast(resp.quizFromPrev
+                ? ('✨ Live Headlines Published! 10Q Revision Quiz = ' + quizSrcLabel)
+                : '✨ Live Current Affairs & 10Q Quiz Published! (Kal se Revision Quiz auto-ready hoga)');
+            } else {
+              showToast('⚠️ Local save hua, par Cloud sync fail hua — internet check karke dubara Publish karein');
+            }
           } else {
-            showToast((resp && resp.error) || 'AI generation fail hua');
+            showToast((resp && resp.error) || 'Live Current Affairs generation fail hua — Cloudflare Worker update check karein');
           }
         } catch (e) {
-          showToast('Error generating Daily CA');
+          showToast('Error generating Live Daily CA');
         } finally {
           btnAiGenCa.disabled = false;
           btnAiGenCa.innerHTML = orig;
@@ -23373,9 +23391,18 @@
         const lines = (manCaTxt ? manCaTxt.value : '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
         if (!lines.length) { showToast('Kam se kam 1 point likhein'); return; }
         const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+        let prevDateLabel = (currentDailyCaData && currentDailyCaData.prevDateLabel) || '';
+        let prevHeadlines = (currentDailyCaData && Array.isArray(currentDailyCaData.prevHeadlines)) ? currentDailyCaData.prevHeadlines : [];
+        if (currentDailyCaData && !isFallbackDailyCaData(currentDailyCaData) && currentDailyCaData.dateLabel && currentDailyCaData.dateLabel !== todayLabel && Array.isArray(currentDailyCaData.headlines) && currentDailyCaData.headlines.length >= 3) {
+          prevDateLabel = currentDailyCaData.dateLabel;
+          prevHeadlines = currentDailyCaData.headlines;
+        }
         const payload = {
           dateLabel: todayLabel,
           headlines: lines,
+          prevDateLabel: prevDateLabel,
+          prevHeadlines: prevHeadlines,
+          quizSourceDateLabel: (currentDailyCaData && currentDailyCaData.quizSourceDateLabel) || '',
           quiz: (currentDailyCaData && currentDailyCaData.quiz) || FALLBACK_DAILY_CA.quiz,
           updatedAt: Date.now()
         };
