@@ -14355,7 +14355,10 @@
               keepalive: true,
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(metaPatch)
-            }).catch(function () {});
+            }).catch(function () {
+              queueOfflineSyncWrite(sessUrl, 'PUT', curSessObj);
+              queueOfflineSyncWrite(metaUrl, 'PATCH', metaPatch);
+            });
           } catch (e) {}
           return;
         }
@@ -21827,29 +21830,38 @@
         if (modal) modal.classList.remove('hidden');
       }
       (function wireUniversalShareSheet() {
-        const modal = document.getElementById('drUniversalShareSheet');
-        const btnC = document.getElementById('btnCloseDrShareSheet');
-        if (btnC && modal) btnC.addEventListener('click', function () { modal.classList.add('hidden'); });
-        if (modal) {
-          modal.addEventListener('click', async function (ev) {
-            if (ev.target === modal) { modal.classList.add('hidden'); return; }
-            const btn = ev.target.closest('[data-dr-share-app]');
-            if (!btn) return;
-            const app = btn.getAttribute('data-dr-share-app');
-            const fullText = _pendingDrShareData.text;
-            const subj = _pendingDrShareData.title || 'DR.Education';
+        document.addEventListener('click', async function (ev) {
+          const modal = document.getElementById('drUniversalShareSheet');
+          if (!modal || modal.classList.contains('hidden')) return;
+          if (ev.target === modal || ev.target.closest('#btnCloseDrShareSheet')) {
             modal.classList.add('hidden');
-            if (app === 'whatsapp') {
-              window.open('https://wa.me/?text=' + encodeURIComponent(fullText), '_blank');
-            } else if (app === 'telegram') {
-              window.open('https://t.me/share/url?url=' + encodeURIComponent(_pendingDrShareData.url || DR_EDU_PORTAL_URL) + '&text=' + encodeURIComponent(fullText), '_blank');
-            } else if (app === 'email') {
-              window.location.href = 'mailto:?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(fullText);
-            } else if (app === 'copy') {
-              await copyTextWithFallback(fullText, 'Copied! Ab kisi bhi app me paste karein');
-            }
-          });
-        }
+            return;
+          }
+          const btn = ev.target.closest('[data-dr-share-app]');
+          if (!btn) return;
+          const app = btn.getAttribute('data-dr-share-app');
+          const fullText = _pendingDrShareData.text || DR_EDU_PORTAL_URL;
+          const subj = _pendingDrShareData.title || 'DR.Education';
+          const shareUrl = _pendingDrShareData.url || DR_EDU_PORTAL_URL;
+          modal.classList.add('hidden');
+          if (app === 'whatsapp') {
+            const waUrl = 'https://wa.me/?text=' + encodeURIComponent(fullText);
+            try {
+              const w = window.open(waUrl, '_blank');
+              if (!w) window.location.href = waUrl;
+            } catch (e) { window.location.href = waUrl; }
+          } else if (app === 'telegram') {
+            const tgUrl = 'https://t.me/share/url?url=' + encodeURIComponent(shareUrl) + '&text=' + encodeURIComponent(fullText);
+            try {
+              const w = window.open(tgUrl, '_blank');
+              if (!w) window.location.href = tgUrl;
+            } catch (e) { window.location.href = tgUrl; }
+          } else if (app === 'email') {
+            window.location.href = 'mailto:?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(fullText);
+          } else if (app === 'copy') {
+            await copyTextWithFallback(fullText, 'Copied! Ab kisi bhi app me paste karein');
+          }
+        });
       })();
 
       window.shareDrEducation = async function (title, text, customUrl) {
@@ -22397,7 +22409,23 @@
 
       // 5) Daily Current Affairs & 5-Min Quiz (Firebase Synced + Admin 1-Click AI Publisher)
       const STORAGE_KEY_EXAM_LANG = 'r_edu_exam_lang_v1';
-      const STORAGE_KEY_Q_TRANS_CACHE = 'r_edu_q_trans_cache_v2';
+      const STORAGE_KEY_Q_TRANS_CACHE = 'r_edu_q_trans_cache_v3';
+      function stripBilingualMix(rawStr, targetLang) {
+        let s = String(rawStr || '').trim();
+        if (!s) return '';
+        s = s.replace(/Exam\s*Tip\s*:[\s\S]*/i, '').trim();
+        if (targetLang === 'hi') {
+          if (/Hindi\s*:/i.test(s)) s = s.split(/Hindi\s*:/i).pop().trim();
+          s = s.replace(/^English\s*:\s*/i, '').trim();
+        } else {
+          if (/English\s*:/i.test(s)) {
+            s = s.split(/English\s*:/i).pop().replace(/\|?\s*Hindi\s*:[\s\S]*/i, '').trim();
+          } else if (/\|\s*Hindi\s*:/i.test(s)) {
+            s = s.split(/\|\s*Hindi\s*:/i)[0].trim();
+          }
+        }
+        return s;
+      }
       let activeExamLang = safeGet(STORAGE_KEY_EXAM_LANG, 'en') === 'hi' ? 'hi' : 'en';
       const qTransInFlight = {};
 
@@ -22454,7 +22482,7 @@
         try {
           if (typeof callDrEducationAi === 'function') {
             const targetLangName = lang === 'hi' ? 'Hindi (Devanagari script)' : 'English';
-            const promptTxt = 'Translate this exam MCQ strictly to ' + targetLangName + ' and return ONLY valid JSON with keys "text", "options" (array of 4 strings), and "solution" (string). Do not add markdown.\nInput JSON:\n' +
+            const promptTxt = 'Translate this exam MCQ strictly to ' + targetLangName + ' ONLY (never include both English and Hindi, never write "English:" or "Hindi:" or "Exam Tip"). Return ONLY valid JSON with keys "text", "options" (array of 4 strings), and "solution" (string).\nInput JSON:\n' +
               JSON.stringify({ text: q.text, options: q.options || [], solution: q.solution || '' });
             const resp = await callDrEducationAi({ mode: 'doubt', question: promptTxt, subject: 'Translation' });
             const rawReply = String((resp && (resp.reply || resp.answer || resp.text)) || '').trim();
@@ -22463,9 +22491,9 @@
               const parsed = JSON.parse(mJson[0]);
               if (parsed && parsed.text && Array.isArray(parsed.options) && parsed.options.length >= 2) {
                 const entry = {
-                  text: String(parsed.text),
-                  options: parsed.options.map(String),
-                  solution: String(parsed.solution || '')
+                  text: stripBilingualMix(parsed.text, lang),
+                  options: parsed.options.map(function (o) { return stripBilingualMix(o, lang); }),
+                  solution: stripBilingualMix(parsed.solution || '', lang)
                 };
                 const freshCache = safeGet(STORAGE_KEY_Q_TRANS_CACHE, {}) || {};
                 freshCache[cKey] = entry;
@@ -22790,16 +22818,23 @@
         try {
           const primary = getDlDbBaseUrl();
           const url = primary + '/r_edu_users/' + encodeURIComponent(uKey) + '/dailyQuizScores/' + encodeURIComponent(dateKey) + '.json?print=silent';
-          await fetch(url, {
+          const qRes = await fetch(url, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
           });
+          if (!qRes || !qRes.ok) queueOfflineSyncWrite(url, 'PUT', payload);
           // Keep Firebase lean: prune >15 old date keys occasionally
           if (answeredCnt >= totalQ) {
             pruneOldDailyQuizScores(uKey).catch(function () {});
           }
-        } catch (e) {}
+        } catch (e) {
+          try {
+            const primary = getDlDbBaseUrl();
+            const qUrl = primary + '/r_edu_users/' + encodeURIComponent(uKey) + '/dailyQuizScores/' + encodeURIComponent(dateKey) + '.json?print=silent';
+            queueOfflineSyncWrite(qUrl, 'PUT', payload);
+          } catch (eq) {}
+        }
       }
 
       async function pruneOldDailyQuizScores(uKey) {
@@ -22909,27 +22944,36 @@
 
       function getDailyCaApiUrl() {
         const cfg = getCloudConfig();
-        return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_daily_ca.json';
+        return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_chat/daily_ca.json';
       }
 
       async function syncDailyCaFromCloud() {
-        try {
-          const res = await fetch(getDailyCaApiUrl() + '?t=' + Date.now(), { cache: 'no-store' });
-          if (res.ok) {
-            const d = await res.json();
-            if (d && (Array.isArray(d.headlines) || Array.isArray(d.quiz))) {
-              const cloudQs = (Array.isArray(d.quiz) && d.quiz.length >= 10) ? d.quiz : FALLBACK_DAILY_CA.quiz;
-              currentDailyCaData = {
-                dateLabel: d.dateLabel || FALLBACK_DAILY_CA.dateLabel,
-                headlines: (Array.isArray(d.headlines) && d.headlines.length) ? d.headlines : FALLBACK_DAILY_CA.headlines,
-                quiz: cloudQs
-              };
-              safeSet(STORAGE_KEY_DAILY_CA, currentDailyCaData);
-              renderDailyCaModal();
+        const cfg = getCloudConfig();
+        const base = cfg.firebaseUrl.replace(/\/+$/, '');
+        const candidates = [base + '/r_edu_chat/daily_ca.json', base + '/r_edu_daily_ca.json'];
+        for (let i = 0; i < candidates.length; i++) {
+          try {
+            const res = await fetch(candidates[i] + '?t=' + Date.now(), { cache: 'no-store' });
+            if (res && res.ok) {
+              const d = await res.json();
+              if (d && (Array.isArray(d.headlines) || Array.isArray(d.quiz))) {
+                const cloudQs = (Array.isArray(d.quiz) && d.quiz.length >= 10) ? d.quiz : FALLBACK_DAILY_CA.quiz;
+                currentDailyCaData = {
+                  dateLabel: d.dateLabel || FALLBACK_DAILY_CA.dateLabel,
+                  headlines: (Array.isArray(d.headlines) && d.headlines.length) ? d.headlines : FALLBACK_DAILY_CA.headlines,
+                  quiz: cloudQs,
+                  updatedAt: d.updatedAt || Date.now()
+                };
+                safeSet(STORAGE_KEY_DAILY_CA, currentDailyCaData);
+                renderDailyCaModal();
+                return true;
+              }
             }
-          }
-        } catch (e) {}
+          } catch (e) {}
+        }
+        return false;
       }
+      setTimeout(function () { syncDailyCaFromCloud(); }, 1800);
 
       function switchDailyCaTab(tab) {
         activeDailyCaTab = tab;
@@ -23229,13 +23273,15 @@
             dailyCaQuizAnswers = {};
             saveTodayQuizAnswers({});
             safeSet(STORAGE_KEY_DAILY_CA, payload);
-            await fetch(getDailyCaApiUrl() + '?print=silent', {
+            const pubRes = await fetch(getDailyCaApiUrl() + '?print=silent', {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload)
-            }).catch(function () {});
+            }).catch(function () { return null; });
             renderDailyCaModal();
-            showToast('✨ Today\'s Bilingual (EN/हिंदी) Current Affairs & 10Q Quiz Published Live!');
+            showToast((pubRes && pubRes.ok)
+              ? '✨ Today\'s Bilingual (EN/हिंदी) Current Affairs & 10Q Quiz Published Live!'
+              : '⚠️ Local save hua, par Cloud sync fail hua — internet check karke dubara Publish karein');
           } else {
             showToast((resp && resp.error) || 'AI generation fail hua');
           }
@@ -23307,9 +23353,96 @@
         } catch (e) {}
       })();
     })();
-  </script>
+  
+      // === OFFLINE APP SHELL (sw.js) + AUTO-SYNC ON RECONNECT ===
+      const STORAGE_KEY_OFFLINE_SYNC_Q = 'r_edu_offline_sync_queue_v1';
+
+      function queueOfflineSyncWrite(url, method, bodyObj) {
+        if (!url) return;
+        try {
+          const q = safeGet(STORAGE_KEY_OFFLINE_SYNC_Q, []);
+          const arr = Array.isArray(q) ? q : [];
+          const cleanMethod = String(method || 'PUT').toUpperCase();
+          const exIdx = arr.findIndex(function (x) { return x && x.url === url && x.method === cleanMethod; });
+          const item = { url: url, method: cleanMethod, body: bodyObj, ts: Date.now() };
+          if (exIdx >= 0) arr[exIdx] = item;
+          else arr.push(item);
+          safeSet(STORAGE_KEY_OFFLINE_SYNC_Q, arr.slice(-25));
+        } catch (e) {}
+      }
+
+      let _isFlushingOfflineQ = false;
+      async function flushOfflineSyncQueue() {
+        if (_isFlushingOfflineQ || !navigator.onLine) return 0;
+        _isFlushingOfflineQ = true;
+        let syncedCount = 0;
+        try {
+          const q = safeGet(STORAGE_KEY_OFFLINE_SYNC_Q, []);
+          if (!Array.isArray(q) || !q.length) return 0;
+          const remaining = [];
+          for (let i = 0; i < q.length; i++) {
+            const item = q[i];
+            if (!item || !item.url) continue;
+            try {
+              const r = await fetch(item.url, {
+                method: item.method || 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(item.body)
+              });
+              if (r && r.ok) syncedCount++;
+              else remaining.push(item);
+            } catch (e) {
+              remaining.push(item);
+            }
+          }
+          safeSet(STORAGE_KEY_OFFLINE_SYNC_Q, remaining);
+        } finally {
+          _isFlushingOfflineQ = false;
+        }
+        return syncedCount;
+      }
+
+      function updateOfflineBannerState() {
+        const b = document.getElementById('drOfflineBanner');
+        if (b) b.classList.toggle('hidden', navigator.onLine !== false);
+      }
+
+      window.addEventListener('offline', function () {
+        updateOfflineBannerState();
+      });
+
+      window.addEventListener('online', async function () {
+        updateOfflineBannerState();
+        try {
+          const synced = await flushOfflineSyncQueue();
+          if (typeof flushUsageSession === 'function') await flushUsageSession(false);
+          if (typeof pullCatalogFromCloud === 'function') await pullCatalogFromCloud(true);
+          if (typeof syncDailyCaFromCloud === 'function') syncDailyCaFromCloud();
+          if (typeof syncBroadcastAndAutoReminder === 'function') syncBroadcastAndAutoReminder();
+          if (typeof showToast === 'function') {
+            showToast(synced > 0
+              ? '🌐 Internet connected! Offline study data & latest PDFs sync ho gaye.'
+              : '🌐 Internet connected! Latest PDFs & updates load ho gaye.');
+          }
+        } catch (e) {}
+      });
+
+      // Initial check on startup
+      updateOfflineBannerState();
+      if (navigator.onLine) {
+        setTimeout(function () { flushOfflineSyncQueue(); }, 2500);
+      }
+
+      // Register Network-First Offline App Shell Service Worker (no blank page offline!)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
+        });
+      }
+
+    </script>
   <!-- Universal Bottom Share Sheet (Fallback when Native Android/OS Share Sheet unavailable) -->
-  <div id="drUniversalShareSheet" class="hidden fixed inset-0 z-[130] bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="drUniversalShareSheet" class="hidden fixed inset-0 z-[200] bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5 animate-fade-in">
       <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto sm:hidden"></div>
       <div class="flex items-center justify-between gap-2">
@@ -23338,6 +23471,11 @@
         </button>
       </div>
     </div>
+  </div>
+  <!-- Offline Status Banner (auto-shown only when internet is disconnected) -->
+  <div id="drOfflineBanner" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[125] px-3.5 py-2 rounded-full bg-amber-900 text-amber-50 text-[11px] font-bold shadow-xl border border-amber-500/40 flex items-center gap-2 whitespace-nowrap max-w-[92vw]">
+    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+    <span class="truncate">Offline Mode — Saved PDFs &amp; Quiz chal rahe hain</span>
   </div>
 </body>
 </html>
