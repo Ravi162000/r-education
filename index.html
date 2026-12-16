@@ -3474,11 +3474,11 @@
     </div>
   </div>
 
-  <!-- User-Only Download Request Approved Notification Modal -->
+  <!-- User-Only Download Request Approved / Rejected Notification Modal -->
   <div id="userDlApprovedNotifModal" class="hidden fixed inset-0 z-[135] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-3.5 animate-fade-in border border-emerald-200 text-center">
-      <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mx-auto">&#9989;</div>
-      <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Download Request Approved!</h3>
+    <div id="userDlNotifCard" class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-3.5 animate-fade-in border border-emerald-200 text-center">
+      <div id="userDlNotifIcon" class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mx-auto">&#9989;</div>
+      <h3 id="userDlNotifTitle" class="text-base sm:text-lg font-extrabold text-slate-900">Download Request Approved!</h3>
       <p id="userDlApprovedNotifMsg" class="text-xs sm:text-sm text-slate-600 leading-relaxed">Admin has approved your request. You can now download this PDF 1 time.</p>
       <button id="btnCloseUserDlApprovedNotif" type="button" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm transition">OK, Got It</button>
     </div>
@@ -20817,7 +20817,7 @@
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(payload)
             });
-            showToast('Request sent to Admin!');
+            showToast('Request sent to Admin!'); if (typeof requestBrowserNotifPermissionOnce === 'function') requestBrowserNotifPermissionOnce();
             closePdfDlLimitModal();
           } catch (err) {
             showToast('Unable to send request — check internet');
@@ -21088,6 +21088,7 @@
       const btnHomeDlReqAdm = document.getElementById('btnHomeOpenDownloadRequests');
       if (btnHomeDlReqAdm) {
         btnHomeDlReqAdm.addEventListener('click', function () {
+          if (typeof requestBrowserNotifPermissionOnce === 'function') requestBrowserNotifPermissionOnce();
           const m = document.getElementById('adminDownloadRequestsModal');
           if (m) m.classList.remove('hidden');
           loadAdminDownloadRequestsList();
@@ -21151,7 +21152,7 @@
             await fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(reqKey) + '.json?print=silent', {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ status: 'rejected', rejectedBy: admName, rejectedAt: now })
+              body: JSON.stringify({ status: 'rejected', rejectedBy: admName, rejectedAt: now, notifiedUser: false })
             });
             showToast('Request rejected by ' + admName);
           }
@@ -21162,51 +21163,170 @@
         }
       });
 
-      // User-only notification check when Admin approves their specific request
+      // === REAL-TIME DEVICE + IN-APP NOTIFICATION ENGINE (All Active Admins on New Request; Specific Student Only on Approved/Rejected) ===
+      const STORAGE_KEY_ADMIN_SEEN_DLREQS = 'r_edu_admin_seen_dlreqs_v1';
+      const STORAGE_KEY_STU_SEEN_DLNOTIFS = 'r_edu_stu_seen_dlnotifs_v1';
       let pendingNotifReqKeys = [];
+      let dlNotifPollRunning = false;
+
+      function requestBrowserNotifPermissionOnce() {
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+            Notification.requestPermission().catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function fireDrEduDeviceNotification(title, body, tagType) {
+        const t = String(title || 'DR.Education');
+        const b = String(body || '');
+        // 1. Native Android APK Notification Bar
+        if (window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function') {
+          try { window.REducationAndroid.showNotification(t, b, String(tagType || 'alert')); } catch (e) {}
+        }
+        // 2. Browser / PWA / Link Notification API
+        try {
+          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+            new Notification(t, { body: b });
+          }
+        } catch (e) {}
+        // 3. In-App Toast Banner
+        showToast(t + ': ' + b);
+      }
+
+      async function checkAdminNewDownloadRequestsLive() {
+        if (!state.isAdmin) return;
+        const all = await fetchAllDlRequests();
+        const pendingList = all.filter(r => r && r.status === 'pending');
+        const badge = document.getElementById('adminDlReqBadge');
+        if (badge) {
+          if (pendingList.length > 0) {
+            badge.textContent = String(pendingList.length);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+        const seenMap = safeGet(STORAGE_KEY_ADMIN_SEEN_DLREQS, {}) || {};
+        const unseen = pendingList.filter(r => r.reqKey && !seenMap[r.reqKey]);
+        if (unseen.length > 0) {
+          unseen.forEach(r => { seenMap[r.reqKey] = Date.now(); });
+          safeSet(STORAGE_KEY_ADMIN_SEEN_DLREQS, seenMap);
+          if (unseen.length === 1) {
+            const u = unseen[0];
+            fireDrEduDeviceNotification(
+              'New PDF Download Request',
+              (u.userName || 'Student') + ' requested "' + (u.pdfTitle || 'PDF') + '"',
+              'pdf'
+            );
+          } else {
+            fireDrEduDeviceNotification(
+              unseen.length + ' New PDF Download Requests',
+              'Open Download Requests on Home to approve or reject.',
+              'pdf'
+            );
+          }
+          const admModal = document.getElementById('adminDownloadRequestsModal');
+          if (admModal && !admModal.classList.contains('hidden')) {
+            adminDlCachedAll = all;
+            renderAdminDownloadRequestsTab();
+          }
+        }
+      }
+
       async function checkUserApprovedDownloadRequests() {
         if (state.isAdmin || !state.activeUser || !state.activeUser.name) return;
         const stu = getCurrentStudentIdentity();
         const all = await fetchAllDlRequests();
-        const approvedList = all.filter(r => r.userKey === stu.uKey && r.status === 'approved' && !r.notifiedUser);
-        refreshStudentDlApprovedBadge();
-        if (approvedList.length === 0) return;
-        pendingNotifReqKeys = approvedList.map(r => r.reqKey).filter(Boolean);
-        const titles = approvedList.map(r => '"' + String(r.pdfTitle || 'PDF') + '"').join(', ');
-        const msgEl = document.getElementById('userDlApprovedNotifMsg');
-        if (msgEl) {
-          msgEl.textContent = 'Admin approved your download request for ' + titles + '. You can now download it 1 time.';
+        const myReqs = all.filter(r => r && r.userKey === stu.uKey);
+        const readyCount = myReqs.filter(r => r.status === 'approved').length;
+        const badge = document.getElementById('studentDlApprovedBadge');
+        if (badge) {
+          if (readyCount > 0) { badge.textContent = String(readyCount); badge.classList.remove('hidden'); }
+          else badge.classList.add('hidden');
         }
+
+        const seenLocal = safeGet(STORAGE_KEY_STU_SEEN_DLNOTIFS, {}) || {};
+        const decidedList = myReqs.filter(r =>
+          (r.status === 'approved' || r.status === 'rejected') &&
+          !r.notifiedUser &&
+          !seenLocal[r.reqKey + '_' + r.status]
+        );
+        if (decidedList.length === 0) return;
+
+        decidedList.forEach(r => { seenLocal[r.reqKey + '_' + r.status] = Date.now(); });
+        safeSet(STORAGE_KEY_STU_SEEN_DLNOTIFS, seenLocal);
+        pendingNotifReqKeys = decidedList.map(r => r.reqKey).filter(Boolean);
+
+        const approvedItems = decidedList.filter(r => r.status === 'approved');
+        const rejectedItems = decidedList.filter(r => r.status === 'rejected');
+        const cardEl = document.getElementById('userDlNotifCard');
+        const iconEl = document.getElementById('userDlNotifIcon');
+        const titleEl = document.getElementById('userDlNotifTitle');
+        const msgEl = document.getElementById('userDlApprovedNotifMsg');
+        const btnEl = document.getElementById('btnCloseUserDlApprovedNotif');
+
+        if (approvedItems.length > 0) {
+          const titles = approvedItems.map(r => '"' + String(r.pdfTitle || 'PDF') + '"').join(', ');
+          const byTxt = approvedItems[0].approvedBy ? (' by ' + approvedItems[0].approvedBy) : '';
+          const bodyTxt = 'Your download request for ' + titles + ' was approved' + byTxt + '. You can now download it 1 time from My Download Requests or the PDF page.';
+          if (cardEl) cardEl.className = 'bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-3.5 animate-fade-in border border-emerald-200 text-center';
+          if (iconEl) { iconEl.className = 'w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mx-auto'; iconEl.innerHTML = '&#9989;'; }
+          if (titleEl) titleEl.textContent = 'Download Request Approved!';
+          if (msgEl) msgEl.textContent = bodyTxt;
+          if (btnEl) btnEl.className = 'w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-sm transition';
+          fireDrEduDeviceNotification('Download Request Approved!', bodyTxt, 'pdf');
+        } else if (rejectedItems.length > 0) {
+          const titles = rejectedItems.map(r => '"' + String(r.pdfTitle || 'PDF') + '"').join(', ');
+          const bodyTxt = 'Your download request for ' + titles + ' was rejected. You can request again with a special message.';
+          if (cardEl) cardEl.className = 'bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl space-y-3.5 animate-fade-in border border-rose-200 text-center';
+          if (iconEl) { iconEl.className = 'w-12 h-12 rounded-2xl bg-rose-100 text-rose-700 flex items-center justify-center text-2xl mx-auto'; iconEl.innerHTML = '&#10060;'; }
+          if (titleEl) titleEl.textContent = 'Download Request Rejected';
+          if (msgEl) msgEl.textContent = bodyTxt;
+          if (btnEl) btnEl.className = 'w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-extrabold shadow-sm transition';
+          fireDrEduDeviceNotification('Download Request Rejected', bodyTxt, 'alert');
+        }
+
         const m = document.getElementById('userDlApprovedNotifModal');
         if (m) m.classList.remove('hidden');
+
+        // Mark notifiedUser: true in Firebase right away so other sessions of this user don't repeat it
+        const base = getDlDbBaseUrl();
+        for (const rk of pendingNotifReqKeys) {
+          try {
+            fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(rk) + '.json?print=silent', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ notifiedUser: true })
+            }).catch(function () {});
+          } catch (e) {}
+        }
       }
 
       const btnCloseUserNotif = document.getElementById('btnCloseUserDlApprovedNotif');
       if (btnCloseUserNotif) {
-        btnCloseUserNotif.addEventListener('click', async function () {
+        btnCloseUserNotif.addEventListener('click', function () {
           document.getElementById('userDlApprovedNotifModal').classList.add('hidden');
-          const keys = pendingNotifReqKeys.slice();
           pendingNotifReqKeys = [];
-          const base = getDlDbBaseUrl();
-          for (const rk of keys) {
-            try {
-              await fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(rk) + '.json?print=silent', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ notifiedUser: true })
-              });
-            } catch (e) {}
-          }
         });
       }
 
-      setTimeout(function () {
-        if (state.isAdmin) refreshAdminDlReqBadge();
-        else checkUserApprovedDownloadRequests();
-      }, 2500);
-      window.addEventListener('focus', function () {
-        if (state.isAdmin) refreshAdminDlReqBadge();
-        else checkUserApprovedDownloadRequests();
+      async function pollDownloadRequestNotificationsLive() {
+        if (dlNotifPollRunning || document.hidden) return;
+        if (!state.activeUser || !state.activeUser.name) return;
+        dlNotifPollRunning = true;
+        try {
+          if (state.isAdmin) await checkAdminNewDownloadRequestsLive();
+          else await checkUserApprovedDownloadRequests();
+        } catch (e) {}
+        dlNotifPollRunning = false;
+      }
+
+      setTimeout(pollDownloadRequestNotificationsLive, 2200);
+      setInterval(pollDownloadRequestNotificationsLive, 12000);
+      window.addEventListener('focus', pollDownloadRequestNotificationsLive);
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) pollDownloadRequestNotificationsLive();
       });
 
       // === 5-IN-1 STUDY SUITE: Share, PYQ Filter, Daily CA & Quiz, Exam Tracker, Revision Folder ===
