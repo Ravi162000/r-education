@@ -23151,17 +23151,8 @@
               (!state.isAdmin && lbEntries.length > 0 ? '<div class="pt-1 border-t border-emerald-200/80"><div class="text-[10px] font-extrabold text-emerald-900 mb-1">🏆 Today\'s Live Leaderboard (' + lbEntries.length + ' Students)</div>' + buildDailyQuizLeaderboardHtml(lbEntries.slice(0, 15), false, myKey) + '</div>' : '') +
             '</div>';
           }
-          const revSrcDate = String(d.quizSourceDateLabel || '').trim();
-          const isPrevDayRev = !!(revSrcDate && revSrcDate !== String(d.dateLabel || '').trim());
-          const revBanner = '<div class="px-3 py-2 rounded-xl border text-[11px] font-bold flex items-center gap-2 ' +
-            (isPrevDayRev ? 'bg-violet-50 border-violet-200 text-violet-900' : 'bg-sky-50 border-sky-200 text-sky-900') + '">' +
-            '<span>' + (isPrevDayRev ? '🔁' : '⚡') + '</span>' +
-            '<span>' + (isPrevDayRev
-              ? ('Revision Quiz • Based on ' + escapeHtml(revSrcDate) + ' Headlines (Pichle din ke Current Affairs ka Test)')
-              : ('Current Affairs Quiz • ' + escapeHtml(revSrcDate || d.dateLabel || 'Today') + ' Headlines (Next day se pichle din ka auto Revision Quiz banega)')) +
-            '</span></div>';
           const letters = ['A', 'B', 'C', 'D'];
-          quizPnl.innerHTML = revBanner + adminLbCard + scoreBanner + qs.map(function (q, qi) {
+          quizPnl.innerHTML = adminLbCard + scoreBanner + qs.map(function (q, qi) {
             const loc = getLocalizedQuestionView(q);
             // Translated in 1 batch above (saves 90% AI quota)
             const picked = dailyCaQuizAnswers[qi];
