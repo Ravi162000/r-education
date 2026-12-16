@@ -131,8 +131,8 @@ jobs:
                   applicationId "com.reducation.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 7
-                  versionName "2.2.3"
+                  versionCode 8
+                  versionName "2.2.4"
               }
 
               signingConfigs {
@@ -492,7 +492,8 @@ jobs:
                           // 4. Check PDF Download Requests in Background (Admin: New Pending | Student: Own Approved/Rejected!)
                           String userRole = sp.getString("user_role", "Student");
                           String userKey = sp.getString("user_key", "");
-                          String dlRaw = httpGet(FIREBASE_BASE + "/r_edu_dl_requests.json");
+                          String dlRaw = httpGet(FIREBASE_BASE + "/r_edu_chat/dl_requests.json");
+                        if (dlRaw == null || !dlRaw.startsWith("{")) dlRaw = httpGet(FIREBASE_BASE + "/r_edu_dl_requests.json");
                           if (dlRaw != null && dlRaw.startsWith("{")) {
                               JSONObject reqs = new JSONObject(dlRaw);
                               if ("Admin".equalsIgnoreCase(userRole)) {
@@ -628,6 +629,30 @@ jobs:
                   @JavascriptInterface
                   public boolean supportsNativeCameraCapture() {
                       return true;
+                  }
+
+                  @JavascriptInterface
+                  public boolean shareText(final String title, final String text) {
+                      try {
+                          final String safeTitle = (title == null || title.trim().isEmpty()) ? "Share via DR.Education" : title.trim();
+                          final String safeText = (text == null) ? "" : text;
+                          runOnUiThread(new Runnable() {
+                              @Override public void run() {
+                                  try {
+                                      Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                                      sendIntent.setType("text/plain");
+                                      sendIntent.putExtra(Intent.EXTRA_SUBJECT, safeTitle);
+                                      sendIntent.putExtra(Intent.EXTRA_TEXT, safeText);
+                                      Intent chooser = Intent.createChooser(sendIntent, safeTitle);
+                                      chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                      startActivity(chooser);
+                                  } catch (Exception ignored) {}
+                              }
+                          });
+                          return true;
+                      } catch (Exception e) {
+                          return false;
+                      }
                   }
 
                   @JavascriptInterface
