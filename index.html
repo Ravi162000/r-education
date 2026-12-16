@@ -22397,7 +22397,7 @@
 
       // 5) Daily Current Affairs & 5-Min Quiz (Firebase Synced + Admin 1-Click AI Publisher)
       const STORAGE_KEY_EXAM_LANG = 'r_edu_exam_lang_v1';
-      const STORAGE_KEY_Q_TRANS_CACHE = 'r_edu_q_trans_cache_v1';
+      const STORAGE_KEY_Q_TRANS_CACHE = 'r_edu_q_trans_cache_v2';
       let activeExamLang = safeGet(STORAGE_KEY_EXAM_LANG, 'en') === 'hi' ? 'hi' : 'en';
       const qTransInFlight = {};
 
@@ -22444,7 +22444,7 @@
       async function ensureQuestionTranslatedIfNeeded(q, onDone) {
         if (!q || !q.text) return;
         const lang = activeExamLang;
-        if (lang === 'hi' && ((q.text_hi && Array.isArray(q.options_hi) && q.options_hi.length) || isMostlyDevanagari(q.text))) return;
+        if (lang === 'hi' && ((q.hi && q.hi.text) || (q.text_hi && Array.isArray(q.options_hi) && q.options_hi.length) || isMostlyDevanagari(q.text))) return;
         if (lang === 'en' && ((q.text_en && Array.isArray(q.options_en) && q.options_en.length) || !isMostlyDevanagari(q.text))) return;
         const cKey = getQTransCacheKey(q, lang);
         const cache = safeGet(STORAGE_KEY_Q_TRANS_CACHE, {}) || {};
@@ -22979,10 +22979,24 @@
                   const tLang = isHi ? 'Hindi (Devanagari script)' : 'English';
                   callDrEducationAi({
                     mode: 'doubt',
-                    question: 'Translate this single current affairs headline strictly to ' + tLang + '. Return ONLY the translated sentence with no quotes, numbering, or extra text:\n' + raw,
+                    question: 'Translate this sentence strictly to ' + tLang + '. Output ONLY valid JSON {"tr":"<translated sentence>"} with NO Exam Tip, NO English label, NO Hindi label, NO extra text.\nSentence: ' + raw,
                     subject: 'Translation'
                   }).then(function (resp) {
-                    const out = String((resp && (resp.reply || resp.answer || resp.text)) || '').trim();
+                    let out = String((resp && (resp.reply || resp.answer || resp.text)) || '').trim();
+                    const jm = out.match(/\{[\s\S]*\}/);
+                    if (jm) {
+                      try {
+                        const parsed = JSON.parse(jm[0]);
+                        if (parsed && parsed.tr) out = String(parsed.tr).trim();
+                      } catch (eJp) {}
+                    }
+                    // Strip any accidental Exam Tip or bilingual prefix leakage
+                    out = out.replace(/Exam\s*Tip\s*:[\s\S]*/i, '').trim();
+                    if (isHi && /Hindi\s*:/i.test(out)) {
+                      out = out.split(/Hindi\s*:/i).pop().trim();
+                    } else if (!isHi && /English\s*:/i.test(out)) {
+                      out = out.split(/English\s*:/i).pop().replace(/Hindi\s*:[\s\S]*/i, '').trim();
+                    }
                     if (out) {
                       const fc = safeGet(STORAGE_KEY_Q_TRANS_CACHE, {}) || {};
                       fc[cKey] = out;
