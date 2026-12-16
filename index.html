@@ -18871,19 +18871,11 @@
               if (e && e.name === 'AbortError') return;
             }
           }
-          if (navigator.share) {
-            try {
-              await navigator.share({
-                title: 'DR.Education Android APK (v2.1)',
-                text: 'DR.Education Android APK download karein:',
-                url: portalApkUrl
-              });
-              return;
-            } catch (e) {
-              if (e && e.name === 'AbortError') return;
-            }
-          }
-          await copyTextWithFallback(portalApkUrl, 'APK link copied! WhatsApp par paste karke share karein');
+          await shareDrEducation(
+            'DR.Education Android APK',
+            'DR.Education Android App (Free PDF Notes, Daily Current Affairs, 10Q Quiz & AI Tutor) download karein:',
+            portalApkUrl
+          );
         });
       }
 
@@ -18891,20 +18883,11 @@
       if (btnShareApple) {
         btnShareApple.addEventListener('click', async function () {
           const webUrl = 'https://ravi162000.github.io/r-education/';
-          const shareText = 'DR.Education App (iPhone / Android / Web) — Free PDF Notes, Mock Tests & Video Classes:\n' + webUrl;
-          if (navigator.share) {
-            try {
-              await navigator.share({
-                title: 'DR.Education App',
-                text: 'DR.Education App (iPhone Safari me khol kar Add to Home Screen karein):',
-                url: webUrl
-              });
-              return;
-            } catch (e) {
-              if (e && e.name === 'AbortError') return;
-            }
-          }
-          await copyTextWithFallback(shareText, 'Link copied! Ab WhatsApp ya kisi bhi app par share karein');
+          await shareDrEducation(
+            'DR.Education App',
+            'DR.Education App (iPhone / Android / Web) — Free PDF Notes, Daily Current Affairs, 10Q Quiz & AI Tutor:',
+            webUrl
+          );
         });
       }
 
@@ -21833,29 +21816,64 @@
       const STORAGE_KEY_REVISION_FOLDER = 'r_edu_revision_folder_v1';
 
       // 1) Universal 1-Click Share & Referral Helper
-      window.shareDrEducation = async function (title, text) {
+      let _pendingDrShareData = { title: '', text: '', url: '' };
+      function openUniversalShareSheet(title, text, url) {
+        _pendingDrShareData = { title: title || 'DR.Education', text: text || '', url: url || '' };
+        const modal = document.getElementById('drUniversalShareSheet');
+        const tEl = document.getElementById('drShareSheetTitle');
+        const sEl = document.getElementById('drShareSheetSub');
+        if (tEl) tEl.textContent = _pendingDrShareData.title;
+        if (sEl) sEl.textContent = (_pendingDrShareData.url || _pendingDrShareData.text).slice(0, 65);
+        if (modal) modal.classList.remove('hidden');
+      }
+      (function wireUniversalShareSheet() {
+        const modal = document.getElementById('drUniversalShareSheet');
+        const btnC = document.getElementById('btnCloseDrShareSheet');
+        if (btnC && modal) btnC.addEventListener('click', function () { modal.classList.add('hidden'); });
+        if (modal) {
+          modal.addEventListener('click', async function (ev) {
+            if (ev.target === modal) { modal.classList.add('hidden'); return; }
+            const btn = ev.target.closest('[data-dr-share-app]');
+            if (!btn) return;
+            const app = btn.getAttribute('data-dr-share-app');
+            const fullText = _pendingDrShareData.text;
+            const subj = _pendingDrShareData.title || 'DR.Education';
+            modal.classList.add('hidden');
+            if (app === 'whatsapp') {
+              window.open('https://wa.me/?text=' + encodeURIComponent(fullText), '_blank');
+            } else if (app === 'telegram') {
+              window.open('https://t.me/share/url?url=' + encodeURIComponent(_pendingDrShareData.url || DR_EDU_PORTAL_URL) + '&text=' + encodeURIComponent(fullText), '_blank');
+            } else if (app === 'email') {
+              window.location.href = 'mailto:?subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(fullText);
+            } else if (app === 'copy') {
+              await copyTextWithFallback(fullText, 'Copied! Ab kisi bhi app me paste karein');
+            }
+          });
+        }
+      })();
+
+      window.shareDrEducation = async function (title, text, customUrl) {
+        const targetUrl = customUrl || DR_EDU_PORTAL_URL;
         const shareTitle = title || 'DR.Education — Free Exam Prep App';
-        const shareBody = (text || 'SSC, HSSC & Railway ke Free PDF Notes, Mock Tests & AI Tutor:') + '\n' + DR_EDU_PORTAL_URL;
+        const baseText = text || 'SSC, HSSC & Railway ke Free PDF Notes, Daily Current Affairs, 10Q Quiz & AI Tutor:';
+        const shareBody = baseText.indexOf(targetUrl) >= 0 ? baseText : (baseText + '\n' + targetUrl);
+        // 1. Native Android APK Share Sheet (WhatsApp, Telegram, Gmail, Bluetooth, Quick Share...)
+        try {
+          if (window.REducationAndroid && typeof window.REducationAndroid.shareText === 'function') {
+            if (window.REducationAndroid.shareText(shareTitle, shareBody)) return;
+          }
+        } catch (e) {}
+        // 2. Native Mobile / Tablet OS Web Share Sheet (Chrome, Safari, iPadOS)
         try {
           if (navigator.share) {
-            await navigator.share({ title: shareTitle, text: shareBody, url: DR_EDU_PORTAL_URL });
+            await navigator.share({ title: shareTitle, text: baseText, url: targetUrl });
             return;
           }
         } catch (e) {
           if (e && e.name === 'AbortError') return;
         }
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(shareBody);
-            showToast('Share link copied! WhatsApp/Telegram par paste karein');
-            return;
-          }
-        } catch (e) {}
-        try {
-          window.open('https://wa.me/?text=' + encodeURIComponent(shareBody), '_blank');
-        } catch (e) {
-          showToast('Link: ' + DR_EDU_PORTAL_URL);
-        }
+        // 3. Universal Bottom Share Sheet Fallback (older APK / Desktop)
+        openUniversalShareSheet(shareTitle, shareBody, targetUrl);
       };
 
       // 2) PYQ Auto-Detection + Quick Filter Bar
@@ -22394,6 +22412,9 @@
       }
 
       function getLocalizedQuestionView(q) {
+        if (q && activeExamLang === 'hi' && q.hi && q.hi.text && Array.isArray(q.hi.options) && q.hi.options.length >= 2) {
+          return { text: q.hi.text, options: q.hi.options, solution: q.hi.solution || '' };
+        }
         if (!q) return { text: '', options: [], solution: '' };
         const lang = activeExamLang;
         if (lang === 'hi') {
@@ -22435,7 +22456,7 @@
             const targetLangName = lang === 'hi' ? 'Hindi (Devanagari script)' : 'English';
             const promptTxt = 'Translate this exam MCQ strictly to ' + targetLangName + ' and return ONLY valid JSON with keys "text", "options" (array of 4 strings), and "solution" (string). Do not add markdown.\nInput JSON:\n' +
               JSON.stringify({ text: q.text, options: q.options || [], solution: q.solution || '' });
-            const resp = await callDrEducationAi({ mode: 'tutor', prompt: promptTxt, language: targetLangName });
+            const resp = await callDrEducationAi({ mode: 'doubt', question: promptTxt, subject: 'Translation' });
             const rawReply = String((resp && (resp.reply || resp.answer || resp.text)) || '').trim();
             const mJson = rawReply.match(/\{[\s\S]*\}/);
             if (mJson) {
@@ -22957,9 +22978,9 @@
                   qTransInFlight[cKey] = true;
                   const tLang = isHi ? 'Hindi (Devanagari script)' : 'English';
                   callDrEducationAi({
-                    mode: 'tutor',
-                    prompt: 'Translate this single current affairs headline strictly to ' + tLang + '. Return ONLY the translated sentence with no quotes or extra text:\n' + raw,
-                    language: tLang
+                    mode: 'doubt',
+                    question: 'Translate this single current affairs headline strictly to ' + tLang + '. Return ONLY the translated sentence with no quotes, numbering, or extra text:\n' + raw,
+                    subject: 'Translation'
                   }).then(function (resp) {
                     const out = String((resp && (resp.reply || resp.answer || resp.text)) || '').trim();
                     if (out) {
@@ -23152,9 +23173,38 @@
           });
           if (resp && resp.ok && Array.isArray(resp.questions) && resp.questions.length) {
             const qsOut = resp.questions.slice(0, 10);
-            const newHeadlines = qsOut.map(function (q) {
-              return q.solution ? q.solution : (q.text + ' — Ans: ' + ((q.options && q.options[q.correct]) || ''));
+            let newHeadlines = qsOut.map(function (q) {
+              const enLine = q.solution ? q.solution : (q.text + ' — Ans: ' + ((q.options && q.options[q.correct]) || ''));
+              return { en: enLine, hi: '' };
             });
+            // Pre-translate all 10 headlines & MCQs to Hindi (Devanagari) so EN <-> हिंदी switches instantly!
+            btnAiGenCa.textContent = 'Adding हिंदी...';
+            try {
+              const hiReq = 'Translate this JSON array of 10 exam MCQs into clear Hindi (Devanagari script). Return ONLY valid JSON array of same length where each item has keys "text", "options" (4 strings), "solution" (string). No markdown.\n' +
+                JSON.stringify(qsOut.map(function (q) { return { text: q.text, options: q.options || [], solution: q.solution || '' }; }));
+              const hiResp = await callDrEducationAi({ mode: 'doubt', question: hiReq, subject: 'Hindi Translation' });
+              const hiRaw = String((hiResp && (hiResp.reply || hiResp.answer || hiResp.text)) || '').trim();
+              const hiMatch = hiRaw.match(/\[[\s\S]*\]/);
+              if (hiMatch) {
+                const hiArr = JSON.parse(hiMatch[0]);
+                if (Array.isArray(hiArr)) {
+                  qsOut.forEach(function (q, idx) {
+                    const h = hiArr[idx];
+                    if (h && h.text && Array.isArray(h.options) && h.options.length >= 2) {
+                      q.hi = {
+                        text: String(h.text).trim(),
+                        options: h.options.map(function (o) { return String(o || '').trim(); }),
+                        solution: String(h.solution || '').trim()
+                      };
+                      const hiLine = q.hi.solution || (q.hi.text + ' — उत्तर: ' + (q.hi.options[q.correct] || ''));
+                      if (newHeadlines[idx]) newHeadlines[idx].hi = hiLine;
+                    }
+                  });
+                }
+              }
+            } catch (eHiBatch) {}
+            // If any headline still lacks Hindi, store raw string so on-demand translator translates it cleanly
+            newHeadlines = newHeadlines.map(function (h) { return h.hi ? h : h.en; });
             const payload = {
               dateLabel: todayLabel,
               headlines: newHeadlines,
@@ -23163,6 +23213,7 @@
             };
             currentDailyCaData = payload;
             dailyCaQuizAnswers = {};
+            saveTodayQuizAnswers({});
             safeSet(STORAGE_KEY_DAILY_CA, payload);
             await fetch(getDailyCaApiUrl() + '?print=silent', {
               method: 'PUT',
@@ -23170,7 +23221,7 @@
               body: JSON.stringify(payload)
             }).catch(function () {});
             renderDailyCaModal();
-            showToast('✨ Today\'s Current Affairs & 10Q Quiz Published Live!');
+            showToast('✨ Today\'s Bilingual (EN/हिंदी) Current Affairs & 10Q Quiz Published Live!');
           } else {
             showToast((resp && resp.error) || 'AI generation fail hua');
           }
@@ -23243,5 +23294,36 @@
       })();
     })();
   </script>
+  <!-- Universal Bottom Share Sheet (Fallback when Native Android/OS Share Sheet unavailable) -->
+  <div id="drUniversalShareSheet" class="hidden fixed inset-0 z-[130] bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3.5 animate-fade-in">
+      <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto sm:hidden"></div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h4 id="drShareSheetTitle" class="text-sm font-black text-slate-900 truncate">Share via</h4>
+          <p id="drShareSheetSub" class="text-[11px] text-slate-500 truncate">Kisi bhi app par direct share karein</p>
+        </div>
+        <button id="btnCloseDrShareSheet" type="button" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 text-sm font-bold">&#10005;</button>
+      </div>
+      <div class="grid grid-cols-4 gap-2.5 text-center">
+        <button type="button" data-dr-share-app="whatsapp" class="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-emerald-50 transition">
+          <span class="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-lg font-black shadow-sm">W</span>
+          <span class="text-[10px] font-bold text-slate-700">WhatsApp</span>
+        </button>
+        <button type="button" data-dr-share-app="telegram" class="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-sky-50 transition">
+          <span class="w-11 h-11 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-lg font-black shadow-sm">T</span>
+          <span class="text-[10px] font-bold text-slate-700">Telegram</span>
+        </button>
+        <button type="button" data-dr-share-app="email" class="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-rose-50 transition">
+          <span class="w-11 h-11 rounded-2xl bg-rose-500 text-white flex items-center justify-center text-lg font-black shadow-sm">@</span>
+          <span class="text-[10px] font-bold text-slate-700">Gmail</span>
+        </button>
+        <button type="button" data-dr-share-app="copy" class="flex flex-col items-center gap-1.5 p-2 rounded-xl hover:bg-indigo-50 transition">
+          <span class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-base font-black shadow-sm">&#128203;</span>
+          <span class="text-[10px] font-bold text-slate-700">Copy</span>
+        </button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
