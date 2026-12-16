@@ -3805,7 +3805,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="hidden fixed bottom-20 right-5 z-[120] px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg animate-fade-in"></div>
+  <div id="toast" class="hidden fixed bottom-20 right-5 z-[250] px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg animate-fade-in"></div>
 
   <script>
     (function () {
@@ -23411,8 +23411,7 @@
           }
         } catch (e) {}
       })();
-    })();
-  
+
       // === OFFLINE APP SHELL (sw.js) + AUTO-SYNC ON RECONNECT ===
       const STORAGE_KEY_OFFLINE_SYNC_Q = 'r_edu_offline_sync_queue_v1';
 
@@ -23690,6 +23689,7 @@
       }
       setTimeout(function () { refreshStudentPersonalAiKeyUI(false); }, 500);
 
+    })();
     </script>
   <!-- Universal Bottom Share Sheet (Fallback when Native Android/OS Share Sheet unavailable) -->
   <div id="drUniversalShareSheet" class="hidden fixed inset-0 z-[200] bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4">
