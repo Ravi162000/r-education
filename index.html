@@ -20737,16 +20737,118 @@
         }
       }
 
-      async function fetchAllDlRequests() {
-        try {
-          const res = await fetch(getDlDbBaseUrl() + '/r_edu_dl_requests.json?t=' + Date.now(), { cache: 'no-store' });
-          if (!res.ok) return [];
-          const data = await res.json();
-          if (!data || typeof data !== 'object') return [];
-          return Object.keys(data).map(k => Object.assign({ reqKey: k }, data[k])).filter(x => x && x.userKey);
-        } catch (e) {
-          return [];
+      function getDlReqEndpoints() {
+        const primary = getDlDbBaseUrl();
+        const sec = (typeof FIREBASE_STORAGE_POOL !== 'undefined' && FIREBASE_STORAGE_POOL[1]) ? String(FIREBASE_STORAGE_POOL[1]).replace(/\/+$/, '') : '';
+        const list = [
+          primary + '/r_edu_chat/dl_requests',
+          primary + '/r_edu_dl_requests'
+        ];
+        if (sec && sec !== primary) list.push(sec + '/r_edu_dl_requests');
+        return list;
+      }
+
+      function inferUserKeyFromReq(reqKey, bodyObj, userKeyHint) {
+        if (userKeyHint) return String(userKeyHint).trim();
+        if (bodyObj && bodyObj.userKey) return String(bodyObj.userKey).trim();
+        const parts = String(reqKey || '').split('__');
+        return (parts[0] || '').trim() || 'user';
+      }
+
+      async function writeDlRequestRecord(reqKey, method, bodyObj, userKeyHint) {
+        const primary = getDlDbBaseUrl();
+        const uKey = inferUserKeyFromReq(reqKey, bodyObj, userKeyHint);
+        const urls = [
+          primary + '/r_edu_users/' + encodeURIComponent(uKey) + '/dlRequests/' + encodeURIComponent(reqKey) + '.json?print=silent'
+        ];
+        getDlReqEndpoints().forEach(function (ep) {
+          urls.push(ep + '/' + encodeURIComponent(reqKey) + '.json?print=silent');
+        });
+        let anyOk = false;
+        let lastErr = 'Network error';
+        const attempts = await Promise.all(urls.map(async function (url) {
+          try {
+            const res = await fetch(url, {
+              method: method || 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(bodyObj)
+            });
+            if (res && res.ok) return { ok: true, url: url };
+            return { ok: false, err: 'HTTP ' + (res ? res.status : 'ERR') };
+          } catch (e) {
+            return { ok: false, err: (e && e.message) ? e.message : 'Network error' };
+          }
+        }));
+        for (const a of attempts) {
+          if (a.ok) anyOk = true;
+          else lastErr = a.err;
         }
+        return anyOk ? { ok: true } : { ok: false, err: lastErr };
+      }
+
+      function mergeDlReqIntoMap(merged, k, row, fallbackUser) {
+        if (!row || typeof row !== 'object') return;
+        const uKey = row.userKey || (fallbackUser && fallbackUser.uKey) || inferUserKeyFromReq(k, row);
+        if (!uKey || (!row.pdfTitle && !row.pdfKey && !row.status)) return;
+        const fallbackAddr = fallbackUser
+          ? [fallbackUser.city, fallbackUser.district, fallbackUser.state].map(function (x) { return String(x || '').trim(); }).filter(Boolean).join(', ')
+          : '';
+        const rec = Object.assign({
+          reqKey: k,
+          userKey: uKey,
+          userName: (fallbackUser && fallbackUser.name) || 'Student',
+          userAddress: fallbackAddr
+        }, row);
+        if (!rec.userAddress && fallbackAddr) rec.userAddress = fallbackAddr;
+        const recStamp = Math.max(Number(rec.usedAt || 0), Number(rec.approvedAt || 0), Number(rec.rejectedAt || 0), Number(rec.createdAt || 0));
+        const prev = merged[k];
+        if (!prev) {
+          merged[k] = rec;
+        } else {
+          const prevStamp = Math.max(Number(prev.usedAt || 0), Number(prev.approvedAt || 0), Number(prev.rejectedAt || 0), Number(prev.createdAt || 0));
+          if (recStamp >= prevStamp) merged[k] = Object.assign({}, prev, rec);
+        }
+      }
+
+      async function fetchAllDlRequests() {
+        const primary = getDlDbBaseUrl();
+        const eps = getDlReqEndpoints();
+        const ts = Date.now();
+        const merged = {};
+
+        // Source A: Guaranteed /r_edu_users/<uKey>/dlRequests (same node Users Report uses!)
+        const usersPromise = (async function () {
+          try {
+            const res = await fetch(primary + '/r_edu_users.json?t=' + ts, { cache: 'no-store' });
+            if (!res || !res.ok) return;
+            const usersObj = await res.json();
+            if (!usersObj || typeof usersObj !== 'object') return;
+            Object.keys(usersObj).forEach(function (uKey) {
+              const u = usersObj[uKey];
+              if (!u || typeof u !== 'object' || !u.dlRequests || typeof u.dlRequests !== 'object') return;
+              const fbUser = Object.assign({ uKey: uKey }, u);
+              Object.keys(u.dlRequests).forEach(function (rk) {
+                mergeDlReqIntoMap(merged, rk, u.dlRequests[rk], fbUser);
+              });
+            });
+          } catch (e) {}
+        })();
+
+        // Source B: Secondary /r_edu_chat/dl_requests + /r_edu_dl_requests
+        const epPromises = eps.map(async function (ep) {
+          try {
+            const res = await fetch(ep + '.json?t=' + ts, { cache: 'no-store' });
+            if (!res || !res.ok) return;
+            const data = await res.json();
+            if (!data || typeof data !== 'object') return;
+            Object.keys(data).forEach(function (k) {
+              mergeDlReqIntoMap(merged, k, data[k], null);
+            });
+          } catch (e) {}
+        });
+
+        await Promise.all([usersPromise].concat(epPromises));
+        return Object.keys(merged).map(function (k) { return merged[k]; });
       }
 
       async function fetchStudentPdfDlState(uKey, pdfKey) {
@@ -20760,21 +20862,9 @@
 
       async function consumeApprovedDownload(reqKey, uKey, pdfKey) {
         if (!reqKey) return;
-        const base = getDlDbBaseUrl();
         const now = Date.now();
         try {
-          await Promise.all([
-            fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(reqKey) + '.json?print=silent', {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ status: 'used', usedAt: now, notifiedUser: true })
-            }),
-            fetch(base + '/r_edu_dl_limits/' + encodeURIComponent(uKey) + '/' + encodeURIComponent(pdfKey) + '.json?print=silent', {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ extraAllowance: 0, lastDownloadedAt: now })
-            })
-          ]);
+          await writeDlRequestRecord(reqKey, 'PATCH', { status: 'used', usedAt: now, notifiedUser: true }, uKey);
         } catch (e) {}
         refreshStudentDlApprovedBadge();
       }
@@ -20887,12 +20977,14 @@
           const btn = document.getElementById('btnSendPdfDlReq');
           if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
           try {
-            await fetch(getDlDbBaseUrl() + '/r_edu_dl_requests/' + encodeURIComponent(uniqueReqKey) + '.json?print=silent', {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
-            showToast('Request sent to Admin!'); if (typeof requestBrowserNotifPermissionOnce === 'function') requestBrowserNotifPermissionOnce();
+            const saveRes = await writeDlRequestRecord(uniqueReqKey, 'PUT', payload);
+            if (!saveRes.ok) {
+              showToast('Request save nahi ho payi (' + saveRes.err + ') — dobara try karein');
+              return;
+            }
+            showToast('Request sent to Admin!');
+            if (typeof requestBrowserNotifPermissionOnce === 'function') requestBrowserNotifPermissionOnce();
+            if (typeof refreshStudentDlApprovedBadge === 'function') refreshStudentDlApprovedBadge();
             closePdfDlLimitModal();
           } catch (err) {
             showToast('Unable to send request — check internet');
@@ -21126,9 +21218,20 @@
         const listEl = document.getElementById('studentMyDlRequestsList');
         if (listEl) listEl.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-xs text-slate-400">Loading your requests...</td></tr>';
         const stu = getCurrentStudentIdentity();
+        const mergedMine = {};
+        try {
+          const rOwn = await fetch(getDlDbBaseUrl() + '/r_edu_users/' + encodeURIComponent(stu.uKey) + '/dlRequests.json?t=' + Date.now(), { cache: 'no-store' });
+          if (rOwn && rOwn.ok) {
+            const ownData = await rOwn.json();
+            if (ownData && typeof ownData === 'object') {
+              Object.keys(ownData).forEach(function (k) { mergeDlReqIntoMap(mergedMine, k, ownData[k], { uKey: stu.uKey, name: stu.name }); });
+            }
+          }
+        } catch (e) {}
         const all = await fetchAllDlRequests();
+        all.filter(r => r.userKey === stu.uKey).forEach(function (r) { mergeDlReqIntoMap(mergedMine, r.reqKey, r, { uKey: stu.uKey, name: stu.name }); });
         // STRICTLY PERSONAL: ONLY this student's own requests!
-        stuDlCachedMine = all.filter(r => r.userKey === stu.uKey);
+        stuDlCachedMine = Object.keys(mergedMine).map(function (k) { return mergedMine[k]; });
         const hasPending = stuDlCachedMine.some(r => r.status === 'pending');
         const hasApproved = stuDlCachedMine.some(r => r.status === 'approved' || r.status === 'used');
         if (stuDlActiveTab === 'approved' && !hasApproved && hasPending) stuDlActiveTab = 'pending';
@@ -21213,25 +21316,20 @@
         const now = Date.now();
         try {
           if (action === 'approve') {
-            await Promise.all([
-              fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(reqKey) + '.json?print=silent', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status: 'approved', approvedBy: admName, approvedAt: now, notifiedUser: false })
-              }),
-              fetch(base + '/r_edu_dl_limits/' + encodeURIComponent(uKey) + '/' + encodeURIComponent(pKey) + '.json?print=silent', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ extraAllowance: 1, approvedAt: now, approvedBy: admName })
-              })
-            ]);
+            const upRes = await writeDlRequestRecord(reqKey, 'PATCH', { status: 'approved', approvedBy: admName, approvedAt: now, notifiedUser: false }, uKey);
+            if (!upRes.ok) {
+              showToast('Approve failed (' + upRes.err + ')');
+              btn.disabled = false;
+              return;
+            }
             showToast('Approved by ' + admName + '! User will be notified.');
           } else {
-            await fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(reqKey) + '.json?print=silent', {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ status: 'rejected', rejectedBy: admName, rejectedAt: now, notifiedUser: false })
-            });
+            const rejRes = await writeDlRequestRecord(reqKey, 'PATCH', { status: 'rejected', rejectedBy: admName, rejectedAt: now, notifiedUser: false }, uKey);
+            if (!rejRes.ok) {
+              showToast('Reject failed (' + rejRes.err + ')');
+              btn.disabled = false;
+              return;
+            }
             showToast('Request rejected by ' + admName);
           }
           loadAdminDownloadRequestsList();
@@ -21369,14 +21467,9 @@
         if (m) m.classList.remove('hidden');
 
         // Mark notifiedUser: true in Firebase right away so other sessions of this user don't repeat it
-        const base = getDlDbBaseUrl();
         for (const rk of pendingNotifReqKeys) {
           try {
-            fetch(base + '/r_edu_dl_requests/' + encodeURIComponent(rk) + '.json?print=silent', {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ notifiedUser: true })
-            }).catch(function () {});
+            writeDlRequestRecord(rk, 'PATCH', { notifiedUser: true }).catch(function () {});
           } catch (e) {}
         }
       }
