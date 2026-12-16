@@ -3272,7 +3272,11 @@
         <h3 id="cbtTestTitle" class="text-sm sm:text-base font-extrabold truncate">Mock Test</h3>
         <div id="cbtMarksSubtitle" class="text-[11px] text-slate-300">+1 / -0.25</div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="inline-flex items-center rounded-lg bg-slate-800 border border-slate-700 p-0.5 text-[11px] font-extrabold">
+          <button type="button" data-exam-lang="en" class="exam-lang-btn px-2 py-1 rounded-md bg-indigo-600 text-white transition">EN</button>
+          <button type="button" data-exam-lang="hi" class="exam-lang-btn px-2 py-1 rounded-md text-slate-300 hover:text-white transition">&#2361;&#2367;&#2306;&#2342;&#2368;</button>
+        </div>
         <div id="cbtTimerBadge" class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-emerald-300 font-mono text-xs sm:text-sm font-extrabold">20:00</div>
         <button id="btnToggleCbtPalette" type="button" title="Question Palette" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center gap-1">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h4v4H4V6zm6 0h4v4h-4V6zm6 0h4v4h-4V6zM4 12h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/></svg>
@@ -3543,9 +3547,15 @@
           <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-1.5"><span>&#128240;</span> Daily Current Affairs &amp; Quiz</h3>
           <p id="dailyCaDateSubtitle" class="text-[11px] font-semibold text-indigo-600">Today's Exam Capsule (SSC / HSSC / Railway)</p>
         </div>
-        <button id="closeDailyCaModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div class="inline-flex items-center rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-[11px] font-extrabold">
+            <button type="button" data-exam-lang="en" class="exam-lang-btn px-2 py-1 rounded-md bg-indigo-600 text-white transition">EN</button>
+            <button type="button" data-exam-lang="hi" class="exam-lang-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">&#2361;&#2367;&#2306;&#2342;&#2368;</button>
+          </div>
+          <button id="closeDailyCaModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
+        </div>
       </div>
 
       <!-- Admin-only 1-Click AI Generate & Publish Controls -->
@@ -3569,7 +3579,7 @@
 
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
         <button id="tabDailyCaNews" type="button" class="py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm">&#128240; Today's Headlines</button>
-        <button id="tabDailyCaQuiz" type="button" class="py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-white">&#9889; 5-Min Daily Quiz</button>
+        <button id="tabDailyCaQuiz" type="button" class="py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-white">&#9889; 10Q Daily Quiz</button>
       </div>
 
       <div id="dailyCaNewsPanel" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
@@ -16754,11 +16764,15 @@
         const isMark = !!cbtState.marked[cbtState.qIndex];
         const isAns = typeof cbtState.answers[cbtState.qIndex] === 'number';
         document.getElementById('cbtQStatusBadge').textContent = isMark ? 'Marked for Review' : (isAns ? 'Answered' : 'Not Answered');
-        document.getElementById('cbtQuestionText').textContent = q.text;
+        const localizedQ = (typeof getLocalizedQuestionView === 'function') ? getLocalizedQuestionView(q) : { text: q.text, options: q.options || [] };
+        document.getElementById('cbtQuestionText').textContent = localizedQ.text;
+        if (typeof ensureQuestionTranslatedIfNeeded === 'function') {
+          ensureQuestionTranslatedIfNeeded(q, function () { if (cbtState.test) renderCbtQuestion(); });
+        }
         const optsWrap = document.getElementById('cbtOptionsWrap');
         optsWrap.innerHTML = '';
         const letters = ['A', 'B', 'C', 'D'];
-        (q.options || []).forEach(function (optText, oIdx) {
+        (localizedQ.options || []).forEach(function (optText, oIdx) {
           const selected = cbtState.answers[cbtState.qIndex] === oIdx;
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -16871,7 +16885,7 @@
             }
             const trimmedT = arr.slice(0, 60);
             safeSet('r_edu_my_test_logs_v1', trimmedT);
-            fetch(getUsersApiBase() + '/' + encodeURIComponent(normalizeUserKey(state.activeUser.name)) + '.json', {
+            fetch(getUsersApiBase() + '/' + encodeURIComponent(normalizeUserKey(state.activeUser.name)) + '.json?print=silent', {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ testLogs: trimmedT, lastActiveAt: resObj.submittedAt })
@@ -16994,31 +17008,10 @@
           autoSaveWrongTestQuestions(testObj, resObj);
         }
 
-        // 2. Solutions Panel
-        const solPanel = document.getElementById('resSolutionsPanel');
-        const letters = ['A', 'B', 'C', 'D'];
-        solPanel.innerHTML = testObj.questions.map(function (q, idx) {
-          const userAns = resObj.answers ? resObj.answers[idx] : undefined;
-          const isCorrect = userAns === q.correct;
-          const statusPill = typeof userAns !== 'number'
-            ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">Skipped</span>'
-            : (isCorrect
-                ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">Correct</span>'
-                : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">Wrong</span>');
-          return '<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">' +
-            '<div class="flex items-center justify-between gap-2"><span class="font-extrabold text-indigo-700">Q' + (idx + 1) + '</span>' + statusPill + '</div>' +
-            '<div class="font-bold text-slate-900 whitespace-pre-wrap">' + escapeHtml(q.text) + '</div>' +
-            '<div class="space-y-1">' +
-              (q.options || []).map(function (o, oi) {
-                let oc = 'bg-white border-slate-200 text-slate-700';
-                if (oi === q.correct) oc = 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold';
-                else if (oi === userAns && !isCorrect) oc = 'bg-rose-50 border-rose-400 text-rose-900 font-bold';
-                return '<div class="px-2.5 py-1.5 rounded-lg border ' + oc + '">' + letters[oi] + ') ' + escapeHtml(o) + '</div>';
-              }).join('') +
-            '</div>' +
-            (q.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px]"><strong>Solution:</strong> ' + escapeHtml(q.solution) + '</div>' : '') +
-          '</div>';
-        }).join('');
+        // 2. Solutions Panel (with Testbook-style EN | हिंदी toggle)
+        if (typeof renderActiveTestSolutionsPanel === 'function') {
+          renderActiveTestSolutionsPanel(testObj, resObj);
+        }
 
         // 3. Leaderboard Panel (Live from Firebase)
         const lbPanel = document.getElementById('resLeaderboardPanel');
@@ -21881,50 +21874,296 @@
       });
 
       // 5) Daily Current Affairs & 5-Min Quiz (Firebase Synced + Admin 1-Click AI Publisher)
+      const STORAGE_KEY_EXAM_LANG = 'r_edu_exam_lang_v1';
+      const STORAGE_KEY_Q_TRANS_CACHE = 'r_edu_q_trans_cache_v1';
+      let activeExamLang = safeGet(STORAGE_KEY_EXAM_LANG, 'en') === 'hi' ? 'hi' : 'en';
+      const qTransInFlight = {};
+
+      function isMostlyDevanagari(str) {
+        const s = String(str || '');
+        const dev = (s.match(/[\u0900-\u097F]/g) || []).length;
+        return dev >= 6;
+      }
+
+      function getQTransCacheKey(q, lang) {
+        return lang + '::' + String((q && q.text) || '').slice(0, 80);
+      }
+
+      function getLocalizedQuestionView(q) {
+        if (!q) return { text: '', options: [], solution: '' };
+        const lang = activeExamLang;
+        if (lang === 'hi') {
+          if (q.text_hi && Array.isArray(q.options_hi) && q.options_hi.length) {
+            return { text: q.text_hi, options: q.options_hi, solution: q.solution_hi || q.solution || '' };
+          }
+          if (isMostlyDevanagari(q.text)) {
+            return { text: q.text, options: q.options || [], solution: q.solution || '' };
+          }
+          const cache = safeGet(STORAGE_KEY_Q_TRANS_CACHE, {}) || {};
+          const hit = cache[getQTransCacheKey(q, 'hi')];
+          if (hit && hit.text) return hit;
+        } else {
+          if (q.text_en && Array.isArray(q.options_en) && q.options_en.length) {
+            return { text: q.text_en, options: q.options_en, solution: q.solution_en || q.solution || '' };
+          }
+          if (!isMostlyDevanagari(q.text)) {
+            return { text: q.text, options: q.options || [], solution: q.solution || '' };
+          }
+          const cache = safeGet(STORAGE_KEY_Q_TRANS_CACHE, {}) || {};
+          const hit = cache[getQTransCacheKey(q, 'en')];
+          if (hit && hit.text) return hit;
+        }
+        return { text: q.text || '', options: q.options || [], solution: q.solution || '' };
+      }
+
+      async function ensureQuestionTranslatedIfNeeded(q, onDone) {
+        if (!q || !q.text) return;
+        const lang = activeExamLang;
+        if (lang === 'hi' && ((q.text_hi && Array.isArray(q.options_hi) && q.options_hi.length) || isMostlyDevanagari(q.text))) return;
+        if (lang === 'en' && ((q.text_en && Array.isArray(q.options_en) && q.options_en.length) || !isMostlyDevanagari(q.text))) return;
+        const cKey = getQTransCacheKey(q, lang);
+        const cache = safeGet(STORAGE_KEY_Q_TRANS_CACHE, {}) || {};
+        if (cache[cKey] && cache[cKey].text) return;
+        if (qTransInFlight[cKey]) return;
+        qTransInFlight[cKey] = true;
+        try {
+          if (typeof callDrEducationAi === 'function') {
+            const targetLangName = lang === 'hi' ? 'Hindi (Devanagari script)' : 'English';
+            const promptTxt = 'Translate this exam MCQ strictly to ' + targetLangName + ' and return ONLY valid JSON with keys "text", "options" (array of 4 strings), and "solution" (string). Do not add markdown.\nInput JSON:\n' +
+              JSON.stringify({ text: q.text, options: q.options || [], solution: q.solution || '' });
+            const resp = await callDrEducationAi({ mode: 'tutor', prompt: promptTxt, language: targetLangName });
+            const rawReply = String((resp && (resp.reply || resp.answer || resp.text)) || '').trim();
+            const mJson = rawReply.match(/\{[\s\S]*\}/);
+            if (mJson) {
+              const parsed = JSON.parse(mJson[0]);
+              if (parsed && parsed.text && Array.isArray(parsed.options) && parsed.options.length >= 2) {
+                const entry = {
+                  text: String(parsed.text),
+                  options: parsed.options.map(String),
+                  solution: String(parsed.solution || '')
+                };
+                const freshCache = safeGet(STORAGE_KEY_Q_TRANS_CACHE, {}) || {};
+                freshCache[cKey] = entry;
+                safeSet(STORAGE_KEY_Q_TRANS_CACHE, freshCache);
+                if (lang === 'hi') { q.text_hi = entry.text; q.options_hi = entry.options; q.solution_hi = entry.solution; }
+                else { q.text_en = entry.text; q.options_en = entry.options; q.solution_en = entry.solution; }
+                if (typeof onDone === 'function') onDone();
+              }
+            }
+          }
+        } catch (e) {}
+        delete qTransInFlight[cKey];
+      }
+
+      function renderActiveTestSolutionsPanel(testObj, resObj) {
+        const solPanel = document.getElementById('resSolutionsPanel');
+        if (!solPanel || !testObj) return;
+        const letters = ['A', 'B', 'C', 'D'];
+        const isHi = activeExamLang === 'hi';
+        const langBar = '<div class="flex items-center justify-between gap-2 pb-1">' +
+          '<span class="text-[11px] font-bold text-slate-500">' + (isHi ? 'भाषा चुनें (Language):' : 'Switch Language:') + '</span>' +
+          '<div class="inline-flex items-center rounded-lg bg-slate-100 border border-slate-200 p-0.5 text-[11px] font-extrabold">' +
+            '<button type="button" data-exam-lang="en" class="exam-lang-btn px-2.5 py-1 rounded-md ' + (!isHi ? 'bg-indigo-600 text-white' : 'text-slate-600') + ' transition">EN</button>' +
+            '<button type="button" data-exam-lang="hi" class="exam-lang-btn px-2.5 py-1 rounded-md ' + (isHi ? 'bg-indigo-600 text-white' : 'text-slate-600') + ' transition">&#2361;&#2367;&#2306;&#2342;&#2368;</button>' +
+          '</div>' +
+        '</div>';
+        solPanel.innerHTML = langBar + (testObj.questions || []).map(function (q, idx) {
+          const loc = getLocalizedQuestionView(q);
+          ensureQuestionTranslatedIfNeeded(q, function () {
+            if (activeResultObj && activeResultObj.test === testObj) renderActiveTestSolutionsPanel(testObj, resObj);
+          });
+          const userAns = resObj.answers ? resObj.answers[idx] : undefined;
+          const isCorrect = userAns === q.correct;
+          const statusPill = typeof userAns !== 'number'
+            ? '<span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 text-[10px] font-bold">' + (isHi ? 'छोड़ा गया' : 'Skipped') + '</span>'
+            : (isCorrect
+                ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">' + (isHi ? 'सही' : 'Correct') + '</span>'
+                : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">' + (isHi ? 'गलत' : 'Wrong') + '</span>');
+          return '<div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">' +
+            '<div class="flex items-center justify-between gap-2"><span class="font-extrabold text-indigo-700">Q' + (idx + 1) + '</span>' + statusPill + '</div>' +
+            '<div class="font-bold text-slate-900 whitespace-pre-wrap">' + escapeHtml(loc.text) + '</div>' +
+            '<div class="space-y-1">' +
+              (loc.options || []).map(function (o, oi) {
+                let oc = 'bg-white border-slate-200 text-slate-700';
+                if (oi === q.correct) oc = 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold';
+                else if (oi === userAns && !isCorrect) oc = 'bg-rose-50 border-rose-400 text-rose-900 font-bold';
+                return '<div class="px-2.5 py-1.5 rounded-lg border ' + oc + '">' + letters[oi] + ') ' + escapeHtml(o) + '</div>';
+              }).join('') +
+            '</div>' +
+            (loc.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-[11px]"><strong>' + (isHi ? 'व्याख्या:' : 'Explanation:') + '</strong> ' + escapeHtml(loc.solution) + '</div>' : '') +
+          '</div>';
+        }).join('');
+      }
+
+      function syncAllExamLangButtons() {
+        document.querySelectorAll('button.exam-lang-btn[data-exam-lang]').forEach(function (btn) {
+          const isAct = btn.getAttribute('data-exam-lang') === activeExamLang;
+          const isDarkBar = !!btn.closest('#cbtExamModal');
+          if (isAct) {
+            btn.className = 'exam-lang-btn px-2 py-1 rounded-md bg-indigo-600 text-white transition';
+          } else {
+            btn.className = 'exam-lang-btn px-2 py-1 rounded-md transition ' + (isDarkBar ? 'text-slate-300 hover:text-white' : 'text-slate-600 hover:text-slate-900');
+          }
+        });
+      }
+
+      function setGlobalExamLanguage(lang) {
+        activeExamLang = (lang === 'hi') ? 'hi' : 'en';
+        safeSet(STORAGE_KEY_EXAM_LANG, activeExamLang);
+        syncAllExamLangButtons();
+        const caMod = document.getElementById('dailyCaModal');
+        if (caMod && !caMod.classList.contains('hidden')) renderDailyCaModal();
+        const cbtMod = document.getElementById('cbtExamModal');
+        if (cbtMod && !cbtMod.classList.contains('hidden') && cbtState && cbtState.test) renderCbtQuestion();
+        const resMod = document.getElementById('testResultModal');
+        if (resMod && !resMod.classList.contains('hidden') && activeResultObj && activeResultObj.test) {
+          renderActiveTestSolutionsPanel(activeResultObj.test, activeResultObj.res);
+        }
+      }
+
+      document.addEventListener('click', function (e) {
+        const langBtn = e.target.closest('button[data-exam-lang]');
+        if (langBtn) {
+          e.preventDefault();
+          setGlobalExamLanguage(langBtn.getAttribute('data-exam-lang'));
+        }
+      });
+
+      function recordUserTestOrQuizLog(logId, title, scoreStr) {
+        if (!state.activeUser || !state.activeUser.name) return;
+        try {
+          const now = Date.now();
+          const tLogs = safeGet('r_edu_my_test_logs_v1', []);
+          const arr = Array.isArray(tLogs) ? tLogs.slice() : [];
+          const shortT = String(title || 'Quiz / Test').slice(0, 48);
+          const todayKeyT = getLocalDateKey(now);
+          const exIdx = arr.findIndex(function (x) { return x && x.id === logId && getLocalDateKey(x.at || 0) === todayKeyT; });
+          if (exIdx >= 0) {
+            arr[exIdx].at = now;
+            arr[exIdx].t = shortT;
+            arr[exIdx].s = String(scoreStr || '');
+            arr.unshift(arr.splice(exIdx, 1)[0]);
+          } else {
+            arr.unshift({ id: logId, t: shortT, s: String(scoreStr || ''), at: now, cnt: 1 });
+          }
+          const trimmedT = arr.slice(0, 60);
+          safeSet('r_edu_my_test_logs_v1', trimmedT);
+          fetch(getUsersApiBase() + '/' + encodeURIComponent(normalizeUserKey(state.activeUser.name)) + '.json?print=silent', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ testLogs: trimmedT, lastActiveAt: now })
+          }).catch(function () {});
+        } catch (e) {}
+      }
+
       const FALLBACK_DAILY_CA = {
         dateLabel: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
         headlines: [
-          'Indian Railways ne semi-high speed corridors par Kavach safety system ka vistar tezi se badhaya hai.',
-          'Haryana sarkar ne yuvaon ke liye skill development aur CET preparation support portals ko digital banaya hai.',
-          'ISRO agle phase me Gaganyaan human spaceflight mission ke unmanned test flights par kaam kar raha hai.',
-          'RBI ne digital payments (UPI) ko surakshit banane ke liye naye fraud-detection guidelines jari kiye hain.',
-          'SSC aur Railway exams me Static GK ke saath last 6 months ke National & State Current Affairs sabse zyada puche jaate hain.'
+          { en: 'Indian Railways continues rapid expansion of Vande Bharat Express semi-high-speed trains across major zones.', hi: 'भारतीय रेलवे प्रमुख ज़ोनों में वंदे भारत एक्सप्रेस सेमी-हाई-स्पीड ट्रेनों का तेज़ी से विस्तार कर रहा है।' },
+          { en: 'ISRO is advancing the Gaganyaan Human Spaceflight Mission alongside Aditya-L1 solar observations.', hi: 'इसरो आदित्य-एल1 सौर अध्ययन के साथ गगनयान मानव अंतरिक्ष मिशन को तेजी से आगे बढ़ा रहा है।' },
+          { en: 'Reserve Bank of India (RBI) regulates India\'s monetary policy and UPI digital payment ecosystem.', hi: 'भारतीय रिज़र्व बैंक (RBI) भारत की मौद्रिक नीति और UPI डिजिटल भुगतान प्रणाली का संचालन करता है।' },
+          { en: 'Haryana was formed on 1 November 1966 after reorganization of Punjab; Chandigarh is its capital.', hi: 'हरियाणा राज्य का गठन 1 नवंबर 1966 को पंजाब के पुनर्गठन से हुआ; इसकी राजधानी चंडीगढ़ है।' },
+          { en: 'Articles 14 to 18 of the Indian Constitution guarantee the Right to Equality to all citizens.', hi: 'भारतीय संविधान के अनुच्छेद 14 से 18 तक सभी नागरिकों को समानता का अधिकार दिया गया है।' },
+          { en: 'NITI Aayog (formed on 1 January 2015) replaced the Planning Commission as India\'s policy think tank.', hi: 'नीति आयोग (स्थापना 1 जनवरी 2015) ने योजना आयोग का स्थान लेकर भारत के थिंक टैंक के रूप में कार्य शुरू किया।' },
+          { en: 'The Goods and Services Tax (GST) was implemented across India on 1 July 2017 via the 101st Amendment.', hi: 'वस्तु एवं सेवा कर (GST) 101वें संविधान संशोधन द्वारा 1 जुलाई 2017 को पूरे भारत में लागू किया गया।' },
+          { en: 'The Battle of Panipat (1526, 1556, 1761) in Haryana shaped major eras of Indian history.', hi: 'हरियाणा के पानीपत के तीन युद्ध (1526, 1556, 1761) भारतीय इतिहास के प्रमुख मोड़ रहे हैं।' }
         ],
         quiz: [
           {
-            text: 'Indian Railways ka automatic train protection system kis naam se jana jata hai?',
-            options: ['Kavach', 'Rakshak', 'Suraksha', 'Vega'],
-            correct: 0,
-            solution: 'Kavach Indian Railways ka indigenously developed Automatic Train Protection (ATP) system hai.'
-          },
-          {
-            text: 'ISRO ke human spaceflight mission ka naam kya hai?',
-            options: ['Chandrayaan', 'Gaganyaan', 'Aditya-L1', 'Shukrayaan'],
+            text: 'Which organization is leading India\'s Gaganyaan Human Spaceflight Mission?',
+            text_hi: 'भारत के गगनयान मानव अंतरिक्ष मिशन का नेतृत्व कौन सा संगठन कर रहा है?',
+            options: ['DRDO', 'ISRO', 'BARC', 'HAL'],
+            options_hi: ['DRDO', 'ISRO (इसरो)', 'BARC', 'HAL'],
             correct: 1,
-            solution: 'Gaganyaan Bharat ka pehla manned (human) spaceflight mission hai.'
+            solution: 'ISRO (Indian Space Research Organisation) is executing the Gaganyaan mission.',
+            solution_hi: 'इसरो (भारतीय अंतरिक्ष अनुसंधान संगठन) गगनयान मिशन का संचालन कर रहा है।'
           },
           {
-            text: 'Bharat me monetary policy aur UPI regulations kaun sa central bank sambhalta hai?',
+            text: 'Which central bank regulates India\'s monetary policy and UPI framework?',
+            text_hi: 'भारत में मौद्रिक नीति और UPI नियमों को कौन सा केंद्रीय बैंक नियंत्रित करता है?',
             options: ['SBI', 'SEBI', 'RBI', 'NABARD'],
+            options_hi: ['SBI', 'SEBI', 'RBI (भारतीय रिज़र्व बैंक)', 'NABARD'],
             correct: 2,
-            solution: 'Reserve Bank of India (RBI) Bharat ka central bank hai.'
+            solution: 'Reserve Bank of India (RBI) is India\'s central bank governing monetary policy.',
+            solution_hi: 'भारतीय रिज़र्व बैंक (RBI) भारत का केंद्रीय बैंक है जो मौद्रिक नीति नियंत्रित करता है।'
           },
           {
-            text: 'Haryana rajya ka gathan (formation) kis varsh hua tha?',
+            text: 'In which year was the state of Haryana formed?',
+            text_hi: 'हरियाणा राज्य का गठन किस वर्ष हुआ था?',
             options: ['1956', '1966', '1971', '1960'],
+            options_hi: ['1956', '1966', '1971', '1960'],
             correct: 1,
-            solution: 'Haryana 1 November 1966 ko Punjab se alag hokar bana tha.'
+            solution: 'Haryana was carved out of Punjab on 1 November 1966.',
+            solution_hi: 'हरियाणा 1 नवंबर 1966 को पंजाब से अलग होकर एक स्वतंत्र राज्य बना था।'
           },
           {
-            text: 'Samvidhan (Indian Constitution) ke kis Article me Right to Equality (Samanta ka Adhikar) shuru hota hai?',
+            text: 'Which Article of the Indian Constitution begins the Right to Equality?',
+            text_hi: 'भारतीय संविधान के किस अनुच्छेद से समानता का अधिकार (Right to Equality) शुरू होता है?',
             options: ['Article 12', 'Article 14', 'Article 19', 'Article 21'],
+            options_hi: ['अनुच्छेद 12', 'अनुच्छेद 14', 'अनुच्छेद 19', 'अनुच्छेद 21'],
             correct: 1,
-            solution: 'Article 14 se 18 tak Right to Equality (Samanta ka Adhikar) diya gaya hai.'
+            solution: 'Articles 14 to 18 cover the Right to Equality in Part III of the Constitution.',
+            solution_hi: 'संविधान के भाग III में अनुच्छेद 14 से 18 तक समानता का अधिकार दिया गया है।'
+          },
+          {
+            text: 'When was NITI Aayog established in India?',
+            text_hi: 'भारत में नीति आयोग (NITI Aayog) की स्थापना कब हुई थी?',
+            options: ['1 January 2014', '1 January 2015', '15 August 2015', '1 April 2016'],
+            options_hi: ['1 जनवरी 2014', '1 जनवरी 2015', '15 अगस्त 2015', '1 अप्रैल 2016'],
+            correct: 1,
+            solution: 'NITI Aayog was formed on 1 January 2015, replacing the Planning Commission.',
+            solution_hi: 'नीति आयोग की स्थापना 1 जनवरी 2015 को योजना आयोग के स्थान पर की गई थी।'
+          },
+          {
+            text: 'Which Constitutional Amendment introduced the Goods and Services Tax (GST) in India?',
+            text_hi: 'भारत में वस्तु एवं सेवा कर (GST) किस संविधान संशोधन द्वारा लागू किया गया?',
+            options: ['99th Amendment', '100th Amendment', '101st Amendment', '102nd Amendment'],
+            options_hi: ['99वां संशोधन', '100वां संशोधन', '101वां संशोधन', '102वां संशोधन'],
+            correct: 2,
+            solution: 'The 101st Constitutional Amendment Act enabled the nationwide rollout of GST on 1 July 2017.',
+            solution_hi: '101वें संविधान संशोधन अधिनियम के तहत 1 जुलाई 2017 को पूरे देश में GST लागू हुआ।'
+          },
+          {
+            text: 'Where is the headquarters of Indian Railways\' Northern Railway Zone located?',
+            text_hi: 'भारतीय रेलवे के उत्तर रेलवे (Northern Railway) ज़ोन का मुख्यालय कहाँ स्थित है?',
+            options: ['Jaipur', 'New Delhi', 'Prayagraj', 'Chandigarh'],
+            options_hi: ['जयपुर', 'नई दिल्ली', 'प्रयागराज', 'चंडीगढ़'],
+            correct: 1,
+            solution: 'The Northern Railway Zone is headquartered at Baroda House, New Delhi.',
+            solution_hi: 'उत्तर रेलवे ज़ोन का मुख्यालय बड़ौदा हाउस, नई दिल्ली में स्थित है।'
+          },
+          {
+            text: 'In which year was the First Battle of Panipat fought?',
+            text_hi: 'पानीपत का प्रथम युद्ध किस वर्ष लड़ा गया था?',
+            options: ['1526', '1556', '1761', '1576'],
+            options_hi: ['1526', '1556', '1761', '1576'],
+            correct: 0,
+            solution: 'The First Battle of Panipat was fought in 1526 between Babur and Ibrahim Lodi.',
+            solution_hi: 'पानीपत का प्रथम युद्ध 1526 में बाबर और इब्राहिम लोदी के बीच लड़ा गया था।'
+          },
+          {
+            text: 'Which gas is primarily responsible for the greenhouse effect on Earth?',
+            text_hi: 'पृथ्वी पर ग्रीनहाउस प्रभाव के लिए मुख्य रूप से कौन सी गैस उत्तरदायी है?',
+            options: ['Nitrogen', 'Oxygen', 'Carbon Dioxide', 'Argon'],
+            options_hi: ['नाइट्रोजन', 'ऑक्सीजन', 'कार्बन डाइऑक्साइड (CO2)', 'आर्गन'],
+            correct: 2,
+            solution: 'Carbon Dioxide (CO2) is the primary human-emitted greenhouse gas trapping heat in Earth\'s atmosphere.',
+            solution_hi: 'कार्बन डाइऑक्साइड (CO2) वायुमंडल में गर्मी रोकने वाली प्रमुख ग्रीनहाउस गैस है।'
+          },
+          {
+            text: 'Who is known as the Father of the Indian Constitution?',
+            text_hi: 'भारतीय संविधान के जनक (Father of Indian Constitution) के रूप में किसे जाना जाता है?',
+            options: ['Mahatma Gandhi', 'Dr. B. R. Ambedkar', 'Dr. Rajendra Prasad', 'Sardar Patel'],
+            options_hi: ['महात्मा गांधी', 'डॉ. बी. आर. अंबेडकर', 'डॉ. राजेंद्र प्रसाद', 'सरदार पटेल'],
+            correct: 1,
+            solution: 'Dr. B. R. Ambedkar chaired the Drafting Committee of the Indian Constitution.',
+            solution_hi: 'डॉ. बी. आर. अंबेडकर भारतीय संविधान की प्रारूप समिति (Drafting Committee) के अध्यक्ष थे।'
           }
         ]
       };
 
-      let currentDailyCaData = safeGet(STORAGE_KEY_DAILY_CA, null) || FALLBACK_DAILY_CA;
+      let savedDailyCa = safeGet(STORAGE_KEY_DAILY_CA, null);
+      let currentDailyCaData = (savedDailyCa && Array.isArray(savedDailyCa.quiz) && savedDailyCa.quiz.length >= 10) ? savedDailyCa : FALLBACK_DAILY_CA;
       let dailyCaQuizAnswers = {};
       let activeDailyCaTab = 'news';
 
@@ -21939,10 +22178,11 @@
           if (res.ok) {
             const d = await res.json();
             if (d && (Array.isArray(d.headlines) || Array.isArray(d.quiz))) {
+              const cloudQs = (Array.isArray(d.quiz) && d.quiz.length >= 10) ? d.quiz : FALLBACK_DAILY_CA.quiz;
               currentDailyCaData = {
                 dateLabel: d.dateLabel || FALLBACK_DAILY_CA.dateLabel,
                 headlines: (Array.isArray(d.headlines) && d.headlines.length) ? d.headlines : FALLBACK_DAILY_CA.headlines,
-                quiz: (Array.isArray(d.quiz) && d.quiz.length) ? d.quiz : FALLBACK_DAILY_CA.quiz
+                quiz: cloudQs
               };
               safeSet(STORAGE_KEY_DAILY_CA, currentDailyCaData);
               renderDailyCaModal();
@@ -21965,17 +22205,54 @@
 
       function renderDailyCaModal() {
         const d = currentDailyCaData || FALLBACK_DAILY_CA;
+        const isHi = activeExamLang === 'hi';
+        syncAllExamLangButtons();
         const subEl = document.getElementById('dailyCaDateSubtitle');
-        if (subEl) subEl.textContent = 'Updated: ' + (d.dateLabel || 'Today') + ' • SSC / HSSC / Railway';
+        if (subEl) subEl.textContent = (isHi ? 'अपडेट: ' : 'Updated: ') + (d.dateLabel || 'Today') + ' • SSC / HSSC / Railway';
+        const btnN = document.getElementById('tabDailyCaNews');
+        const btnQ = document.getElementById('tabDailyCaQuiz');
+        if (btnN) btnN.innerHTML = '&#128240; ' + (isHi ? 'आज की मुख्य खबरें' : "Today's Headlines");
+        if (btnQ) btnQ.innerHTML = '&#9889; ' + (isHi ? '10 प्रश्न डेली क्विज़' : '10Q Daily Quiz');
         const admBox = document.getElementById('dailyCaAdminControls');
         if (admBox) admBox.classList.toggle('hidden', !state.isAdmin);
 
         const newsPnl = document.getElementById('dailyCaNewsPanel');
         if (newsPnl) {
-          newsPnl.innerHTML = (d.headlines || []).map(function (line, i) {
+          const hlCache = safeGet(STORAGE_KEY_Q_TRANS_CACHE, {}) || {};
+          newsPnl.innerHTML = (d.headlines || []).map(function (item, i) {
+            let lineTxt = '';
+            if (item && typeof item === 'object') {
+              lineTxt = isHi ? (item.hi || item.en || '') : (item.en || item.hi || '');
+            } else {
+              const raw = String(item || '');
+              const cKey = 'hl_' + activeExamLang + '::' + raw.slice(0, 80);
+              if (hlCache[cKey]) {
+                lineTxt = hlCache[cKey];
+              } else {
+                lineTxt = raw;
+                const needsTrans = (isHi && !isMostlyDevanagari(raw)) || (!isHi && isMostlyDevanagari(raw));
+                if (needsTrans && !qTransInFlight[cKey] && typeof callDrEducationAi === 'function') {
+                  qTransInFlight[cKey] = true;
+                  const tLang = isHi ? 'Hindi (Devanagari script)' : 'English';
+                  callDrEducationAi({
+                    mode: 'tutor',
+                    prompt: 'Translate this single current affairs headline strictly to ' + tLang + '. Return ONLY the translated sentence with no quotes or extra text:\n' + raw,
+                    language: tLang
+                  }).then(function (resp) {
+                    const out = String((resp && (resp.reply || resp.answer || resp.text)) || '').trim();
+                    if (out) {
+                      const fc = safeGet(STORAGE_KEY_Q_TRANS_CACHE, {}) || {};
+                      fc[cKey] = out;
+                      safeSet(STORAGE_KEY_Q_TRANS_CACHE, fc);
+                      renderDailyCaModal();
+                    }
+                  }).catch(function () {}).finally(function () { delete qTransInFlight[cKey]; });
+                }
+              }
+            }
             return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">' +
               '<span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">' + (i + 1) + '</span>' +
-              '<p class="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">' + escapeHtml(line) + '</p>' +
+              '<p class="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">' + escapeHtml(lineTxt) + '</p>' +
             '</div>';
           }).join('');
         }
@@ -21992,16 +22269,18 @@
             }
           });
           const scoreBanner = answered > 0
-            ? '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-extrabold text-emerald-900"><span>Your Quiz Score: ' + correctCnt + ' / ' + qs.length + '</span><button type="button" id="btnResetDailyQuiz" class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-[10px] text-emerald-700">Retry</button></div>'
+            ? '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between text-xs font-extrabold text-emerald-900"><span>' + (isHi ? 'आपका स्कोर: ' : 'Your Quiz Score: ') + correctCnt + ' / ' + qs.length + ' (' + answered + '/' + qs.length + ' ' + (isHi ? 'हल' : 'done') + ')</span><button type="button" id="btnResetDailyQuiz" class="px-2 py-0.5 rounded bg-white border border-emerald-300 text-[10px] text-emerald-700">' + (isHi ? 'फिर से खेलें' : 'Retry') + '</button></div>'
             : '';
           const letters = ['A', 'B', 'C', 'D'];
           quizPnl.innerHTML = scoreBanner + qs.map(function (q, qi) {
+            const loc = getLocalizedQuestionView(q);
+            ensureQuestionTranslatedIfNeeded(q, function () { renderDailyCaModal(); });
             const picked = dailyCaQuizAnswers[qi];
             const isPicked = typeof picked === 'number';
             return '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2 text-xs">' +
-              '<div class="font-extrabold text-slate-900">Q' + (qi + 1) + '. ' + escapeHtml(q.text) + '</div>' +
+              '<div class="font-extrabold text-slate-900">Q' + (qi + 1) + '. ' + escapeHtml(loc.text) + '</div>' +
               '<div class="space-y-1.5">' +
-                (q.options || []).map(function (opt, oi) {
+                (loc.options || []).map(function (opt, oi) {
                   let cls = 'bg-white border-slate-200 text-slate-700 hover:border-indigo-400';
                   if (isPicked) {
                     if (oi === q.correct) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-extrabold';
@@ -22010,7 +22289,7 @@
                   return '<button type="button" data-ca-q="' + qi + '" data-ca-opt="' + oi + '" class="w-full text-left px-2.5 py-2 rounded-lg border transition ' + cls + '">' + letters[oi] + ') ' + escapeHtml(opt) + '</button>';
                 }).join('') +
               '</div>' +
-              (isPicked && q.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>Explanation:</strong> ' + escapeHtml(q.solution) + '</div>' : '') +
+              (isPicked && loc.solution ? '<div class="p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900"><strong>' + (isHi ? 'व्याख्या:' : 'Explanation:') + '</strong> ' + escapeHtml(loc.solution) + '</div>' : '') +
             '</div>';
           }).join('');
         }
@@ -22047,42 +22326,52 @@
         if (typeof dailyCaQuizAnswers[qi] === 'number') return;
         dailyCaQuizAnswers[qi] = oi;
         renderDailyCaModal();
+
+        // Log Daily Quiz attempt live into Users Report -> Tests!
+        const d = currentDailyCaData || FALLBACK_DAILY_CA;
+        const qs = d.quiz || [];
+        let cCnt = 0;
+        qs.forEach(function (q, idx) { if (dailyCaQuizAnswers[idx] === q.correct) cCnt++; });
+        const todayKey = getLocalDateKey(Date.now());
+        recordUserTestOrQuizLog('daily_ca_quiz_' + todayKey, 'Daily CA Quiz (' + (d.dateLabel || 'Today') + ')', cCnt + '/' + qs.length);
       });
 
       const btnShareCa = document.getElementById('btnShareDailyCa');
       if (btnShareCa) btnShareCa.addEventListener('click', function () {
         const d = currentDailyCaData || FALLBACK_DAILY_CA;
-        const topLine = (d.headlines && d.headlines[0]) ? d.headlines[0] : 'Today\'s Exam Current Affairs & 5-Min Quiz';
+        const firstH = (d.headlines && d.headlines[0]) ? d.headlines[0] : '';
+        const topLine = (firstH && typeof firstH === 'object') ? (firstH.en || firstH.hi || '') : (firstH || "Today's Exam Current Affairs & 10Q Quiz");
         shareDrEducation(
-          'Daily Current Affairs & Quiz — DR.Education',
-          '📰 Today\'s Current Affairs (' + (d.dateLabel || 'Today') + '):\n• ' + topLine + '\n\n⚡ 5-Min Daily Quiz & Free SSC/HSSC/Railway PDF Notes ke liye DR.Education open karein:'
+          'Daily Current Affairs & 10Q Quiz — DR.Education',
+          '📰 Today\'s Current Affairs (' + (d.dateLabel || 'Today') + '):\n• ' + topLine + '\n\n⚡ 10Q Bilingual Daily Quiz & Free SSC/HSSC/Railway PDF Notes ke liye DR.Education open karein:'
         );
       });
 
-      // Admin 1-Click AI Generate & Publish Today's CA + Quiz
+      // Admin 1-Click AI Generate & Publish Today's CA + 10Q Quiz
       const btnAiGenCa = document.getElementById('btnAdminAiGenDailyCa');
       if (btnAiGenCa) btnAiGenCa.addEventListener('click', async function () {
         if (!state.isAdmin) return;
         const orig = btnAiGenCa.innerHTML;
         btnAiGenCa.disabled = true;
-        btnAiGenCa.textContent = 'Generating...';
+        btnAiGenCa.textContent = 'Generating 10Q...';
         try {
           const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
           const resp = await callDrEducationAi({
             mode: 'daily_gk',
-            topic: 'Important India & Haryana Current Affairs & Static GK for SSC HSSC Railway (' + todayLabel + ')',
-            count: 5,
-            language: 'Hinglish',
+            topic: '10 Important India & Haryana Current Affairs & Static GK MCQs for SSC HSSC Railway (' + todayLabel + ')',
+            count: 10,
+            language: 'English',
             exam: 'SSC / HSSC / Railway'
           });
           if (resp && resp.ok && Array.isArray(resp.questions) && resp.questions.length) {
-            const newHeadlines = resp.questions.map(function (q) {
+            const qsOut = resp.questions.slice(0, 10);
+            const newHeadlines = qsOut.map(function (q) {
               return q.solution ? q.solution : (q.text + ' — Ans: ' + ((q.options && q.options[q.correct]) || ''));
             });
             const payload = {
               dateLabel: todayLabel,
               headlines: newHeadlines,
-              quiz: resp.questions,
+              quiz: qsOut,
               updatedAt: Date.now()
             };
             currentDailyCaData = payload;
@@ -22094,7 +22383,7 @@
               body: JSON.stringify(payload)
             }).catch(function () {});
             renderDailyCaModal();
-            showToast('✨ Today\'s Current Affairs & 5-Min Quiz Published Live!');
+            showToast('✨ Today\'s Current Affairs & 10Q Quiz Published Live!');
           } else {
             showToast((resp && resp.error) || 'AI generation fail hua');
           }
@@ -22112,7 +22401,11 @@
       const manCaTxt = document.getElementById('dailyCaManualLinesInput');
       if (btnTogManCa && manCaBox) btnTogManCa.addEventListener('click', function () {
         if (!state.isAdmin) return;
-        if (manCaTxt) manCaTxt.value = ((currentDailyCaData && currentDailyCaData.headlines) || []).join('\n');
+        if (manCaTxt) {
+          manCaTxt.value = ((currentDailyCaData && currentDailyCaData.headlines) || []).map(function (h) {
+            return (h && typeof h === 'object') ? (h.en || h.hi || '') : String(h || '');
+          }).join('\n');
+        }
         manCaBox.classList.toggle('hidden');
       });
       const btnCanManCa = document.getElementById('btnCancelManualCa');
@@ -22141,6 +22434,7 @@
         showToast('✅ Daily Current Affairs Published Live!');
       });
 
+      syncAllExamLangButtons();
       updateHomeRevisionBadge();
       updateHomeExamTrackerPill();
       syncDailyCaFromCloud();
