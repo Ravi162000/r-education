@@ -1186,7 +1186,7 @@
           <label id="dropZone" for="pdfFileInput" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-indigo-500 rounded-xl p-4 cursor-pointer bg-slate-50 hover:bg-indigo-50/40 transition text-center">
             <svg class="w-8 h-8 text-indigo-500 mb-1" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
             <span id="selectedFileLabel" class="text-xs sm:text-sm font-medium text-slate-700">Click to select a PDF file or drag &amp; drop</span>
-            <span class="text-[11px] text-emerald-600 font-medium mt-0.5">Max 24 MB for direct upload &bull; Use Google Drive Link below for PDFs over 10 MB</span>
+            <span class="text-[11px] text-emerald-600 font-medium mt-0.5">Max 24 MB for direct upload &bull; Use Google Drive Link below for PDFs over 24 MB</span>
             <input id="pdfFileInput" type="file" accept="application/pdf,.pdf" class="hidden" />
           </label>
         </div>
@@ -2005,7 +2005,7 @@
     <img id="chatLightboxImg" src="" alt="Question Photo" class="max-w-full max-h-[85vh] rounded-xl shadow-2xl object-contain" />
   </div>
 
-  <!-- 10 MB Direct Upload Limit Popup Modal -->
+  <!-- 24 MB Direct Upload Limit Popup Modal -->
   <div id="fileSizeLimitModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-4 animate-fade-in text-center">
       <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
@@ -2502,6 +2502,22 @@
     </div>
   </div>
 
+
+  <!-- Admin Users Report: Complete Test Attempt Review Modal -->
+  <div id="adminTestAttemptReviewModal" class="hidden fixed inset-0 z-[140] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in">
+      <div class="bg-gradient-to-r from-indigo-900 to-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 id="atrModalTitle" class="text-sm sm:text-base font-extrabold truncate">Test Attempt Details</h3>
+          <p id="atrModalSub" class="text-[11px] text-indigo-200 truncate">Complete questions, options &amp; selected answers</p>
+        </div>
+        <button id="btnCloseAtrModal" type="button" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold shrink-0 transition">&#10005;</button>
+      </div>
+      <div id="atrSummaryBar" class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center flex-wrap gap-2 text-[11px] font-bold shrink-0"></div>
+      <div id="atrQuestionsList" class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3 bg-slate-50/60"></div>
+    </div>
+  </div>
+
   <!-- 24x7 AI Doubt Solver Modal (Students + Admin • 0 KB Firebase) -->
   <div id="aiDoubtModal" class="hidden fixed inset-0 z-[85] bg-slate-900/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg h-[88vh] sm:h-[620px] max-h-[92vh] sm:rounded-2xl rounded-t-3xl shadow-2xl flex flex-col overflow-hidden animate-fade-in">
@@ -2513,7 +2529,7 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="btnAiHeaderConfigGear" type="button" title="AI Engine Setup (Admin)" class="hidden px-2 py-1 rounded-lg bg-amber-400/95 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold transition">&#9881;&#65039; Setup</button>
           <button id="btnClearAiDoubtChat" type="button" title="Clear Chat" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-bold transition">Clear</button>
-          <button id="closeAiDoubtModal" type="button" class="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 transition">&#10005;</button>
+          <button id="closeAiDoubtModal" type="button" title="Close" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-extrabold shrink-0 transition">&#10005;</button>
         </div>
       </div>
 
@@ -15058,13 +15074,15 @@
               const exIdx = rawTestLogs.findIndex(function (x) { return x && x.id === dqId; });
               if (exIdx >= 0) {
                 if (!rawTestLogs[exIdx].s) rawTestLogs[exIdx].s = scoreTxt;
+                if (!rawTestLogs[exIdx].qa && Array.isArray(rec.qa)) rawTestLogs[exIdx].qa = rec.qa;
               } else {
                 rawTestLogs.push({
                   id: dqId,
                   t: 'Daily CA Quiz (' + (rec.dateLabel || dk) + ')',
                   s: scoreTxt,
                   at: Number(rec.at || Date.now()),
-                  cnt: 1
+                  cnt: 1,
+                  qa: Array.isArray(rec.qa) ? rec.qa : null
                 });
               }
             });
@@ -15098,11 +15116,17 @@
                   }).join('')
                 : '<span class="text-[10px] text-slate-400">-</span>';
               const testCol = dObj.test.length
-                ? dObj.test.map(function (lg) {
-                    return '<div class="text-[10px] leading-tight py-0.5 border-b border-slate-100 last:border-0 flex items-center justify-between gap-1">' +
-                      '<span class="font-bold text-amber-800 break-words">' + escapeHtml(lg.t || 'Test') + '</span>' +
-                      (lg.s ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[9px] font-black">' + escapeHtml(lg.s) + '</span>' : '') +
-                    '</div>';
+                ? dObj.test.map(function (lg, tIdx) {
+                    const qaKey = idx + '_' + (lg.id || ('t' + tIdx)) + '_' + (lg.at || 0);
+                    window._atrReviewMap = window._atrReviewMap || {};
+                    window._atrReviewMap[qaKey] = { userName: u.name || 'Student', testTitle: lg.t || 'Test', score: lg.s || '', at: lg.at || 0, qa: Array.isArray(lg.qa) ? lg.qa : null, testId: lg.id || '' };
+                    return '<button type="button" data-open-test-review="' + escapeHtml(qaKey) + '" class="w-full text-left text-[10px] leading-tight py-1 px-1 rounded hover:bg-amber-50 border-b border-slate-100 last:border-0 flex items-center justify-between gap-1 transition cursor-pointer">' +
+                      '<span class="font-bold text-amber-800 underline decoration-amber-400/70 break-words">' + escapeHtml(lg.t || 'Test') + '</span>' +
+                      '<span class="shrink-0 flex items-center gap-1">' +
+                        (lg.s ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[9px] font-black">' + escapeHtml(lg.s) + '</span>' : '') +
+                        '<span class="text-[9px] font-bold text-indigo-600">View &#8250;</span>' +
+                      '</span>' +
+                    '</button>';
                   }).join('')
                 : '<span class="text-[10px] text-slate-400">-</span>';
               const vidCol = dObj.video.length
@@ -15257,8 +15281,7 @@
               }
             });
           }
-          const pdfToggleBtn = tr.querySelector('[data-toggle-pdfact]');
-          if (pdfToggleBtn) {
+          tr.querySelectorAll('[data-toggle-pdfact]').forEach(function (pdfToggleBtn) {
             pdfToggleBtn.addEventListener('click', function () {
               const targetId = pdfToggleBtn.getAttribute('data-toggle-pdfact');
               const panel = tr.querySelector('#' + targetId);
@@ -15268,7 +15291,16 @@
                 if (chev) chev.style.transform = isNowOpen ? 'rotate(180deg)' : 'rotate(0deg)';
               }
             });
-          }
+          });
+          tr.querySelectorAll('[data-open-test-review]').forEach(function (revBtn) {
+            revBtn.addEventListener('click', function () {
+              const rk = revBtn.getAttribute('data-open-test-review');
+              const rec = (window._atrReviewMap && window._atrReviewMap[rk]) || null;
+              if (rec && typeof openAdminTestAttemptReview === 'function') {
+                openAdminTestAttemptReview(rec);
+              }
+            });
+          });
           tr.querySelectorAll('[data-toggle-usageday]').forEach(function (uDayBtn) {
             uDayBtn.addEventListener('click', function () {
               const uId = uDayBtn.getAttribute('data-toggle-usageday');
@@ -17223,9 +17255,29 @@
               arr[exIdx].at = resObj.submittedAt;
               arr[exIdx].t = shortT;
               arr[exIdx].s = scoreStr;
+              arr[exIdx].qa = (Array.isArray(t.questions) ? t.questions : []).slice(0, 50).map(function (q, qi) {
+                const selVal = (resObj.answers && typeof resObj.answers[qi] === 'number') ? resObj.answers[qi] : -1;
+                return {
+                  q: String(q.text || q.q || '').slice(0, 260),
+                  opts: (Array.isArray(q.options) ? q.options : []).slice(0, 4).map(function (o) { return String(o || '').slice(0, 120); }),
+                  sel: selVal,
+                  cor: (typeof q.correct === 'number') ? q.correct : 0,
+                  sol: String(q.solution || '').slice(0, 220)
+                };
+              });
               arr.unshift(arr.splice(exIdx, 1)[0]);
             } else {
-              arr.unshift({ id: t.id, t: shortT, s: scoreStr, at: resObj.submittedAt, cnt: 1 });
+              const mockQaSnap = (Array.isArray(t.questions) ? t.questions : []).slice(0, 50).map(function (q, qi) {
+              const selVal = (resObj.answers && typeof resObj.answers[qi] === 'number') ? resObj.answers[qi] : -1;
+              return {
+                q: String(q.text || q.q || '').slice(0, 260),
+                opts: (Array.isArray(q.options) ? q.options : []).slice(0, 4).map(function (o) { return String(o || '').slice(0, 120); }),
+                sel: selVal,
+                cor: (typeof q.correct === 'number') ? q.correct : 0,
+                sol: String(q.solution || '').slice(0, 220)
+              };
+            });
+            arr.unshift({ id: t.id, t: shortT, s: scoreStr, at: resObj.submittedAt, cnt: 1, qa: mockQaSnap });
             }
             const trimmedT = arr.slice(0, 60);
             safeSet('r_edu_my_test_logs_v1', trimmedT);
@@ -22829,7 +22881,93 @@
         } catch (e) {}
       }
 
-      function recordUserTestOrQuizLog(logId, title, scoreStr) {
+
+      function openAdminTestAttemptReview(rec) {
+        const modal = document.getElementById('adminTestAttemptReviewModal');
+        const titleEl = document.getElementById('atrModalTitle');
+        const subEl = document.getElementById('atrModalSub');
+        const sumEl = document.getElementById('atrSummaryBar');
+        const listEl = document.getElementById('atrQuestionsList');
+        if (!modal || !titleEl || !subEl || !sumEl || !listEl) return;
+
+        titleEl.textContent = (rec.testTitle || 'Test Attempt') + ' — ' + (rec.userName || 'Student');
+        subEl.textContent = rec.at ? ('Attempted: ' + formatDateTime(rec.at)) : 'Complete test attempt details';
+
+        const qa = Array.isArray(rec.qa) ? rec.qa : [];
+        let corCnt = 0, wrgCnt = 0, skipCnt = 0;
+        qa.forEach(function (item) {
+          if (typeof item.sel !== 'number' || item.sel < 0) skipCnt++;
+          else if (item.sel === item.cor) corCnt++;
+          else wrgCnt++;
+        });
+
+        sumEl.innerHTML =
+          '<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-200">Score: ' + escapeHtml(rec.score || (qa.length ? (corCnt + '/' + qa.length) : '-')) + '</span>' +
+          (qa.length ? (
+            '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">Correct: ' + corCnt + '</span>' +
+            '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">Wrong: ' + wrgCnt + '</span>' +
+            '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Skipped: ' + skipCnt + '</span>'
+          ) : '');
+
+        if (!qa.length) {
+          listEl.innerHTML =
+            '<div class="p-5 rounded-xl bg-white border border-amber-200 text-center space-y-1.5">' +
+              '<div class="text-sm font-extrabold text-slate-800">Detailed Question Snapshot Not Saved</div>' +
+              '<p class="text-xs text-slate-600 leading-relaxed">Ye test purane update me attempt hua tha (sirf marks <strong>' + escapeHtml(rec.score || '-') + '</strong> save hue the). Ab se jo bhi student naya test ya Daily CA Quiz lagayega, uske saare questions, 4 options, selected option aur sahi answer yahan khulenge!</p>' +
+            '</div>';
+        } else {
+          const letters = ['A', 'B', 'C', 'D'];
+          listEl.innerHTML = qa.map(function (item, qIdx) {
+            const sel = (typeof item.sel === 'number') ? item.sel : -1;
+            const cor = (typeof item.cor === 'number') ? item.cor : -1;
+            const isCorrect = sel >= 0 && sel === cor;
+            const isWrong = sel >= 0 && sel !== cor;
+            const badge = isCorrect
+              ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-black">Correct &#10003;</span>'
+              : (isWrong
+                  ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-black">Wrong &#10007;</span>'
+                  : '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[10px] font-black">Skipped</span>');
+            const optsHtml = (Array.isArray(item.opts) ? item.opts : []).map(function (opt, oi) {
+              let cls = 'bg-slate-50 border-slate-200 text-slate-700';
+              let tag = '';
+              if (oi === cor && oi === sel) {
+                cls = 'bg-emerald-50 border-emerald-400 text-emerald-900 font-bold';
+                tag = '<span class="ml-auto text-[10px] font-black text-emerald-700">Selected &#10003;</span>';
+              } else if (oi === sel && oi !== cor) {
+                cls = 'bg-rose-50 border-rose-400 text-rose-900 font-bold';
+                tag = '<span class="ml-auto text-[10px] font-black text-rose-700">Selected &#10007;</span>';
+              } else if (oi === cor) {
+                cls = 'bg-emerald-50/70 border-emerald-300 text-emerald-900 font-semibold';
+                tag = '<span class="ml-auto text-[10px] font-bold text-emerald-700">Correct Answer</span>';
+              }
+              return '<div class="px-2.5 py-1.5 rounded-lg border text-xs flex items-center gap-2 ' + cls + '">' +
+                '<span class="font-extrabold shrink-0">' + (letters[oi] || (oi + 1)) + '.</span>' +
+                '<span class="break-words">' + escapeHtml(String(opt || '')) + '</span>' +
+                tag +
+              '</div>';
+            }).join('');
+            return '<div class="p-3 rounded-xl bg-white border border-slate-200 shadow-sm space-y-2">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="text-xs sm:text-sm font-bold text-slate-900 leading-snug"><span class="text-indigo-700 mr-1">Q' + (qIdx + 1) + '.</span>' + escapeHtml(String(item.q || 'Question')) + '</div>' +
+                '<div class="shrink-0">' + badge + '</div>' +
+              '</div>' +
+              '<div class="space-y-1.5">' + optsHtml + '</div>' +
+              (item.sol ? '<div class="text-[11px] text-indigo-900 bg-indigo-50/70 border border-indigo-100 rounded-lg px-2.5 py-1.5 leading-snug"><strong>Solution:</strong> ' + escapeHtml(String(item.sol)) + '</div>' : '') +
+            '</div>';
+          }).join('');
+        }
+        modal.classList.remove('hidden');
+      }
+      const btnCloseAtr = document.getElementById('btnCloseAtrModal');
+      if (btnCloseAtr) btnCloseAtr.addEventListener('click', function () {
+        document.getElementById('adminTestAttemptReviewModal').classList.add('hidden');
+      });
+      const atrOverlay = document.getElementById('adminTestAttemptReviewModal');
+      if (atrOverlay) atrOverlay.addEventListener('click', function (ev) {
+        if (ev.target === atrOverlay) atrOverlay.classList.add('hidden');
+      });
+
+      function recordUserTestOrQuizLog(logId, title, scoreStr, qaSnapshot) {
         if (!state.activeUser || !state.activeUser.name) return;
         try {
           const now = Date.now();
@@ -22842,9 +22980,10 @@
             arr[exIdx].at = now;
             arr[exIdx].t = shortT;
             arr[exIdx].s = String(scoreStr || '');
+            if (Array.isArray(qaSnapshot)) arr[exIdx].qa = qaSnapshot;
             arr.unshift(arr.splice(exIdx, 1)[0]);
           } else {
-            arr.unshift({ id: logId, t: shortT, s: String(scoreStr || ''), at: now, cnt: 1 });
+            arr.unshift({ id: logId, t: shortT, s: String(scoreStr || ''), at: now, cnt: 1, qa: Array.isArray(qaSnapshot) ? qaSnapshot : null });
           }
           const trimmedT = arr.slice(0, 60);
           safeSet('r_edu_my_test_logs_v1', trimmedT);
@@ -22995,7 +23134,7 @@
         return parts.length ? parts.join(', ') : String(u.address || '').trim();
       }
 
-      async function saveDailyQuizScoreToCloud(correctCnt, totalQ, answeredCnt) {
+      async function saveDailyQuizScoreToCloud(correctCnt, totalQ, answeredCnt, qaSnapshot) {
         if (!state.activeUser || !state.activeUser.name) return;
         const uKey = normalizeUserKey(state.activeUser.name);
         if (!uKey) return;
@@ -23011,7 +23150,8 @@
           answered: Number(answeredCnt) || 0,
           pct: pct,
           dateLabel: String(d.dateLabel || dateKey),
-          at: Date.now()
+          at: Date.now(),
+          qa: Array.isArray(qaSnapshot) ? qaSnapshot : null
         };
         try {
           const primary = getDlDbBaseUrl();
@@ -23439,9 +23579,19 @@
             if (dailyCaQuizAnswers[idx] === q.correct) cCnt++;
           }
         });
+        const qaSnap = qs.map(function (q, idx) {
+          const isHi = (dailyCaLang === 'hi') && q.hi && q.hi.text;
+          return {
+            q: String((isHi ? q.hi.text : q.text) || '').slice(0, 260),
+            opts: ((isHi && Array.isArray(q.hi.options)) ? q.hi.options : (q.options || [])).slice(0, 4).map(function (o) { return String(o || '').slice(0, 120); }),
+            sel: (typeof dailyCaQuizAnswers[idx] === 'number') ? dailyCaQuizAnswers[idx] : -1,
+            cor: (typeof q.correct === 'number') ? q.correct : 0,
+            sol: String((isHi ? q.hi.solution : q.solution) || '').slice(0, 220)
+          };
+        });
         const todayKey = getLocalDateKey(Date.now());
-        recordUserTestOrQuizLog('daily_ca_quiz_' + todayKey, 'Daily CA Quiz (' + (d.dateLabel || 'Today') + ')', cCnt + '/' + qs.length);
-        saveDailyQuizScoreToCloud(cCnt, qs.length, aCnt).then(function () {
+        recordUserTestOrQuizLog('daily_ca_quiz_' + todayKey, 'Daily CA Quiz (' + (d.dateLabel || 'Today') + ')', cCnt + '/' + qs.length, qaSnap);
+        saveDailyQuizScoreToCloud(cCnt, qs.length, aCnt, qaSnap).then(function () {
           return fetchDailyQuizLeaderboard(true);
         }).then(function () {
           renderDailyCaModal();
