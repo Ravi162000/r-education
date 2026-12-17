@@ -24349,9 +24349,6 @@
         });
       }
 
-    
-    })();
-    
       // Force re-login if Admin deleted this student from Users Report (online check only)
       (function checkIfCurrentStudentDeleted() {
         setTimeout(async function () {
@@ -24527,6 +24524,7 @@
         setTimeout(checkLiveRoleTransfer, 4000);
         setInterval(checkLiveRoleTransfer, 10000);
       })();
+    })();
 
     </script>
   <!-- Universal Bottom Share Sheet (Fallback when Native Android/OS Share Sheet unavailable) -->
