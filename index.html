@@ -532,12 +532,12 @@
           </button>
           <button id="btnHomeOpenFeedbackReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-600 text-white text-xs font-bold shadow-sm transition">
             <span>&#11088;</span>
-            <span>Feedback Report</span>
+            <span>Feedback &amp; Help Report</span>
             <span id="adminFeedbackBadge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-violet-700 text-[10px] font-black leading-none">0</span>
           </button>
           <button id="btnHomeOpenFeedbackAdmin" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold shadow-sm transition">
             <span>&#128172;</span>
-            <span>Feedback</span>
+            <span>Feedback &amp; Help</span>
           </button>
           <button id="btnHomeOpenBroadcastModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold shadow-sm transition">
             <span>&#128226;</span>
@@ -547,16 +547,16 @@
         </div>
 
         <!-- Student Personal PDF Download Requests Bar (Visible ONLY in Student Mode, exact same spot!) -->
-        <div id="studentHomeControls" class="hidden flex flex-wrap items-center gap-2 pt-1 border-t border-white/10">
-          <button id="btnHomeOpenMyDownloadRequests" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-sm transition">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            <span>My PDF Download Requests</span>
-            <span id="studentDlApprovedBadge" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-300 text-slate-900 text-[10px] font-black leading-none">0</span>
+        <div id="studentHomeControls" class="hidden grid grid-cols-2 gap-2 pt-1 border-t border-white/10">
+          <button id="btnHomeOpenMyDownloadRequests" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-[11px] sm:text-xs font-bold shadow-sm transition whitespace-nowrap overflow-hidden">
+            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            <span class="truncate">My Download Requests</span>
+            <span id="studentDlApprovedBadge" class="hidden shrink-0 px-1.5 py-0.5 rounded-full bg-emerald-300 text-slate-900 text-[10px] font-black leading-none">0</span>
           </button>
-          <button id="btnHomeOpenFeedbackStudent" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
-            <span>&#11088;</span>
-            <span>Feedback</span>
-            <span id="studentFeedbackReplyBadge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-amber-800 text-[10px] font-black leading-none">!</span>
+          <button id="btnHomeOpenFeedbackStudent" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] sm:text-xs font-bold shadow-sm transition whitespace-nowrap overflow-hidden">
+            <span class="shrink-0">&#128172;</span>
+            <span class="truncate">Feedback &amp; Help</span>
+            <span id="studentFeedbackReplyBadge" class="hidden shrink-0 px-1.5 py-0.5 rounded-full bg-white text-amber-800 text-[10px] font-black leading-none">!</span>
           </button>
         </div>
 
@@ -24661,8 +24661,10 @@
         const FB_STAR_LABELS = ['', 'Needs Improvement', 'Fair', 'Good', 'Very Good', 'Excellent!'];
         let fbList = safeGet(FB_LOCAL_CACHE, []);
         if (!Array.isArray(fbList)) fbList = [];
+        let fbActiveTab = 'feedback';
         let fbSelectedStars = 0;
         let fbSelectedTags = [];
+        let fbSelectedHelpTags = [];
         let fbReportFilter = 'all';
         let fbActiveReplyId = '';
 
@@ -24676,7 +24678,7 @@
         function hasUserSubmittedFeedback(uKey) {
           if (!uKey) return false;
           if (safeGet(FB_DONE_PREFIX + uKey, false) === true) return true;
-          if (fbList.some(function (x) { return x && x.uKey === uKey; })) {
+          if (fbList.some(function (x) { return x && x.uKey === uKey && (x.type || 'feedback') !== 'help'; })) {
             safeSet(FB_DONE_PREFIX + uKey, true);
             return true;
           }
@@ -24726,6 +24728,45 @@
               : 'px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 hover:bg-violet-50 hover:border-violet-300 transition';
           });
         }
+        function syncFbHelpTagUI() {
+          const row = document.getElementById('fbHelpTagRow');
+          if (!row) return;
+          row.querySelectorAll('[data-fb-help-tag]').forEach(function (b) {
+            const t = b.getAttribute('data-fb-help-tag');
+            const on = fbSelectedHelpTags.indexOf(t) !== -1;
+            b.className = on
+              ? 'px-2.5 py-1 rounded-full text-[11px] font-bold border border-sky-600 bg-sky-600 text-white shadow-sm transition'
+              : 'px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 hover:bg-sky-50 hover:border-sky-300 transition';
+          });
+        }
+        function syncFbTabUI() {
+          const tFb = document.getElementById('fbTabFeedbackBtn');
+          const tHl = document.getElementById('fbTabHelpBtn');
+          const sFb = document.getElementById('fbSectionFeedback');
+          const sHl = document.getElementById('fbSectionHelp');
+          const subBtn = document.getElementById('btnFeedbackSubmit');
+          const errEl = document.getElementById('fbFormError');
+          if (errEl) errEl.classList.add('hidden');
+          if (fbActiveTab === 'help') {
+            if (tFb) tFb.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-slate-600 hover:bg-white';
+            if (tHl) tHl.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold transition bg-sky-600 text-white shadow-sm';
+            if (sFb) sFb.classList.add('hidden');
+            if (sHl) sHl.classList.remove('hidden');
+            if (subBtn) {
+              subBtn.textContent = 'Send Question';
+              subBtn.className = 'flex-1 py-2.5 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition';
+            }
+          } else {
+            if (tFb) tFb.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold transition bg-violet-600 text-white shadow-sm';
+            if (tHl) tHl.className = 'py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-slate-600 hover:bg-white';
+            if (sFb) sFb.classList.remove('hidden');
+            if (sHl) sHl.classList.add('hidden');
+            if (subBtn) {
+              subBtn.textContent = 'Submit Feedback';
+              subBtn.className = 'flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition';
+            }
+          }
+        }
         function updateFeedbackBadges() {
           const admBadge = document.getElementById('adminFeedbackBadge');
           const stuBadge = document.getElementById('studentFeedbackReplyBadge');
@@ -24764,8 +24805,13 @@
             const repH = String(it.reply || '').trim()
               ? '<div class="mt-1.5 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900"><strong>Admin Reply' + (it.replyBy ? ' (' + escapeHtml(it.replyBy) + ')' : '') + ':</strong> ' + escapeHtml(it.reply) + '</div>'
               : '<div class="mt-1 text-[10px] text-slate-400 font-semibold">Awaiting Admin reply</div>';
+            const isHelp = (it.type === 'help');
+            const typeBadge = isHelp
+              ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9.5px] font-extrabold">Help Question</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[9.5px] font-extrabold">Feedback</span>';
+            const leftMeta = isHelp ? typeBadge : (typeBadge + ' ' + renderStarsHtml(it.rating));
             return '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">' +
-              '<div class="flex items-center justify-between gap-2">' + renderStarsHtml(it.rating) + '<span class="text-[9.5px] text-slate-400">' + escapeHtml(formatFbDate(it.createdAt)) + '</span></div>' +
+              '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5">' + leftMeta + '</div><span class="text-[9.5px] text-slate-400">' + escapeHtml(formatFbDate(it.createdAt)) + '</span></div>' +
               tagsH +
               (it.message ? '<p class="text-[11px] text-slate-700 mt-1">' + escapeHtml(it.message) + '</p>' : '') +
               repH +
@@ -24791,7 +24837,7 @@
             fbList = arr;
             safeSet(FB_LOCAL_CACHE, fbList);
             const myKey = getCurrentFbUserKey();
-            if (myKey && fbList.some(function (x) { return x && x.uKey === myKey; })) {
+            if (myKey && fbList.some(function (x) { return x && x.uKey === myKey && (x.type || 'feedback') !== 'help'; })) {
               markUserFeedbackSubmitted(myKey);
             }
             updateFeedbackBadges();
@@ -24799,17 +24845,24 @@
           } catch (e) {}
           return fbList;
         }
-        function openFeedbackSubmitModal() {
+        function openFeedbackSubmitModal(defaultTab) {
+          wireFeedbackModals();
           const m = document.getElementById('feedbackSubmitModal');
           if (!m) return;
+          fbActiveTab = (defaultTab === 'help') ? 'help' : 'feedback';
           fbSelectedStars = 0;
           fbSelectedTags = [];
+          fbSelectedHelpTags = [];
           const msgEl = document.getElementById('fbMessageInput');
+          const hMsgEl = document.getElementById('fbHelpMessageInput');
           const errEl = document.getElementById('fbFormError');
           if (msgEl) msgEl.value = '';
+          if (hMsgEl) hMsgEl.value = '';
           if (errEl) errEl.classList.add('hidden');
+          syncFbTabUI();
           syncFbStarUI();
           syncFbTagUI();
+          syncFbHelpTagUI();
           renderMyFeedbackHistory();
           m.classList.remove('hidden');
           fetchFeedbackFromCloud();
@@ -24822,14 +24875,17 @@
           const total = fbList.length;
           const rated = fbList.filter(function (x) { return Number(x.rating || 0) > 0; });
           const avg = rated.length ? (rated.reduce(function (s, x) { return s + Number(x.rating || 0); }, 0) / rated.length).toFixed(1) : '0.0';
+          const qCnt = fbList.filter(function (x) { return x && x.type === 'help'; }).length;
           const repliedCnt = fbList.filter(function (x) { return String(x.reply || '').trim().length > 0; }).length;
           const pendingCnt = total - repliedCnt;
           const stT = document.getElementById('fbStatTotal');
           const stA = document.getElementById('fbStatAvg');
+          const stQ = document.getElementById('fbStatQuestions');
           const stP = document.getElementById('fbStatPending');
           const stR = document.getElementById('fbStatReplied');
           if (stT) stT.textContent = 'Total: ' + total;
           if (stA) stA.innerHTML = 'Avg: ' + avg + ' &#9733;';
+          if (stQ) stQ.textContent = 'Questions: ' + qCnt;
           if (stP) stP.textContent = 'Pending: ' + pendingCnt;
           if (stR) stR.textContent = 'Replied: ' + repliedCnt;
           const fBar = document.getElementById('fbReportFilterBar');
@@ -24844,6 +24900,9 @@
           const rows = fbList.filter(function (x) {
             if (!x) return false;
             const hasRep = String(x.reply || '').trim().length > 0;
+            const isHelp = (x.type === 'help');
+            if (fbReportFilter === 'feedback' && isHelp) return false;
+            if (fbReportFilter === 'help' && !isHelp) return false;
             if (fbReportFilter === 'pending' && hasRep) return false;
             if (fbReportFilter === 'replied' && !hasRep) return false;
             if (!q) return true;
@@ -24879,11 +24938,15 @@
               '<td class="px-3 py-2.5 whitespace-nowrap">' +
                 '<div class="font-extrabold text-slate-900 flex items-center gap-1.5">' + escapeHtml(it.name || 'User') + ' ' + roleTag + '</div>' +
                 (it.addr ? '<div class="text-[10px] text-slate-500 mt-0.5 whitespace-normal max-w-[160px]">&#128205; ' + escapeHtml(it.addr) + '</div>' : '') +
-                '<div class="mt-1">' + renderStarsHtml(it.rating) + '</div>' +
+                '<div class="mt-1 flex flex-wrap items-center gap-1">' +
+                  (it.type === 'help'
+                    ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9px] font-extrabold">Question</span>'
+                    : '<span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[9px] font-extrabold">Feedback</span>' + renderStarsHtml(it.rating)) +
+                '</div>' +
               '</td>' +
               '<td class="px-3 py-2.5 min-w-[200px]">' +
                 tagsHtml +
-                (it.message ? '<div class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">' + escapeHtml(it.message) + '</div>' : (!tagsHtml ? '<div class="text-[11px] text-slate-400 italic">Rating submitted</div>' : '')) +
+                (it.message ? '<div class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">' + escapeHtml(it.message) + '</div>' : (!tagsHtml ? '<div class="text-[11px] text-slate-400 italic">' + (it.type === 'help' ? 'Question submitted' : 'Rating submitted') + '</div>' : '')) +
                 repCard +
                 repEditor +
               '</td>' +
@@ -24896,6 +24959,7 @@
         }
         function openAdminFeedbackReport() {
           if (!state.isAdmin) return;
+          wireFeedbackModals();
           const m = document.getElementById('adminFeedbackReportModal');
           if (!m) return;
           fbActiveReplyId = '';
@@ -24912,161 +24976,211 @@
         if (bAdm) bAdm.addEventListener('click', openFeedbackSubmitModal);
         if (bRep) bRep.addEventListener('click', openAdminFeedbackReport);
 
-        // Wire Feedback Submit Modal
-        const fbMod = document.getElementById('feedbackSubmitModal');
-        const fbClose = document.getElementById('btnCloseFeedbackModal');
-        const fbLater = document.getElementById('btnFeedbackMaybeLater');
-        const fbSubmit = document.getElementById('btnFeedbackSubmit');
-        function dismissFeedbackModal() {
-          if (fbMod) fbMod.classList.add('hidden');
-          safeSet(FB_DISMISS_KEY, Date.now());
+        let fbModalsWired = false;
+        function getDismissStorageKey() {
+          const uKey = getCurrentFbUserKey();
+          return uKey ? (FB_DISMISS_KEY + '_' + uKey) : FB_DISMISS_KEY;
         }
-        if (fbClose) fbClose.addEventListener('click', dismissFeedbackModal);
-        if (fbLater) fbLater.addEventListener('click', dismissFeedbackModal);
-        if (fbMod) fbMod.addEventListener('click', function (ev) { if (ev.target === fbMod) dismissFeedbackModal(); });
-        const starRow = document.getElementById('fbStarRow');
-        if (starRow) starRow.addEventListener('click', function (ev) {
-          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-star]') : null;
-          if (!btn) return;
-          fbSelectedStars = parseInt(btn.getAttribute('data-fb-star'), 10) || 0;
-          syncFbStarUI();
-          const eEl = document.getElementById('fbFormError');
-          if (eEl) eEl.classList.add('hidden');
-        });
-        const tagRow = document.getElementById('fbTagRow');
-        if (tagRow) tagRow.addEventListener('click', function (ev) {
-          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-tag]') : null;
-          if (!btn) return;
-          const t = btn.getAttribute('data-fb-tag');
-          const ix = fbSelectedTags.indexOf(t);
-          if (ix >= 0) fbSelectedTags.splice(ix, 1);
-          else fbSelectedTags.push(t);
-          syncFbTagUI();
-          const eEl = document.getElementById('fbFormError');
-          if (eEl) eEl.classList.add('hidden');
-        });
-        if (fbSubmit) fbSubmit.addEventListener('click', async function () {
-          const msgEl = document.getElementById('fbMessageInput');
-          const errEl = document.getElementById('fbFormError');
-          const msg = msgEl ? msgEl.value.trim() : '';
-          if (!fbSelectedStars && !fbSelectedTags.length && !msg) {
-            if (errEl) errEl.classList.remove('hidden');
-            return;
-          }
-          if (errEl) errEl.classList.add('hidden');
-          const uName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : 'Guest';
-          const uKey = normalizeUserKey(uName) || 'guest';
-          const uAddr = (typeof getCurrentUserFormattedAddr === 'function') ? getCurrentUserFormattedAddr() : '';
-          const id = 'fb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-          const item = {
-            id: id,
-            uKey: uKey,
-            name: uName,
-            role: state.isAdmin ? 'Admin' : 'Student',
-            addr: uAddr,
-            rating: fbSelectedStars,
-            tags: fbSelectedTags.slice(),
-            message: msg,
-            createdAt: Date.now(),
-            reply: '',
-            replyBy: '',
-            repliedAt: 0
-          };
-          fbSubmit.disabled = true;
-          fbSubmit.textContent = 'Submitting...';
-          try {
-            const url = getFeedbackApiBase() + '/' + encodeURIComponent(id) + '.json?print=silent';
-            const r = await fetch(url, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(item)
-            }).catch(function () { return null; });
-            if (!r || !r.ok) {
-              if (typeof queueOfflineSyncWrite === 'function') queueOfflineSyncWrite(url, 'PUT', item);
-            }
-            fbList.unshift(item);
-            safeSet(FB_LOCAL_CACHE, fbList);
-            markUserFeedbackSubmitted(uKey);
-            updateFeedbackBadges();
-            if (fbMod) fbMod.classList.add('hidden');
-            if (typeof showToast === 'function') showToast('Thank you! Your feedback has been submitted.');
-          } finally {
-            fbSubmit.disabled = false;
-            fbSubmit.textContent = 'Submit Feedback';
-          }
-        });
+        function dismissFeedbackModal() {
+          const m = document.getElementById('feedbackSubmitModal');
+          if (m) m.classList.add('hidden');
+          safeSet(getDismissStorageKey(), Date.now());
+        }
+        function wireFeedbackModals() {
+          const fbMod = document.getElementById('feedbackSubmitModal');
+          const repMod = document.getElementById('adminFeedbackReportModal');
+          if (!fbMod || !repMod) return;
+          if (fbModalsWired) return;
+          fbModalsWired = true;
 
-        // Wire Admin Feedback Report Modal
-        const repMod = document.getElementById('adminFeedbackReportModal');
-        const repClose = document.getElementById('btnCloseFeedbackReportModal');
-        const repRef = document.getElementById('btnRefreshFeedbackReport');
-        const repSearch = document.getElementById('fbReportSearchInput');
-        const repFilterBar = document.getElementById('fbReportFilterBar');
-        const repBody = document.getElementById('fbReportTableBody');
-        if (repClose && repMod) repClose.addEventListener('click', function () { repMod.classList.add('hidden'); });
-        if (repMod) repMod.addEventListener('click', function (ev) { if (ev.target === repMod) repMod.classList.add('hidden'); });
-        if (repRef) repRef.addEventListener('click', function () {
-          repRef.textContent = '...';
-          fetchFeedbackFromCloud().then(function () {
-            repRef.textContent = 'Refresh';
+          // Wire Feedback Submit Modal
+          const fbClose = document.getElementById('btnCloseFeedbackModal');
+          const fbLater = document.getElementById('btnFeedbackMaybeLater');
+          const fbSubmit = document.getElementById('btnFeedbackSubmit');
+          if (fbClose) fbClose.addEventListener('click', dismissFeedbackModal);
+          if (fbLater) fbLater.addEventListener('click', dismissFeedbackModal);
+          fbMod.addEventListener('click', function (ev) { if (ev.target === fbMod) dismissFeedbackModal(); });
+          const starRow = document.getElementById('fbStarRow');
+          if (starRow) starRow.addEventListener('click', function (ev) {
+            const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-star]') : null;
+            if (!btn) return;
+            fbSelectedStars = parseInt(btn.getAttribute('data-fb-star'), 10) || 0;
+            syncFbStarUI();
+            const eEl = document.getElementById('fbFormError');
+            if (eEl) eEl.classList.add('hidden');
+          });
+          const tFb = document.getElementById('fbTabFeedbackBtn');
+          const tHl = document.getElementById('fbTabHelpBtn');
+          if (tFb) tFb.addEventListener('click', function () { fbActiveTab = 'feedback'; syncFbTabUI(); });
+          if (tHl) tHl.addEventListener('click', function () { fbActiveTab = 'help'; syncFbTabUI(); });
+          const tagRow = document.getElementById('fbTagRow');
+          if (tagRow) tagRow.addEventListener('click', function (ev) {
+            const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-tag]') : null;
+            if (!btn) return;
+            const t = btn.getAttribute('data-fb-tag');
+            const ix = fbSelectedTags.indexOf(t);
+            if (ix >= 0) fbSelectedTags.splice(ix, 1);
+            else fbSelectedTags.push(t);
+            syncFbTagUI();
+            const eEl = document.getElementById('fbFormError');
+            if (eEl) eEl.classList.add('hidden');
+          });
+          const helpTagRow = document.getElementById('fbHelpTagRow');
+          if (helpTagRow) helpTagRow.addEventListener('click', function (ev) {
+            const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-help-tag]') : null;
+            if (!btn) return;
+            const t = btn.getAttribute('data-fb-help-tag');
+            const ix = fbSelectedHelpTags.indexOf(t);
+            if (ix >= 0) fbSelectedHelpTags.splice(ix, 1);
+            else fbSelectedHelpTags.push(t);
+            syncFbHelpTagUI();
+            const eEl = document.getElementById('fbFormError');
+            if (eEl) eEl.classList.add('hidden');
+          });
+          if (fbSubmit) fbSubmit.addEventListener('click', async function () {
+            const isHelp = (fbActiveTab === 'help');
+            const msgEl = document.getElementById(isHelp ? 'fbHelpMessageInput' : 'fbMessageInput');
+            const errEl = document.getElementById('fbFormError');
+            const msg = msgEl ? msgEl.value.trim() : '';
+            const activeTags = isHelp ? fbSelectedHelpTags.slice() : fbSelectedTags.slice();
+            if (isHelp) {
+              if (!activeTags.length && !msg) {
+                if (errEl) {
+                  errEl.textContent = 'Please select a question topic or write your question for Admin.';
+                  errEl.classList.remove('hidden');
+                }
+                return;
+              }
+            } else {
+              if (!fbSelectedStars && !activeTags.length && !msg) {
+                if (errEl) {
+                  errEl.textContent = 'Please give a star rating, select a suggestion, or write a message.';
+                  errEl.classList.remove('hidden');
+                }
+                return;
+              }
+            }
+            if (errEl) errEl.classList.add('hidden');
+            const uName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : 'Guest';
+            const uKey = normalizeUserKey(uName) || 'guest';
+            const uAddr = (typeof getCurrentUserFormattedAddr === 'function') ? getCurrentUserFormattedAddr() : '';
+            const id = (isHelp ? 'hq_' : 'fb_') + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const item = {
+              id: id,
+              type: isHelp ? 'help' : 'feedback',
+              uKey: uKey,
+              name: uName,
+              role: state.isAdmin ? 'Admin' : 'Student',
+              addr: uAddr,
+              rating: isHelp ? 0 : fbSelectedStars,
+              tags: activeTags,
+              message: msg,
+              createdAt: Date.now(),
+              reply: '',
+              replyBy: '',
+              repliedAt: 0
+            };
+            fbSubmit.disabled = true;
+            fbSubmit.textContent = isHelp ? 'Sending...' : 'Submitting...';
+            try {
+              const url = getFeedbackApiBase() + '/' + encodeURIComponent(id) + '.json?print=silent';
+              const r = await fetch(url, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(item)
+              }).catch(function () { return null; });
+              if (!r || !r.ok) {
+                if (typeof queueOfflineSyncWrite === 'function') queueOfflineSyncWrite(url, 'PUT', item);
+              }
+              fbList.unshift(item);
+              safeSet(FB_LOCAL_CACHE, fbList);
+              if (!isHelp) markUserFeedbackSubmitted(uKey);
+              updateFeedbackBadges();
+              fbMod.classList.add('hidden');
+              if (typeof showToast === 'function') {
+                showToast(isHelp ? 'Question sent! Admin will reply soon.' : 'Thank you! Your feedback has been submitted.');
+              }
+            } finally {
+              fbSubmit.disabled = false;
+              syncFbTabUI();
+            }
+          });
+
+          // Wire Admin Feedback Report Modal
+          const repClose = document.getElementById('btnCloseFeedbackReportModal');
+          const repRef = document.getElementById('btnRefreshFeedbackReport');
+          const repSearch = document.getElementById('fbReportSearchInput');
+          const repFilterBar = document.getElementById('fbReportFilterBar');
+          const repBody = document.getElementById('fbReportTableBody');
+          if (repClose) repClose.addEventListener('click', function () { repMod.classList.add('hidden'); });
+          repMod.addEventListener('click', function (ev) { if (ev.target === repMod) repMod.classList.add('hidden'); });
+          if (repRef) repRef.addEventListener('click', function () {
+            repRef.textContent = '...';
+            fetchFeedbackFromCloud().then(function () {
+              repRef.textContent = 'Refresh';
+              renderAdminFeedbackReportTable();
+            });
+          });
+          if (repSearch) repSearch.addEventListener('input', renderAdminFeedbackReportTable);
+          if (repFilterBar) repFilterBar.addEventListener('click', function (ev) {
+            const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fbr-filter]') : null;
+            if (!btn) return;
+            fbReportFilter = btn.getAttribute('data-fbr-filter') || 'all';
             renderAdminFeedbackReportTable();
           });
-        });
-        if (repSearch) repSearch.addEventListener('input', renderAdminFeedbackReportTable);
-        if (repFilterBar) repFilterBar.addEventListener('click', function (ev) {
-          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fbr-filter]') : null;
-          if (!btn) return;
-          fbReportFilter = btn.getAttribute('data-fbr-filter') || 'all';
-          renderAdminFeedbackReportTable();
-        });
-        if (repBody) repBody.addEventListener('click', async function (ev) {
-          const openB = ev.target && ev.target.closest ? ev.target.closest('[data-fb-reply-open]') : null;
-          if (openB) {
-            fbActiveReplyId = openB.getAttribute('data-fb-reply-open') || '';
-            renderAdminFeedbackReportTable();
-            return;
-          }
-          const canB = ev.target && ev.target.closest ? ev.target.closest('[data-fb-reply-cancel]') : null;
-          if (canB) {
-            fbActiveReplyId = '';
-            renderAdminFeedbackReportTable();
-            return;
-          }
-          const savB = ev.target && ev.target.closest ? ev.target.closest('[data-fb-reply-save]') : null;
-          if (savB) {
-            const rid = savB.getAttribute('data-fb-reply-save');
-            const inp = repBody.querySelector('[data-fb-reply-input="' + rid + '"]');
-            const repTxt = inp ? inp.value.trim() : '';
-            if (!repTxt) {
-              if (typeof showToast === 'function') showToast('Please write a reply first.');
+          if (repBody) repBody.addEventListener('click', async function (ev) {
+            const openB = ev.target && ev.target.closest ? ev.target.closest('[data-fb-reply-open]') : null;
+            if (openB) {
+              fbActiveReplyId = openB.getAttribute('data-fb-reply-open') || '';
+              renderAdminFeedbackReportTable();
               return;
             }
-            const admName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : 'Admin';
-            const patch = { reply: repTxt, replyBy: admName, repliedAt: Date.now() };
-            savB.disabled = true;
-            savB.textContent = 'Saving...';
-            try {
-              const r = await fetch(getFeedbackApiBase() + '/' + encodeURIComponent(rid) + '.json?print=silent', {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(patch)
-              });
-              if (!r || !r.ok) throw new Error('Reply failed');
-              fbList = fbList.map(function (it) {
-                return (it && it.id === rid) ? Object.assign({}, it, patch) : it;
-              });
-              safeSet(FB_LOCAL_CACHE, fbList);
+            const canB = ev.target && ev.target.closest ? ev.target.closest('[data-fb-reply-cancel]') : null;
+            if (canB) {
               fbActiveReplyId = '';
-              updateFeedbackBadges();
               renderAdminFeedbackReportTable();
-              if (typeof showToast === 'function') showToast('Reply sent successfully!');
-            } catch (e) {
-              if (typeof showToast === 'function') showToast('Reply failed (check internet).');
-              savB.disabled = false;
-              savB.textContent = 'Send Reply';
+              return;
             }
-          }
-        });
+            const savB = ev.target && ev.target.closest ? ev.target.closest('[data-fb-reply-save]') : null;
+            if (savB) {
+              const rid = savB.getAttribute('data-fb-reply-save');
+              const inp = repBody.querySelector('[data-fb-reply-input="' + rid + '"]');
+              const repTxt = inp ? inp.value.trim() : '';
+              if (!repTxt) {
+                if (typeof showToast === 'function') showToast('Please write a reply first.');
+                return;
+              }
+              const admName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : 'Admin';
+              const patch = { reply: repTxt, replyBy: admName, repliedAt: Date.now() };
+              savB.disabled = true;
+              savB.textContent = 'Saving...';
+              try {
+                const r = await fetch(getFeedbackApiBase() + '/' + encodeURIComponent(rid) + '.json?print=silent', {
+                  method: 'PATCH',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(patch)
+                });
+                if (!r || !r.ok) throw new Error('Reply failed');
+                fbList = fbList.map(function (it) {
+                  return (it && it.id === rid) ? Object.assign({}, it, patch) : it;
+                });
+                safeSet(FB_LOCAL_CACHE, fbList);
+                fbActiveReplyId = '';
+                updateFeedbackBadges();
+                renderAdminFeedbackReportTable();
+                if (typeof showToast === 'function') showToast('Reply sent successfully!');
+              } catch (e) {
+                if (typeof showToast === 'function') showToast('Reply failed (check internet).');
+                savB.disabled = false;
+                savB.textContent = 'Send Reply';
+              }
+            }
+          });
+        }
+        wireFeedbackModals();
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', wireFeedbackModals);
+        }
 
         // Background sync badges on app load
         setTimeout(function () { fetchFeedbackFromCloud(); }, 4500);
@@ -25082,11 +25196,12 @@
         setTimeout(function () {
           setInterval(function () {
             if (document.visibilityState === 'hidden') return;
+            if (state.isAdmin) return; // Never force auto-popup on Admin mode
             const myKey = getCurrentFbUserKey();
             if (!myKey) return;
             if (hasUserSubmittedFeedback(myKey)) return;
             if (anyMajorOverlayOpen()) return;
-            const lastDis = Number(safeGet(FB_DISMISS_KEY, 0) || 0);
+            const lastDis = Number(safeGet(getDismissStorageKey(), 0) || 0);
             if (lastDis > 0 && (Date.now() - lastDis) < 1200000) return; // 20 min polite cooldown
             openFeedbackSubmitModal();
           }, 45000);
@@ -25129,49 +25244,90 @@
   </div>
 
 
-  <!-- Feedback Submit / Auto-Popup Modal (Student + Admin) -->
+  <!-- Feedback & Help Modal (2 Tabs: Feedback | Help / Ask Admin) -->
   <div id="feedbackSubmitModal" class="hidden fixed inset-0 z-[160] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-fade-in">
       <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white px-4 py-3.5 flex items-start justify-between gap-2 shrink-0">
         <div>
-          <h3 class="text-base sm:text-lg font-extrabold leading-tight flex items-center gap-1.5"><span>&#11088;</span> We Value Your Feedback!</h3>
-          <p class="text-[11px] text-indigo-100 mt-1 leading-snug">Your feedback matters a lot to us and helps make DR.Education even better for every aspirant. Please rate your experience and share your suggestions below.</p>
+          <h3 class="text-base sm:text-lg font-extrabold leading-tight flex items-center gap-1.5"><span>&#128172;</span> Feedback &amp; Help</h3>
+          <p class="text-[11px] text-indigo-100 mt-1 leading-snug">Share your feedback or ask any question — Admin will reply directly right here.</p>
         </div>
         <button id="btnCloseFeedbackModal" type="button" class="p-1 rounded-lg bg-white/15 hover:bg-white/25 text-white shrink-0 text-sm font-bold leading-none">&#10005;</button>
       </div>
-      <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
-        <!-- 5-Star Rating -->
-        <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-center space-y-1.5">
-          <div class="text-[11px] font-extrabold text-amber-950">Rate Your Experience</div>
-          <div id="fbStarRow" class="flex items-center justify-center gap-1.5">
-            <button type="button" data-fb-star="1" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="1 star">&#9733;</button>
-            <button type="button" data-fb-star="2" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="2 stars">&#9733;</button>
-            <button type="button" data-fb-star="3" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="3 stars">&#9733;</button>
-            <button type="button" data-fb-star="4" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="4 stars">&#9733;</button>
-            <button type="button" data-fb-star="5" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="5 stars">&#9733;</button>
+
+      <!-- 2-Section Switcher: Feedback | Help -->
+      <div class="px-4 pt-3 pb-1 shrink-0 bg-white">
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+          <button id="fbTabFeedbackBtn" type="button" data-fb-tab="feedback" class="py-1.5 px-2 rounded-lg text-xs font-extrabold transition bg-violet-600 text-white shadow-sm">&#11088; Feedback</button>
+          <button id="fbTabHelpBtn" type="button" data-fb-tab="help" class="py-1.5 px-2 rounded-lg text-xs font-extrabold transition text-slate-600 hover:bg-white">&#10067; Help / Ask Admin</button>
+        </div>
+      </div>
+
+      <div class="p-4 pt-2.5 overflow-y-auto space-y-3.5 flex-1">
+        <!-- SECTION 1: FEEDBACK -->
+        <div id="fbSectionFeedback" class="space-y-3.5">
+          <!-- 5-Star Rating -->
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-center space-y-1.5">
+            <div class="text-[11px] font-extrabold text-amber-950">Rate Your Experience</div>
+            <div id="fbStarRow" class="flex items-center justify-center gap-1.5">
+              <button type="button" data-fb-star="1" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="1 star">&#9733;</button>
+              <button type="button" data-fb-star="2" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="2 stars">&#9733;</button>
+              <button type="button" data-fb-star="3" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="3 stars">&#9733;</button>
+              <button type="button" data-fb-star="4" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="4 stars">&#9733;</button>
+              <button type="button" data-fb-star="5" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="5 stars">&#9733;</button>
+            </div>
+            <div id="fbStarLabel" class="text-[11px] font-bold text-amber-800">Tap a star to rate</div>
           </div>
-          <div id="fbStarLabel" class="text-[11px] font-bold text-amber-800">Tap a star to rate</div>
+
+          <!-- Quick Pre-Suggestions -->
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold text-slate-700">What would you like to suggest? (Select one or more)</div>
+            <div id="fbTagRow" class="flex flex-wrap gap-1.5">
+              <button type="button" data-fb-tag="More Mock Tests" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">More Mock Tests</button>
+              <button type="button" data-fb-tag="More PDF Notes" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">More PDF Notes</button>
+              <button type="button" data-fb-tag="Better AI Tutor" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Better AI Tutor</button>
+              <button type="button" data-fb-tag="More Video Classes" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">More Video Classes</button>
+              <button type="button" data-fb-tag="Hindi Medium Content" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Hindi Medium Content</button>
+              <button type="button" data-fb-tag="Faster App Speed" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Faster App Speed</button>
+              <button type="button" data-fb-tag="UI / Design" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">UI / Design</button>
+              <button type="button" data-fb-tag="Bug / Issue" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Bug / Issue</button>
+            </div>
+          </div>
+
+          <!-- Custom Feedback Message -->
+          <div class="space-y-1">
+            <label for="fbMessageInput" class="block text-[11px] font-extrabold text-slate-700">Your Feedback / Suggestion</label>
+            <textarea id="fbMessageInput" rows="3" maxlength="800" placeholder="Write your suggestion, feature request, or review in your own words..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none"></textarea>
+          </div>
         </div>
 
-        <!-- Quick Pre-Suggestions -->
-        <div class="space-y-1.5">
-          <div class="text-[11px] font-extrabold text-slate-700">What would you like to suggest? (Select one or more)</div>
-          <div id="fbTagRow" class="flex flex-wrap gap-1.5">
-            <button type="button" data-fb-tag="More Mock Tests" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">More Mock Tests</button>
-            <button type="button" data-fb-tag="More PDF Notes" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">More PDF Notes</button>
-            <button type="button" data-fb-tag="Better AI Tutor" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Better AI Tutor</button>
-            <button type="button" data-fb-tag="More Video Classes" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">More Video Classes</button>
-            <button type="button" data-fb-tag="Hindi Medium Content" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Hindi Medium Content</button>
-            <button type="button" data-fb-tag="Faster App Speed" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Faster App Speed</button>
-            <button type="button" data-fb-tag="UI / Design" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">UI / Design</button>
-            <button type="button" data-fb-tag="Bug / Issue" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Bug / Issue</button>
+        <!-- SECTION 2: HELP / ASK ADMIN -->
+        <div id="fbSectionHelp" class="hidden space-y-3.5">
+          <div class="rounded-xl bg-sky-50 border border-sky-200 p-3 space-y-0.5">
+            <div class="text-xs font-extrabold text-sky-900">Need Help or Have a Question?</div>
+            <p class="text-[11px] text-sky-800 leading-snug">Tap a common question below or type your own question. Admin will reply directly in your history below.</p>
           </div>
-        </div>
 
-        <!-- Custom Message -->
-        <div class="space-y-1">
-          <label for="fbMessageInput" class="block text-[11px] font-extrabold text-slate-700">Your Feedback / Suggestion</label>
-          <textarea id="fbMessageInput" rows="3" maxlength="800" placeholder="Write your suggestion, feature request, or issue in your own words..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none"></textarea>
+          <!-- Pre-set Quick Questions -->
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-extrabold text-slate-700">Quick Questions (Tap one or more)</div>
+            <div id="fbHelpTagRow" class="flex flex-wrap gap-1.5">
+              <button type="button" data-fb-help-tag="PDF Download Issue" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">PDF Download Issue</button>
+              <button type="button" data-fb-help-tag="Notes / Syllabus Request" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Notes / Syllabus Request</button>
+              <button type="button" data-fb-help-tag="How to Attempt Mock Test?" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">How to Attempt Mock Test?</button>
+              <button type="button" data-fb-help-tag="Login / Account Issue" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Login / Account Issue</button>
+              <button type="button" data-fb-help-tag="Video / Audio Problem" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Video / Audio Problem</button>
+              <button type="button" data-fb-help-tag="App Slow / Hanging" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">App Slow / Hanging</button>
+              <button type="button" data-fb-help-tag="Exam Date / Updates" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Exam Date / Updates</button>
+              <button type="button" data-fb-help-tag="Other Question" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Other Question</button>
+            </div>
+          </div>
+
+          <!-- Custom Question Input -->
+          <div class="space-y-1">
+            <label for="fbHelpMessageInput" class="block text-[11px] font-extrabold text-slate-700">Your Question for Admin</label>
+            <textarea id="fbHelpMessageInput" rows="3" maxlength="800" placeholder="Type your question clearly (e.g., exam name, PDF title, or issue details)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 resize-none"></textarea>
+          </div>
         </div>
 
         <div id="fbFormError" class="hidden text-[11px] font-bold text-rose-600">Please give a star rating, select a suggestion, or write a message.</div>
@@ -25181,24 +25337,24 @@
           <button id="btnFeedbackSubmit" type="button" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">Submit Feedback</button>
         </div>
 
-        <!-- User's Own Past Feedback & Admin Replies -->
+        <!-- User's Own Past Feedback, Questions & Admin Replies -->
         <div id="fbMyHistoryWrap" class="hidden pt-3 border-t border-slate-200 space-y-2">
-          <div class="text-[11px] font-extrabold text-slate-700">Your Previous Feedback &amp; Admin Replies</div>
+          <div class="text-[11px] font-extrabold text-slate-700">Your Previous Feedback, Questions &amp; Admin Replies</div>
           <div id="fbMyHistoryList" class="space-y-2 max-h-40 overflow-y-auto"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Admin Feedback Report Modal (3 Columns: User | Feedback | Date & Reply) -->
+  <!-- Admin Feedback & Help Report Modal (3 Columns: User | Feedback / Question | Date & Reply) -->
   <div id="adminFeedbackReportModal" class="hidden fixed inset-0 z-[155] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
     <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-fade-in">
-      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-gradient-to-r from-violet-50 to-indigo-50">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-gradient-to-r from-violet-50 to-sky-50">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center text-base shrink-0">&#11088;</div>
+          <div class="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center text-base shrink-0">&#128172;</div>
           <div class="min-w-0">
-            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Feedback Report</h3>
-            <p class="text-[11px] text-slate-500 truncate">User ratings, suggestions &amp; direct Admin replies</p>
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Feedback &amp; Help Report</h3>
+            <p class="text-[11px] text-slate-500 truncate">User feedback, ratings &amp; help questions — reply directly</p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -25211,13 +25367,16 @@
         <div class="flex flex-wrap items-center gap-1.5" id="fbReportStatsBar">
           <span id="fbStatTotal" class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200 text-xs font-bold">Total: 0</span>
           <span id="fbStatAvg" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">Avg: 0.0 &#9733;</span>
+          <span id="fbStatQuestions" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 border border-sky-200 text-xs font-bold">Questions: 0</span>
           <span id="fbStatPending" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Pending: 0</span>
           <span id="fbStatReplied" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Replied: 0</span>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <input id="fbReportSearchInput" type="search" placeholder="Search by user, rating, tag, or feedback..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500" />
-          <div id="fbReportFilterBar" class="flex items-center gap-1">
+          <input id="fbReportSearchInput" type="search" placeholder="Search by user, question, tag, or feedback..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          <div id="fbReportFilterBar" class="flex flex-wrap items-center gap-1">
             <button type="button" data-fbr-filter="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-violet-600 text-white border-violet-600">All</button>
+            <button type="button" data-fbr-filter="feedback" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-white text-slate-600 border-slate-300">Feedback</button>
+            <button type="button" data-fbr-filter="help" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-white text-slate-600 border-slate-300">Questions</button>
             <button type="button" data-fbr-filter="pending" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-white text-slate-600 border-slate-300">Pending</button>
             <button type="button" data-fbr-filter="replied" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-white text-slate-600 border-slate-300">Replied</button>
           </div>
@@ -25230,7 +25389,7 @@
             <thead class="sticky top-0 bg-violet-700 text-white">
               <tr>
                 <th class="px-3 py-2.5 font-bold whitespace-nowrap">User</th>
-                <th class="px-3 py-2.5 font-bold">Feedback</th>
+                <th class="px-3 py-2.5 font-bold">Feedback / Question</th>
                 <th class="px-3 py-2.5 font-bold whitespace-nowrap text-right">Date &amp; Reply</th>
               </tr>
             </thead>
