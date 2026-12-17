@@ -553,25 +553,25 @@
           </button>
         </div>
 
-        <!-- Home Boxes Grid (Styled like sleek glass cards: PDF Notes + Test [Coming Soon], Admin editable) -->
-        <div id="homeBoxesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 pt-1"></div>
-
-        <!-- Quick Study Tools Row: Daily CA & Quiz | Exam Countdown & Syllabus | My Revision Folder -->
-        <div class="grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-white/10">
-          <button id="btnOpenDailyCaModal" type="button" class="flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-center transition">
+        <!-- Quick Study Tools Row (TOP): Daily CA & Quiz | Exam Tracker | My Revision -->
+        <div class="grid grid-cols-3 gap-2">
+          <button id="btnOpenDailyCaModal" type="button" class="flex flex-col items-center justify-center gap-1 px-2 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-center transition">
             <span class="text-base leading-none">&#128240;</span>
             <span class="text-[11px] font-extrabold text-white leading-tight">Daily CA &amp; Quiz</span>
           </button>
-          <button id="btnOpenExamTrackerModal" type="button" class="flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-center transition">
+          <button id="btnOpenExamTrackerModal" type="button" class="flex flex-col items-center justify-center gap-1 px-2 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-center transition">
             <span class="text-base leading-none">&#127919;</span>
             <span id="homeExamTrackerBtnLabel" class="text-[11px] font-extrabold text-white leading-tight truncate max-w-full">Exam Tracker</span>
           </button>
-          <button id="btnOpenRevisionFolderModal" type="button" class="relative flex flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-center transition">
+          <button id="btnOpenRevisionFolderModal" type="button" class="relative flex flex-col items-center justify-center gap-1 px-2 py-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-[0.98] border border-white/15 text-center transition">
             <span class="text-base leading-none">&#128278;</span>
             <span class="text-[11px] font-extrabold text-white leading-tight">My Revision</span>
             <span id="homeRevisionCountBadge" class="hidden absolute top-1 right-1 px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 text-[9px] font-black leading-tight">0</span>
           </button>
         </div>
+
+        <!-- Compact Home Boxes Grid (BELOW): PDF Notes | Test | Video Classes -->
+        <div id="homeBoxesGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 pt-2 border-t border-white/10"></div>
 
         <!-- Live App Visitor Counter (Bottom Row for Both Student & Admin Modes) -->
         <div id="homeVisitorCounterCard" class="mt-2.5">
@@ -15988,7 +15988,7 @@
           const isVideoBox = box.type === 'video_classes' || box.id === 'box_video_classes';
           const isLocked = !!box.comingSoon;
           const card = document.createElement('div');
-          card.className = 'relative bg-white/10 hover:bg-white/15 backdrop-blur border border-white/15 rounded-2xl p-4 sm:p-5 text-center flex flex-col items-center justify-center gap-2 transition shadow-md ' +
+          card.className = 'relative bg-white/10 hover:bg-white/15 backdrop-blur border border-white/15 rounded-2xl p-3 sm:p-3.5 text-center flex flex-col items-center justify-center gap-2 transition shadow-md ' +
             (isLocked && !state.isAdmin ? 'opacity-85 cursor-not-allowed' : 'cursor-pointer active:scale-[0.98]');
 
           const iconSvg = isPdfNotes
@@ -16007,7 +16007,7 @@
                   '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>' +
                 '</button>'
               : '') +
-            '<div class="w-12 h-12 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center">' + iconSvg + '</div>' +
+            '<div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center">' + iconSvg + '</div>' +
             '<div class="text-base sm:text-lg font-extrabold text-white leading-tight break-words">' + escapeHtml(box.title) + '</div>' +
             badgeOrSubHtml;
 
@@ -24601,15 +24601,39 @@
           if (!uKey) return;
           _roleCheckBusy = true;
           try {
-            const r = await fetch(getUsersApiBase() + '/' + encodeURIComponent(uKey) + '/role.json?t=' + Date.now(), { cache: 'no-store' });
-            if (!r || !r.ok) return;
-            const rawRole = (await r.text()).trim();
+            const baseU = getUsersApiBase() + '/' + encodeURIComponent(uKey);
+            const [rRole, rTx, rBlk] = await Promise.all([
+              fetch(baseU + '/role.json?t=' + Date.now(), { cache: 'no-store' }),
+              fetch(baseU + '/roleUpdatedAt.json?t=' + Date.now(), { cache: 'no-store' }),
+              fetch(baseU + '/adminBlocked.json?t=' + Date.now(), { cache: 'no-store' })
+            ]);
+            if (!rRole || !rRole.ok) return;
+            const rawRole = (await rRole.text()).trim();
             if (!rawRole || rawRole === 'null') return;
             let serverRole = '';
             try { serverRole = JSON.parse(rawRole); } catch (e) { return; }
             if (serverRole !== 'Admin' && serverRole !== 'Student') return;
 
-            if (serverRole === 'Student' && state.isAdmin) {
+            let roleUpdatedAt = 0;
+            try {
+              const rawTx = rTx && rTx.ok ? (await rTx.text()).trim() : '';
+              if (rawTx && rawTx !== 'null') roleUpdatedAt = Number(JSON.parse(rawTx)) || 0;
+            } catch (e) {}
+            let adminBlocked = false;
+            try {
+              const rawBlk = rBlk && rBlk.ok ? (await rBlk.text()).trim() : '';
+              if (rawBlk && rawBlk !== 'null') adminBlocked = JSON.parse(rawBlk) === true;
+            } catch (e) {}
+
+            // ONLY act if an Admin explicitly transferred this user via Users Report (roleUpdatedAt set)
+            // OR if this user was explicitly blocked from Admin mode (adminBlocked === true).
+            // Normal 3-dot Student <-> Admin switching for testing accounts (e.g. Ravi / Ravi Siger) is untouched!
+            const txSeenKey = 'r_edu_role_tx_seen_' + uKey;
+            const seenTx = Number(safeGet(txSeenKey, 0) || 0);
+            const isExplicitNewTransfer = (roleUpdatedAt > 0 && roleUpdatedAt > seenTx);
+
+            if (serverRole === 'Student' && state.isAdmin && (adminBlocked || isExplicitNewTransfer)) {
+              if (roleUpdatedAt > 0) safeSet(txSeenKey, roleUpdatedAt);
               // Demote live WITHOUT touching #pdfReaderModal, downloaded PDFs, or page resume progress!
               state.isAdmin = false;
               if (activeUsageSession) activeUsageSession.role = 'Student';
@@ -24625,7 +24649,8 @@
               const usersModal = document.getElementById('adminUsersReportModal');
               if (usersModal) usersModal.classList.add('hidden');
               if (typeof showToast === 'function') showToast('Switched to Student Mode by Admin.');
-            } else if (serverRole === 'Admin' && !state.isAdmin) {
+            } else if (serverRole === 'Admin' && !state.isAdmin && isExplicitNewTransfer) {
+              safeSet(txSeenKey, roleUpdatedAt);
               // Promote live WITHOUT closing app, open PDF, downloaded PDFs, or page resume progress!
               state.isAdmin = true;
               if (activeUsageSession) activeUsageSession.role = 'Admin';
@@ -24635,6 +24660,9 @@
               safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
               if (typeof renderRoleUI === 'function') renderRoleUI();
               if (typeof showToast === 'function') showToast('Promoted to Admin Mode! Full access unlocked.');
+            } else if (isExplicitNewTransfer) {
+              // Already on target role; mark transfer timestamp as seen so it won't re-trigger later
+              safeSet(txSeenKey, roleUpdatedAt);
             }
           } catch (e) {} finally {
             _roleCheckBusy = false;
