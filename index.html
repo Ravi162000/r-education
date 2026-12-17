@@ -3784,7 +3784,7 @@
           <button id="btnTrackerBackHome" type="button" class="hidden px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">&larr; Exams</button>
           <div class="min-w-0">
             <h3 id="trackerModalTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate flex items-center gap-1.5"><span>&#127919;</span> Exam Countdown &amp; Syllabus</h3>
-            <p id="trackerModalSubtitle" class="text-[11px] text-slate-500 truncate">Apne target exams add karein — click karke syllabus kholein</p>
+            <p id="trackerModalSubtitle" class="text-[11px] text-slate-500 truncate">Add exams &amp; tap a card to open syllabus</p>
           </div>
         </div>
         <button id="closeExamTrackerModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0">
@@ -3797,7 +3797,7 @@
         <form id="trackerAddExamCardForm" class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 space-y-2 shrink-0">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div>
-              <label for="trackerAddExamSelect" class="block text-[10.5px] font-bold text-slate-700 mb-1">Exam Chunein</label>
+              <label for="trackerAddExamSelect" class="block text-[10.5px] font-bold text-slate-700 mb-1">Select Exam</label>
               <select id="trackerAddExamSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 <option value="">-- Select Exam --</option>
               </select>
@@ -3808,7 +3808,7 @@
             </div>
           </div>
           <div id="trackerOtherNameWrap" class="hidden">
-            <input id="trackerCustomExamInput" type="text" maxlength="40" placeholder="Apna custom exam naam likhein (e.g., Delhi Police, HTET)" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <input id="trackerCustomExamInput" type="text" maxlength="40" placeholder="Enter custom exam name (e.g., Delhi Police, HTET)" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <button type="submit" class="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-extrabold shadow-sm transition">+ Add Target Exam</button>
         </form>
@@ -3822,7 +3822,7 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
               <div id="trackerDetailExamTitle" class="text-sm sm:text-base font-extrabold truncate">Exam Name</div>
-              <div id="trackerDetailCountdown" class="text-[11px] text-amber-300 font-bold">Date set karein countdown dekhne ke liye</div>
+              <div id="trackerDetailCountdown" class="text-[11px] text-amber-300 font-bold">Set exam date to start countdown</div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <span id="trackerDetailPctBadge" class="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-xs font-black text-emerald-300">0%</span>
@@ -3842,7 +3842,7 @@
         <div id="trackerSyllabusList" class="flex-1 overflow-y-auto space-y-2 pr-0.5"></div>
 
         <form id="trackerAddTopicForm" class="flex items-center gap-2 pt-2 border-t border-slate-100 shrink-0">
-          <input id="trackerCustomTopicInput" type="text" maxlength="60" placeholder="+ Apna naya topic add karein..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input id="trackerCustomTopicInput" type="text" maxlength="60" placeholder="+ Add a custom topic..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">Add</button>
         </form>
       </div>
@@ -13836,12 +13836,21 @@
 
       function triggerREduNotification(title, body, type) {
         currentInAppNotifType = type || 'pdf';
-        // 1. Fire native Android Heads-Up Notification Bar if running inside DR.Education APK
+        // 1. Fire native Android Heads-Up Notification Bar (APK) OR Web Notification (Browser / PC / Laptop)
+        let firedNative = false;
         try {
           if (window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function') {
             window.REducationAndroid.showNotification(String(title || 'DR.Education'), String(body || ''), String(currentInAppNotifType));
+            firedNative = true;
           }
         } catch (e) {}
+        if (!firedNative) {
+          try {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              new Notification(String(title || 'DR.Education'), { body: String(body || ''), tag: 'dr_edu_' + String(currentInAppNotifType) });
+            }
+          } catch (e) {}
+        }
 
         // 2. Show WhatsApp-style centered & swipeable heads-up banner inside app
         const banner = document.getElementById('inAppNotifBanner');
@@ -20349,16 +20358,20 @@
         latestActiveBroadcast = Object.assign({}, bc, { body: displayBody });
         updateAdminAlertChipUI();
 
-        // Notify user (BOTH Students & Admin!) once per unique broadcast ID via Notification / Toast
+        // Notify user (BOTH Students & Admin!) once per unique broadcast ID via real Android Tray + Browser + In-App Banner
         const lastSeenId = localStorage.getItem(STORAGE_KEY_SEEN_BC) || '';
         if (lastSeenId !== String(bc.id)) {
           try { localStorage.setItem(STORAGE_KEY_SEEN_BC, String(bc.id)); } catch (e) {}
-          showToast((bc.title || 'DR.Education') + ': ' + displayBody.slice(0, 75));
-          try {
-            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-              new Notification(bc.title || 'DR.Education Alert', { body: displayBody });
-            }
-          } catch (e) {}
+          if (typeof triggerREduNotification === 'function') {
+            triggerREduNotification(bc.title || 'DR.Education Alert', displayBody, 'alert');
+          } else {
+            showToast((bc.title || 'DR.Education') + ': ' + displayBody.slice(0, 75));
+            try {
+              if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                new Notification(bc.title || 'DR.Education Alert', { body: displayBody });
+              }
+            } catch (e) {}
+          }
         }
       }
 
@@ -23272,7 +23285,7 @@
       }
 
       function getCountdownInfo(dateStr) {
-        if (!dateStr) return { text: 'Date set karein', days: null, cls: 'bg-slate-100 text-slate-600' };
+        if (!dateStr) return { text: 'Set Date', days: null, cls: 'bg-slate-100 text-slate-600' };
         const diffDays = Math.ceil((new Date(dateStr + 'T00:00:00').getTime() - Date.now()) / 86400000);
         if (diffDays > 0) return { text: '⏳ ' + diffDays + ' Days Left', days: diffDays, cls: 'bg-amber-100 text-amber-800' };
         if (diffDays === 0) return { text: '🔥 TODAY!', days: 0, cls: 'bg-rose-100 text-rose-700' };
@@ -23312,7 +23325,7 @@
           const already = addedKeys.indexOf(k) >= 0;
           html += '<option value="' + escapeHtml(k) + '"' + (already ? ' disabled' : '') + '>' + escapeHtml(DEFAULT_EXAM_SYLLABUS[k].label) + (already ? ' (Added)' : '') + '</option>';
         });
-        html += '<option value="__OTHER__">+ Other (Apna Exam Likhein)</option>';
+        html += '<option value="__OTHER__">+ Other (Custom Exam)</option>';
         sel.innerHTML = html;
         if (cur === '__OTHER__') sel.value = '__OTHER__';
       }
@@ -23330,7 +23343,7 @@
         if (detailView) detailView.classList.add('hidden');
         if (backBtn) backBtn.classList.add('hidden');
         if (titleEl) titleEl.innerHTML = '<span>&#127919;</span> Exam Countdown &amp; Syllabus';
-        if (subEl) subEl.textContent = 'Apne target exams add karein — card par click karke syllabus kholein';
+        if (subEl) subEl.textContent = 'Add exams & tap a card to open syllabus';
 
         populateAddExamDropdown(st);
 
@@ -23341,8 +23354,8 @@
           listEl.innerHTML =
             '<div class="text-center py-8 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 space-y-1.5">' +
               '<div class="text-2xl">&#127919;</div>' +
-              '<div class="text-xs font-bold text-slate-700">Abhi koi Target Exam add nahi hai</div>' +
-              '<div class="text-[11px] text-slate-500">Upar se exam chunein ya <strong>+ Other</strong> se apna exam add karein. Har exam ka alag countdown &amp; syllabus banega!</div>' +
+              '<div class="text-xs font-bold text-slate-700">No Target Exams Added Yet</div>' +
+              '<div class="text-[11px] text-slate-500">Select an exam above or choose <strong>+ Other</strong> to add your own. Each exam gets its own countdown &amp; syllabus!</div>' +
             '</div>';
           return;
         }
@@ -23411,7 +23424,7 @@
         const dDate = document.getElementById('trackerDetailDateInput');
 
         if (dTitle) dTitle.textContent = ex.label + ' Preparation';
-        if (dCd) dCd.textContent = dtStr ? (cd.text + ' (' + dtStr + ')') : 'Exam date select karein countdown ke liye';
+        if (dCd) dCd.textContent = dtStr ? (cd.text + ' (' + dtStr + ')') : 'Select exam date to start countdown';
         if (dPct) dPct.textContent = prog.pct + '%';
         if (dFill) dFill.style.width = prog.pct + '%';
         if (dDate) dDate.value = dtStr;
@@ -23487,7 +23500,7 @@
         const cInp = document.getElementById('trackerCustomExamInput');
         const val = sel ? sel.value : '';
         if (!val) {
-          showToast('Pehle koi exam select karein!');
+          showToast('Please select an exam first');
           return;
         }
         const st = getExamTrackerState();
@@ -23498,7 +23511,7 @@
         if (val === '__OTHER__') {
           newLabel = cInp ? cInp.value.trim() : '';
           if (!newLabel) {
-            showToast('Custom exam ka naam likhein!');
+            showToast('Please enter your custom exam name');
             if (cInp) cInp.focus();
             return;
           }
@@ -23524,7 +23537,7 @@
         if (wrap) wrap.classList.add('hidden');
         if (cInp) cInp.value = '';
         renderExamTrackerHome();
-        showToast(newLabel + ' added! Card par click karke syllabus kholein.');
+        showToast(newLabel + ' added! Tap its card to open syllabus.');
       });
 
       const addedListEl = document.getElementById('trackerAddedExamsList');
@@ -25756,6 +25769,82 @@
 
         // Background sync badges on app load
         setTimeout(function () { fetchFeedbackFromCloud(); }, 4500);
+
+        // Live Feedback & Help Notification Engine (Admin: all new submissions | Student: ONLY their own Admin replies)
+        let _fbNotifBooted = false;
+        async function pollFeedbackNotifications() {
+          try {
+            const fresh = await fetchFeedbackFromCloud();
+            if (!Array.isArray(fresh)) return;
+
+            const myKey = getCurrentFbUserKey();
+            const seenIdsKey = 'r_edu_fb_admin_seen_ids_v1';
+            const seenRepKey = 'r_edu_fb_stu_rep_seen_v1_' + (myKey || 'guest');
+            let seenAdminIds = safeGet(seenIdsKey, null);
+            let seenStuReplies = safeGet(seenRepKey, null);
+
+            if (!_fbNotifBooted || !Array.isArray(seenAdminIds) || !seenStuReplies || typeof seenStuReplies !== 'object') {
+              _fbNotifBooted = true;
+              seenAdminIds = fresh.map(function (x) { return x && x.id; }).filter(Boolean);
+              seenStuReplies = {};
+              fresh.forEach(function (x) {
+                if (x && x.id && x.uKey === myKey && String(x.reply || '').trim()) {
+                  seenStuReplies[x.id] = Number(x.replyAt || x.createdAt || 1);
+                }
+              });
+              safeSet(seenIdsKey, seenAdminIds);
+              if (myKey) safeSet(seenRepKey, seenStuReplies);
+              return;
+            }
+
+            // 1) Notify ALL Admin devices when a student submits a new Feedback or Help Question
+            if (state.isAdmin) {
+              const newItems = fresh.filter(function (x) {
+                return x && x.id && seenAdminIds.indexOf(x.id) === -1;
+              });
+              if (newItems.length > 0) {
+                const newest = newItems[0];
+                const isHelp = newest.type === 'help';
+                const who = newest.name || 'Student';
+                const preview = String(newest.message || '').trim().slice(0, 85) || (isHelp ? 'Asked a question' : 'Submitted feedback');
+                if (typeof triggerREduNotification === 'function') {
+                  triggerREduNotification((isHelp ? 'Help Question: ' : 'New Feedback: ') + who, preview, 'alert');
+                }
+                newItems.forEach(function (ni) { seenAdminIds.push(ni.id); });
+                if (seenAdminIds.length > 200) seenAdminIds = seenAdminIds.slice(-200);
+                safeSet(seenIdsKey, seenAdminIds);
+              }
+            }
+
+            // 2) Notify ONLY the specific Student whose Feedback/Question received an Admin Reply
+            if (!state.isAdmin && myKey) {
+              let changedRep = false;
+              fresh.forEach(function (x) {
+                if (!x || !x.id || x.uKey !== myKey) return;
+                const repTxt = String(x.reply || '').trim();
+                if (!repTxt) return;
+                const repTs = Number(x.replyAt || x.createdAt || 1);
+                const lastTs = Number(seenStuReplies[x.id] || 0);
+                if (repTs > lastTs) {
+                  seenStuReplies[x.id] = repTs;
+                  changedRep = true;
+                  const label = (x.type === 'help') ? 'Reply to Your Question' : 'Reply to Your Feedback';
+                  if (typeof triggerREduNotification === 'function') {
+                    triggerREduNotification(label, repTxt.slice(0, 95), 'alert');
+                  }
+                }
+              });
+              if (changedRep) {
+                safeSet(seenRepKey, seenStuReplies);
+                updateFeedbackBadges();
+              }
+            }
+          } catch (e) {}
+        }
+        setTimeout(pollFeedbackNotifications, 6000);
+        setInterval(function () {
+          if (document.visibilityState === 'visible') pollFeedbackNotifications();
+        }, 15000);
 
         // Polite Auto-Popup Reminder (stops PERMANENTLY once user submits feedback even once!)
         function anyMajorOverlayOpen() {
