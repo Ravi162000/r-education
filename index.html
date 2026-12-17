@@ -2503,6 +2503,24 @@
   </div>
 
 
+
+  <!-- Admin Users Report: Confirm Remove Inactive User Modal -->
+  <div id="confirmRemoveInactiveUserModal" class="hidden fixed inset-0 z-[150] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4 animate-fade-in text-center">
+      <div class="w-11 h-11 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+      </div>
+      <div class="space-y-1.5">
+        <h4 id="criuTitle" class="text-base font-extrabold text-slate-900">Remove Inactive User</h4>
+        <p id="criuMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button id="btnCancelRemoveInactiveUser" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">Cancel</button>
+        <button id="btnConfirmRemoveInactiveUser" type="button" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Confirm &amp; Delete</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Admin Users Report: Complete Test Attempt Review Modal -->
   <div id="adminTestAttemptReviewModal" class="hidden fixed inset-0 z-[140] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
     <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in">
@@ -15379,7 +15397,7 @@
               '<div>' +
                 '<div class="flex items-center gap-1 flex-wrap mb-1">' +
                   '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition">PDF: ' + pdfLogs.length + '</button>' +
-                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold transition">Test: ' + testLogs.length + (testLogs[0] && testLogs[0].s ? (' • ' + escapeHtml(testLogs[0].s)) : '') + '</button>' +
+                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold transition">Test: ' + testLogs.length + '</button>' +
                   '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold transition">Video: ' + videoLogs.length + '</button>' +
                 '</div>' +
                 '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition whitespace-nowrap">' +
@@ -15449,12 +15467,25 @@
           tr.innerHTML =
             '<td class="px-3 py-2.5 text-center font-mono text-slate-500">' + (idx + 1) + '</td>' +
             '<td class="px-3 py-2.5 font-bold text-slate-900">' +
-              '<div class="whitespace-nowrap">' + escapeHtml(u.name) + streakBadgeHtml + '</div>' +
+              '<div class="flex items-center gap-1.5 whitespace-nowrap">' +
+                '<span>' + escapeHtml(u.name) + streakBadgeHtml + '</span>' +
+                (function () {
+                  if (!state.isAdmin) return '';
+                  const uKeyRow = normalizeUserKey(u.name);
+                  const curKeyRow = state.activeUser && state.activeUser.name ? normalizeUserKey(state.activeUser.name) : '';
+                  if (uKeyRow && curKeyRow && uKeyRow === curKeyRow) return '';
+                  const lastTs = Number(u.lastActiveAt || 0);
+                  const inactiveMs = lastTs > 0 ? (Date.now() - lastTs) : (8 * 86400000);
+                  if (inactiveMs < 7 * 86400000) return '';
+                  const inactiveDays = lastTs > 0 ? Math.max(7, Math.floor(inactiveMs / 86400000)) : 7;
+                  const roleLabel = activeUsersReportTab === 'Admin' ? 'Admin' : 'Student';
+                  return '<button type="button" title="Remove inactive ' + roleLabel + ' (' + inactiveDays + 'd)" data-delete-student-key="' + escapeHtml(uKeyRow) + '" data-delete-student-name="' + escapeHtml(u.name) + '" data-delete-student-role="' + roleLabel + '" data-delete-inactive-days="' + inactiveDays + '" class="p-1 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition shrink-0">' +
+                    '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+                  '</button>';
+                })() +
+              '</div>' +
               ((u.city || u.district || u.state)
                 ? '<div class="text-[10px] font-medium text-slate-500 mt-0.5 leading-snug">&#128205; ' + escapeHtml([u.city, u.district, u.state].filter(Boolean).join(', ')) + '</div>'
-                : '') +
-              ((state.isAdmin && activeUsersReportTab === 'Student')
-                ? '<button type="button" data-delete-student-key="' + escapeHtml(normalizeUserKey(u.name)) + '" data-delete-student-name="' + escapeHtml(u.name) + '" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[9.5px] font-bold transition">&#128465;&#65039; Delete</button>'
                 : '') +
             '</td>' +
             '<td class="px-3 py-2.5 text-slate-600 text-[11px]">' +
@@ -15510,29 +15541,21 @@
           });
           const delStuBtn = tr.querySelector('[data-delete-student-key]');
           if (delStuBtn) {
-            delStuBtn.addEventListener('click', async function () {
+            delStuBtn.addEventListener('click', function () {
               if (!state.isAdmin) return;
               const uKey = delStuBtn.getAttribute('data-delete-student-key');
-              const uName = delStuBtn.getAttribute('data-delete-student-name') || 'Student';
+              const uName = delStuBtn.getAttribute('data-delete-student-name') || 'User';
+              const uRole = delStuBtn.getAttribute('data-delete-student-role') || 'Student';
+              const inDays = delStuBtn.getAttribute('data-delete-inactive-days') || '7';
               if (!uKey) return;
-              const ok = window.confirm('Delete "' + uName + '" from Users Report?\n\nAgli baar jab ye student app kholega, to usse dubara login manga jayega (aur woh jab chahe wapas login kar sakta hai).');
-              if (!ok) return;
-              delStuBtn.disabled = true;
-              delStuBtn.textContent = 'Deleting...';
-              try {
-                const delRes = await fetch(getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json', { method: 'DELETE' });
-                if (!delRes || !delRes.ok) throw new Error('Delete failed');
-                registeredUsersList = registeredUsersList.filter(function (row) {
-                  return normalizeUserKey(row && row.name) !== uKey;
-                });
-                safeSet(STORAGE_KEY_USERS_CACHE, registeredUsersList);
-                renderUsersReportTable();
-                showToast('Deleted "' + uName + '" — next app open will ask them to log in.');
-              } catch (err) {
-                delStuBtn.disabled = false;
-                delStuBtn.innerHTML = '&#128465;&#65039; Delete';
-                showToast('Delete failed (check internet)');
-              }
+              const m = document.getElementById('confirmRemoveInactiveUserModal');
+              const tEl = document.getElementById('criuTitle');
+              const msgEl = document.getElementById('criuMessage');
+              if (!m || !tEl || !msgEl) return;
+              window._pendingRemoveInactiveUser = { key: uKey, name: uName, role: uRole };
+              tEl.textContent = 'Remove Inactive ' + uRole;
+              msgEl.innerHTML = 'You are about to remove <strong>' + escapeHtml(uName) + '</strong> (inactive for <strong>' + escapeHtml(inDays) + '+ days</strong>) from the App Users Report. They can log back in anytime in the future, and will be asked to sign in again the next time they open the app.';
+              m.classList.remove('hidden');
             });
           }
           tr.querySelectorAll('[data-toggle-usageday]').forEach(function (uDayBtn) {
@@ -24307,6 +24330,47 @@
             }
           } catch (e) {}
         }, 3200);
+      })();
+
+    
+      (function wireConfirmRemoveInactiveUserModal() {
+        const m = document.getElementById('confirmRemoveInactiveUserModal');
+        const cBtn = document.getElementById('btnCancelRemoveInactiveUser');
+        const okBtn = document.getElementById('btnConfirmRemoveInactiveUser');
+        if (!m || !cBtn || !okBtn) return;
+        cBtn.addEventListener('click', function () {
+          window._pendingRemoveInactiveUser = null;
+          m.classList.add('hidden');
+        });
+        m.addEventListener('click', function (ev) {
+          if (ev.target === m) {
+            window._pendingRemoveInactiveUser = null;
+            m.classList.add('hidden');
+          }
+        });
+        okBtn.addEventListener('click', async function () {
+          const p = window._pendingRemoveInactiveUser;
+          if (!state.isAdmin || !p || !p.key) return;
+          okBtn.disabled = true;
+          okBtn.textContent = 'Deleting...';
+          try {
+            const delRes = await fetch(getUsersApiBase() + '/' + encodeURIComponent(p.key) + '.json', { method: 'DELETE' });
+            if (!delRes || !delRes.ok) throw new Error('Delete failed');
+            registeredUsersList = registeredUsersList.filter(function (row) {
+              return normalizeUserKey(row && row.name) !== p.key;
+            });
+            safeSet(STORAGE_KEY_USERS_CACHE, registeredUsersList);
+            window._pendingRemoveInactiveUser = null;
+            m.classList.add('hidden');
+            renderUsersReportTable();
+            showToast(p.name + ' removed successfully.');
+          } catch (err) {
+            showToast('Delete failed (check internet)');
+          } finally {
+            okBtn.disabled = false;
+            okBtn.textContent = 'Confirm & Delete';
+          }
+        });
       })();
 
     </script>
