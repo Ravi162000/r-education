@@ -429,7 +429,7 @@
 
             <button id="btnOpenInstallAppModal" type="button" class="w-full inline-flex items-center gap-2.5 px-3 py-2.5 rounded-xl border border-amber-200 bg-amber-50/70 hover:bg-amber-100 text-amber-900 text-xs sm:text-sm font-semibold transition text-left">
               <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-              <span>Install App (Android / iPhone)</span>
+              <span>Install / Share App</span>
             </button>
 
             <button id="btnSyncCloudNow" type="button" class="w-full inline-flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-sky-200 bg-sky-50/70 hover:bg-sky-100 text-sky-900 text-xs sm:text-sm font-semibold transition text-left">
@@ -8507,7 +8507,7 @@
         safeSet(STORAGE_KEY_STUDENT, state.studentUser);
         safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
         if (typeof registerUniqueAppUser === 'function') {
-          registerUniqueAppUser(stuName, 'Student');
+          registerUniqueAppUser(stuName, 'Student', undefined, true);
         }
         document.getElementById('authGatewayModal').classList.add('hidden');
         state.activePage = 'home';
@@ -8656,7 +8656,7 @@
           safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
           safeSet('r_edu_last_admin_name_v1', adminName);
           if (typeof registerUniqueAppUser === 'function') {
-            registerUniqueAppUser(adminName, 'Admin');
+            registerUniqueAppUser(adminName, 'Admin', undefined, true);
           }
           document.getElementById('gatewayAdminError').classList.add('hidden');
           document.getElementById('gatewayAdminPassword').value = '';
@@ -14754,7 +14754,6 @@
         const metaPatch = {
           key: snap.userKey,
           name: snap.name,
-          role: snap.role,
           d: devCode,
           m: modeCode,
           lastActiveAt: now
@@ -14885,7 +14884,7 @@
       window.addEventListener('beforeunload', function () { flushUsageSession(true); });
 
       // Registers user uniquely by normalized name and starts usage session (ZERO duplicates!)
-      async function registerUniqueAppUser(name, role, locObj) {
+      async function registerUniqueAppUser(name, role, locObj, isFreshLogin) {
         const cleanName = String(name || '').trim();
         if (!cleanName) return;
         const userKey = normalizeUserKey(cleanName);
@@ -14949,7 +14948,7 @@
           const record = {
             key: userKey,
             name: cleanName,
-            role: cleanRole,
+            role: (existing && existing.adminBlocked && cleanRole === 'Admin') ? 'Student' : cleanRole,
             city: uCity,
             district: uDist,
             state: uState,
@@ -14957,14 +14956,16 @@
             m: modeCodeR,
             firstLoginAt: (existing && existing.firstLoginAt) ? existing.firstLoginAt : now,
             lastActiveAt: now,
-            loginCount: (existing && Number(existing.loginCount)) ? (Number(existing.loginCount) + 1) : 1,
+            loginCount: (existing && Number(existing.loginCount)) ? (isFreshLogin ? (Number(existing.loginCount) + 1) : Number(existing.loginCount)) : 1,
             totalUsageSec: totalSec,
             dailyUsage: dailyUsageR,
             dailySessions: dailySessionsR,
             sessions: sessions,
             pdfLogs: dedupePdfLogs(existing && existing.pdfLogs ? existing.pdfLogs : []),
             videoLogs: dedupeCompactLogs(existing && existing.videoLogs ? existing.videoLogs : [], 60),
-            testLogs: dedupeCompactLogs(existing && existing.testLogs ? existing.testLogs : [], 60)
+            testLogs: dedupeCompactLogs(existing && existing.testLogs ? existing.testLogs : [], 60),
+            adminBlocked: !!(existing && existing.adminBlocked),
+            roleUpdatedAt: (existing && existing.roleUpdatedAt) ? existing.roleUpdatedAt : 0
           };
 
           const recordWithStreak = Object.assign({}, record);
@@ -21905,7 +21906,9 @@
           const statusPill = isPending
             ? '<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Pending</span>'
             : (r.status === 'approved' || r.status === 'used')
-              ? '<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">' + (r.status === 'used' ? 'Approved & Downloaded' : 'Approved') + '</span>'
+              ? (r.status === 'used'
+                  ? '<span class="inline-flex items-center gap-1 flex-wrap justify-end"><span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Approved</span><span class="px-1.5 py-0.5 rounded-full bg-emerald-600 text-white text-[9.5px] font-extrabold whitespace-nowrap">DL &#10003;</span></span>'
+                  : '<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Approved</span>')
               : '<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold">Rejected</span>';
           const addrHtml = r.userAddress
             ? '<div class="text-[10px] font-medium text-slate-500 mt-0.5 leading-snug">&#128205; ' + escapeHtml(r.userAddress) + '</div>'
@@ -24374,15 +24377,48 @@
         handleNetworkStateChange(false, true);
       });
 
+      let _drNetProbeBusy = false;
+      async function probeRealInternetConnectivity(allowToast) {
+        if (navigator.onLine === false) {
+          handleNetworkStateChange(false, allowToast);
+          return false;
+        }
+        if (_drNetProbeBusy) return (_drLastNetOnline !== false);
+        _drNetProbeBusy = true;
+        let ctrl = null;
+        let timer = null;
+        try {
+          if (typeof AbortController !== 'undefined') {
+            ctrl = new AbortController();
+            timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 2800);
+          }
+          await fetch('https://www.gstatic.com/generate_204?t=' + Date.now(), {
+            method: 'GET',
+            mode: 'no-cors',
+            cache: 'no-store',
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (timer) clearTimeout(timer);
+          if (_drLastNetOnline !== true) handleNetworkStateChange(true, allowToast);
+          return true;
+        } catch (e) {
+          if (timer) clearTimeout(timer);
+          if (_drLastNetOnline !== false) handleNetworkStateChange(false, true);
+          return false;
+        } finally {
+          _drNetProbeBusy = false;
+        }
+      }
+
       window.addEventListener('online', function () {
-        handleNetworkStateChange(true, true);
+        probeRealInternetConnectivity(true);
       });
 
       // Android WebView / Chrome instant connection-change listener
       try {
         if (navigator.connection && typeof navigator.connection.addEventListener === 'function') {
           navigator.connection.addEventListener('change', function () {
-            handleNetworkStateChange(navigator.onLine !== false, true);
+            probeRealInternetConnectivity(true);
           });
         }
       } catch (e) {}
@@ -24390,13 +24426,15 @@
       function initLiveNetStatusWatch() {
         const initialOnline = (navigator.onLine !== false);
         applyNetStatusUI(initialOnline, !initialOnline);
+        if (initialOnline) setTimeout(function () { probeRealInternetConnectivity(true); }, 1200);
         setInterval(function () {
           if (document.visibilityState === 'hidden') return;
-          const nowOnline = (navigator.onLine !== false);
-          if (_drLastNetOnline !== nowOnline) {
-            handleNetworkStateChange(nowOnline, true);
+          if (navigator.onLine === false) {
+            if (_drLastNetOnline !== false) handleNetworkStateChange(false, true);
+            return;
           }
-        }, 1000);
+          probeRealInternetConnectivity(true);
+        }, 6000);
       }
 
       if (document.readyState === 'loading') {
@@ -24567,8 +24605,9 @@
             if (serverRole !== 'Admin' && serverRole !== 'Student') return;
 
             if (serverRole === 'Student' && state.isAdmin) {
-              // Demote live WITHOUT touching #pdfReaderModal or any open PDF!
+              // Demote live WITHOUT touching #pdfReaderModal, downloaded PDFs, or page resume progress!
               state.isAdmin = false;
+              if (activeUsageSession) activeUsageSession.role = 'Student';
               state.activeUser = Object.assign({}, state.activeUser, { role: 'Student' });
               state.studentUser = Object.assign({}, state.studentUser || {}, { name: state.activeUser.name });
               if (state.savedAdmin) {
@@ -24582,8 +24621,9 @@
               if (usersModal) usersModal.classList.add('hidden');
               if (typeof showToast === 'function') showToast('Switched to Student Mode by Admin.');
             } else if (serverRole === 'Admin' && !state.isAdmin) {
-              // Promote live WITHOUT closing app or open PDF!
+              // Promote live WITHOUT closing app, open PDF, downloaded PDFs, or page resume progress!
               state.isAdmin = true;
+              if (activeUsageSession) activeUsageSession.role = 'Admin';
               state.activeUser = Object.assign({}, state.activeUser, { role: 'Admin' });
               state.savedAdmin = { verified: true, name: state.activeUser.name, verifiedPin: state.adminPin };
               safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
