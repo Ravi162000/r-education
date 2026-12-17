@@ -5158,12 +5158,38 @@
         document.getElementById('fileSizeLimitModal').classList.remove('hidden');
       }
 
-      // Upload PDF file directly across Multi-Firebase Auto-Storage Pool (Secondary-First + Safe Cap Reserve)
+      async function deleteExternalPdfIfNeeded(remoteUrl) {
+        if (!remoteUrl) return;
+        const u = String(remoteUrl);
+        let fid = '';
+        let st = '';
+        const r2m = u.match(/\/pdf\/(file_[^/?#]+)/);
+        const ghm = u.match(/cdn\.jsdelivr\.net\/gh\/.+\/pdfs\/(file_[^/?#]+)\.pdf/i);
+        if (r2m && r2m[1]) { fid = decodeURIComponent(r2m[1]); st = 'r2'; }
+        else if (ghm && ghm[1]) { fid = decodeURIComponent(ghm[1]); st = 'github'; }
+        if (!fid) return;
+        try {
+          if (!drAiConfig || !drAiConfig.workerUrl) await loadAiConfigFromCloud();
+          const wUrl = (drAiConfig && drAiConfig.workerUrl) ? drAiConfig.workerUrl.trim().replace(/\/+$/, '') : '';
+          if (!wUrl) return;
+          await fetch(wUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: 'delete_pdf', fileId: fid, storage: st })
+          });
+        } catch (e) {}
+      }
+
+      // Upload PDF file: Unlimited Free Cloud (Cloudflare R2 / GitHub CDN) first, then Multi-Firebase Auto-Storage Pool fallback
       async function uploadPdfFileToCloudHost(file, bytes, onProgress) {
         const fileHash = await computePdfSha256(bytes);
         if (fileHash) {
           const existingSame = (state.pdfs || []).find(function (p) {
-            return p && p.fileHash === fileHash && p.remoteUrl && p.remoteUrl.indexOf('firebase_chunks=') !== -1;
+            return p && p.fileHash === fileHash && p.remoteUrl && (
+              p.remoteUrl.indexOf('firebase_chunks=') !== -1 ||
+              p.remoteUrl.indexOf('/pdf/') !== -1 ||
+              p.remoteUrl.indexOf('cdn.jsdelivr.net') !== -1
+            );
           });
           if (existingSame) {
             if (typeof onProgress === 'function') {
@@ -5172,6 +5198,51 @@
             return { remoteUrl: existingSame.remoteUrl, fileHash: fileHash, deduped: true };
           }
         }
+
+        // Priority 1: Unlimited Free PDF Cloud (Cloudflare R2 or GitHub + jsDelivr CDN via Worker)
+        if (bytes && bytes.byteLength > 0 && bytes.byteLength <= 24 * 1024 * 1024) {
+          try {
+            if (!drAiConfig || !drAiConfig.workerUrl) await loadAiConfigFromCloud();
+            const wUrl = (drAiConfig && drAiConfig.workerUrl) ? drAiConfig.workerUrl.trim().replace(/\/+$/, '') : '';
+            if (wUrl) {
+              if (typeof onProgress === 'function') {
+                onProgress(15, 4, 'Uploading to Unlimited Free Cloud (R2 / CDN)...');
+              }
+              const extFileId = 'file_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+              const rawB64 = uint8ToBase64(bytes);
+              const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+              const tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 90000) : null;
+              try {
+                const upRes = await fetch(wUrl, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    mode: 'upload_pdf',
+                    fileId: extFileId,
+                    fileName: (file && file.name) ? file.name : 'document.pdf',
+                    base64: rawB64
+                  }),
+                  signal: ctrl ? ctrl.signal : undefined
+                });
+                if (tmr) clearTimeout(tmr);
+                if (upRes && upRes.ok) {
+                  const upData = await upRes.json();
+                  if (upData && upData.ok && upData.url) {
+                    const label = upData.storage === 'r2' ? 'Cloudflare R2' : 'GitHub CDN';
+                    if (typeof onProgress === 'function') {
+                      onProgress(95, 1, 'Saved on ' + label + ' (Unlimited Free Downloads — 0 KB Firebase used)!');
+                    }
+                    return { remoteUrl: upData.url, fileHash: fileHash, storageBackend: upData.storage || 'external' };
+                  }
+                }
+              } catch (extErr) {
+                if (tmr) clearTimeout(tmr);
+                console.warn('External PDF cloud unavailable, falling back to Firebase:', extErr);
+              }
+            }
+          } catch (e) {}
+        }
+
         const packed = await gzipBytesIfSmaller(bytes);
         const uploadBytes = packed.bytes;
         const encTag = packed.encoding;
@@ -5400,9 +5471,45 @@
           }
           return null;
         }
+        const dlStart = Date.now();
+        if (typeof onStatus === 'function') {
+          onStatus({ label: 'Downloading PDF from Fast CDN...', receivedBytes: 0, totalBytes: expectedBytes || 0, percent: 4, speedBps: 0, etaSec: -1 });
+        }
         const r = await fetch(remoteUrl);
-        if (r.ok) return new Uint8Array(await r.arrayBuffer());
-        return null;
+        if (!r.ok) return null;
+        const headerTotal = parseInt(r.headers.get('content-length') || '0', 10) || expectedBytes || 0;
+        if (r.body && typeof r.body.getReader === 'function' && typeof onStatus === 'function') {
+          const reader = r.body.getReader();
+          const chunks = [];
+          let received = 0;
+          while (true) {
+            const step = await reader.read();
+            if (step.done) break;
+            if (step.value) {
+              chunks.push(step.value);
+              received += step.value.byteLength;
+              const totNow = Math.max(headerTotal, received);
+              const pct = totNow > 0 ? Math.min(99, Math.max(5, Math.round((received / totNow) * 100))) : 50;
+              const elapsedSec = Math.max(0.2, (Date.now() - dlStart) / 1000);
+              const speedBps = received / elapsedSec;
+              const etaSec = (speedBps > 0 && totNow > received) ? Math.max(0, (totNow - received) / speedBps) : -1;
+              onStatus({ label: 'Downloading PDF...', receivedBytes: received, totalBytes: totNow, percent: pct, speedBps: speedBps, etaSec: etaSec });
+            }
+          }
+          onStatus({ label: 'Opening HD Reader...', receivedBytes: received, totalBytes: received, percent: 100 });
+          const out = new Uint8Array(received);
+          let off = 0;
+          for (let ci = 0; ci < chunks.length; ci++) {
+            out.set(chunks[ci], off);
+            off += chunks[ci].byteLength;
+          }
+          return out;
+        }
+        const buf = new Uint8Array(await r.arrayBuffer());
+        if (typeof onStatus === 'function') {
+          onStatus({ label: 'Opening HD Reader...', receivedBytes: buf.byteLength, totalBytes: buf.byteLength, percent: 100 });
+        }
+        return buf;
       }
 
       // Push authoritative subjects & PDF catalog to Firebase Realtime Database (including deletions & empty state)
@@ -9525,6 +9632,8 @@
               const fileNodeUrl = rp.remoteUrl.split('.json?firebase_chunks=')[0] + '.json';
               await fetch(fileNodeUrl, { method: 'DELETE' });
             } catch (e) {}
+          } else if (rp.remoteUrl) {
+            await deleteExternalPdfIfNeeded(rp.remoteUrl);
           }
         }
 
@@ -9716,6 +9825,8 @@
             const fileNodeUrl = targetPdf.remoteUrl.split('.json?firebase_chunks=')[0] + '.json';
             await fetch(fileNodeUrl, { method: 'DELETE' });
           } catch (e) {}
+        } else if (!stillReferenced && targetPdf && targetPdf.remoteUrl) {
+          await deleteExternalPdfIfNeeded(targetPdf.remoteUrl);
         }
         if (typeof deleteAdminReportRowsByPdfIds === 'function') {
           await deleteAdminReportRowsByPdfIds([id]);
