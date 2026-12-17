@@ -15668,7 +15668,7 @@
                     '<span>Session Recorded (Legacy log)</span>' +
                     '<span class="font-semibold text-slate-600">' + formatDurationShort(day.totalSec) + '</span>' +
                   '</div>';
-              const isOpenDefault = false;
+              const isOpenDefault = day.isToday;
               return '<div class="' + borderCls + '">' +
                 '<button type="button" data-toggle-usageday="' + dayBoxId + '" class="w-full text-[11px] font-bold text-slate-800 hover:text-indigo-700 whitespace-nowrap flex items-center justify-between gap-2 py-0.5 rounded transition">' +
                   '<span class="inline-flex items-center gap-1">' +
