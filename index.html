@@ -3124,6 +3124,11 @@
           <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           <input id="usersReportSearchInput" type="search" placeholder="Search by name, PDF, Test or Video title..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
+        <div id="usersReportFilterBar" class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-ur-filter="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-800 text-white border-slate-800">All</button>
+          <button type="button" data-ur-filter="today" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-white text-slate-600 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300">Today Active</button>
+          <button type="button" data-ur-filter="inactive" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-white text-slate-600 border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300">Inactive (7d+)</button>
+        </div>
       </div>
 
       <div class="flex-1 overflow-auto border border-slate-200 rounded-xl">
@@ -15224,11 +15229,53 @@
         return days;
       }
 
+      let activeUsersReportFilter = 'all';
+
+      function isUserActiveToday(u, todayKey) {
+        if (!u) return false;
+        const lastMs = Number(u.lastActiveAt || u.lastLoginAt || u.lastSeenAt || u.createdAt || 0);
+        if (lastMs > 0 && getLocalDateKey(lastMs) === todayKey) return true;
+        if (u.dailyUsage && typeof u.dailyUsage === 'object' && Number(u.dailyUsage[todayKey] || 0) > 0) return true;
+        if (Array.isArray(u.sessions) && u.sessions.some(function (s) {
+          const st = Number((s && (s.startAt || s.endAt)) || 0);
+          return st > 0 && getLocalDateKey(st) === todayKey;
+        })) return true;
+        return false;
+      }
+
+      function isUserInactive7Days(u, nowMs) {
+        if (!u) return false;
+        const lastMs = Number(u.lastActiveAt || u.lastLoginAt || u.lastSeenAt || u.createdAt || 0);
+        if (!lastMs) return true;
+        return (nowMs - lastMs) >= (7 * 24 * 60 * 60 * 1000);
+      }
+
+      function syncUsersReportFilterButtons() {
+        const bar = document.getElementById('usersReportFilterBar');
+        if (!bar) return;
+        const isAdm = activeUsersReportTab === 'Admin';
+        bar.querySelectorAll('[data-ur-filter]').forEach(function (btn) {
+          const f = btn.getAttribute('data-ur-filter');
+          const active = (f === activeUsersReportFilter);
+          if (active) {
+            if (f === 'today') btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-emerald-600 text-white border-emerald-600 shadow-sm';
+            else if (f === 'inactive') btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-rose-600 text-white border-rose-600 shadow-sm';
+            else btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition text-white shadow-sm ' + (isAdm ? 'bg-indigo-600 border-indigo-600' : 'bg-slate-800 border-slate-800');
+          } else {
+            btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
+          }
+        });
+      }
+
       function getFilteredUsersReportRows() {
         const searchEl = document.getElementById('usersReportSearchInput');
         const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        const nowMs = Date.now();
+        const todayKey = getLocalDateKey(nowMs);
         return registeredUsersList.filter(function (u) {
           if ((u.role || 'Student') !== activeUsersReportTab) return false;
+          if (activeUsersReportFilter === 'today' && !isUserActiveToday(u, todayKey)) return false;
+          if (activeUsersReportFilter === 'inactive' && !isUserInactive7Days(u, nowMs)) return false;
           if (!q) return true;
           const pdfTitles = (Array.isArray(u.pdfLogs) ? u.pdfLogs : []).map(function (l) { return (l.title || '') + ' ' + (l.action || ''); }).join(' ');
           const vidTitles = (Array.isArray(u.videoLogs) ? u.videoLogs : []).map(function (l) { return l.t || ''; }).join(' ');
@@ -15259,11 +15306,27 @@
           dlLbl.textContent = isAdminTab ? 'Download Admin PDF' : 'Download Student PDF';
         }
 
+        syncUsersReportFilterButtons();
+        const tabAllRows = registeredUsersList.filter(function (u) { return (u.role || 'Student') === activeUsersReportTab; });
+        const nowForCnt = Date.now();
+        const todayForCnt = getLocalDateKey(nowForCnt);
+        const todayCnt = tabAllRows.filter(function (u) { return isUserActiveToday(u, todayForCnt); }).length;
+        const inactiveCnt = tabAllRows.filter(function (u) { return isUserInactive7Days(u, nowForCnt); }).length;
+        const filterBarEl = document.getElementById('usersReportFilterBar');
+        if (filterBarEl) {
+          const bAll = filterBarEl.querySelector('[data-ur-filter="all"]');
+          const bTod = filterBarEl.querySelector('[data-ur-filter="today"]');
+          const bIna = filterBarEl.querySelector('[data-ur-filter="inactive"]');
+          if (bAll) bAll.textContent = 'All (' + tabAllRows.length + ')';
+          if (bTod) bTod.textContent = 'Today Active (' + todayCnt + ')';
+          if (bIna) bIna.textContent = 'Inactive 7d+ (' + inactiveCnt + ')';
+        }
         const rows = getFilteredUsersReportRows();
 
         if (badgeEl) {
           badgeEl.className = 'px-2.5 py-1 rounded-lg border text-xs font-bold ' + (isAdminTab ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200');
-          badgeEl.textContent = (isAdminTab ? 'Total Admins: ' : 'Total Students: ') + rows.length;
+          const lblPrefix = isAdminTab ? 'Total Admins: ' : 'Total Students: ';
+          badgeEl.textContent = (activeUsersReportFilter === 'all') ? (lblPrefix + rows.length) : ('Showing: ' + rows.length + ' / ' + tabAllRows.length);
         }
         tbody.innerHTML = '';
         if (!rows.length) {
@@ -16097,6 +16160,7 @@
         state.activePage = 'home';
         renderAll();
         showToast('Student Login Active: ' + name);
+        if (typeof ensureUserLocationOrPrompt === 'function') ensureUserLocationOrPrompt(name, 'Student');
       });
 
       // Users Report Modal handlers (Protected by 4-Digit PIN: 1058)
@@ -16152,6 +16216,16 @@
         renderUsersReportTable();
       });
       document.getElementById('usersReportSearchInput').addEventListener('input', renderUsersReportTable);
+      (function wireUsersReportFilterBar() {
+        const bar = document.getElementById('usersReportFilterBar');
+        if (!bar) return;
+        bar.addEventListener('click', function (ev) {
+          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-ur-filter]') : null;
+          if (!btn) return;
+          activeUsersReportFilter = btn.getAttribute('data-ur-filter') || 'all';
+          renderUsersReportTable();
+        });
+      })();
 
       document.getElementById('btnDownloadUsersReportPdf').addEventListener('click', async function () {
         const isAdminTab = activeUsersReportTab === 'Admin';
