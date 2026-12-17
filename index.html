@@ -3741,25 +3741,6 @@
         </div>
       </div>
 
-      <!-- Admin-only 1-Click AI Generate & Publish Controls -->
-      <div id="dailyCaAdminControls" class="hidden rounded-xl bg-gradient-to-r from-indigo-50 to-fuchsia-50 border border-indigo-200 p-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <span class="text-[11px] font-extrabold text-indigo-900">&#10024; Admin Daily CA Publisher</span>
-        <div class="flex items-center gap-1.5">
-          <button id="btnAdminAiGenDailyCa" type="button" class="px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-indigo-600 to-fuchsia-600 hover:from-indigo-700 hover:to-fuchsia-700 text-white text-[11px] font-extrabold shadow-sm transition">&#10024; AI Generate &amp; Publish</button>
-          <button id="btnAdminToggleManualCa" type="button" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-[11px] font-bold transition">&#9999;&#65039; Edit</button>
-        </div>
-      </div>
-
-      <!-- Admin Manual CA Editor (Hidden by default) -->
-      <div id="dailyCaManualEditor" class="hidden rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2 shrink-0">
-        <label class="block text-[11px] font-bold text-slate-700">Current Affairs Headlines (Har line me 1 point likhein):</label>
-        <textarea id="dailyCaManualLinesInput" rows="4" placeholder="1. India ne naya satellite launch kiya...&#10;2. Haryana me nayi yojana shuru..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
-        <div class="flex justify-end gap-2">
-          <button id="btnCancelManualCa" type="button" class="px-3 py-1.5 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
-          <button id="btnSaveManualCa" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Publish Live</button>
-        </div>
-      </div>
-
       <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 shrink-0">
         <button id="tabDailyCaNews" type="button" class="py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm">&#128240; Today's Headlines</button>
         <button id="tabDailyCaQuiz" type="button" class="py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-white">&#9889; 10Q Daily Quiz</button>
@@ -15152,7 +15133,7 @@
 
       // Groups all sessions by date (from dailySessions + sessions) and reconstructs back-date session windows so EVERY date box expands cleanly!
       function buildDailyUsageSummary(u) {
-        const todayKey = getLocalDateKey(Date.now());
+        const todayKey = getDailyQuizDateKey();
         const sessions = dedupeSessions([].concat(flattenDailySessions(u && u.dailySessions), flattenDailySessions(u && u.sessionPool), (u && u.sessions) ? u.sessions : []), 800);
         const byDate = {};
 
@@ -15553,7 +15534,7 @@
                 const btnCls = isAdmRow
                   ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
                   : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-200';
-                return '<button type="button" data-transfer-role-key="' + escapeHtml(uKeyRow) + '" data-transfer-role-name="' + escapeHtml(u.name) + '" data-transfer-role-to="' + targetRole + '" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] font-bold transition ' + btnCls + '">&#8644; To ' + targetRole + '</button>';
+                return '<button type="button" data-transfer-role-key="' + escapeHtml(uKeyRow) + '" data-transfer-role-name="' + escapeHtml(u.name) + '" data-transfer-role-to="' + targetRole + '" class="mt-0.5 inline-flex items-center gap-0.5 px-1 py-0.5 rounded border text-[8px] leading-none font-bold transition ' + btnCls + '">&#8644; ' + targetRole + '</button>';
               })() +
             '</td>' +
             '<td class="px-3 py-2.5 text-slate-600 text-[11px]">' +
@@ -23483,8 +23464,19 @@
 
       let savedDailyCa = safeGet(STORAGE_KEY_DAILY_CA, null);
       let currentDailyCaData = (savedDailyCa && Array.isArray(savedDailyCa.quiz) && savedDailyCa.quiz.length >= 10) ? savedDailyCa : FALLBACK_DAILY_CA;
+      function getCaCycleInfo(ms) {
+        const d = new Date((ms || Date.now()) + 12600000);
+        const y = d.getUTCFullYear();
+        const m = d.getUTCMonth();
+        const dy = d.getUTCDate();
+        const mons = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        return {
+          key: y + '-' + String(m + 1).padStart(2, '0') + '-' + String(dy).padStart(2, '0'),
+          label: dy + ' ' + mons[m] + ' ' + y
+        };
+      }
       function getDailyQuizDateKey() {
-        return getLocalDateKey(Date.now());
+        return getCaCycleInfo(Date.now()).key;
       }
       function loadSavedTodayQuizAnswers() {
         const saved = safeGet('r_edu_dq_ans_' + getDailyQuizDateKey(), null);
@@ -23671,11 +23663,13 @@
                 cloudLockAt = Number(d.autoGenLockAt || 0);
                 const cloudQs = (Array.isArray(d.quiz) && d.quiz.length >= 10) ? d.quiz : FALLBACK_DAILY_CA.quiz;
                 currentDailyCaData = {
+                  cycleKey: d.cycleKey || '',
                   dateLabel: d.dateLabel || FALLBACK_DAILY_CA.dateLabel,
                   headlines: (Array.isArray(d.headlines) && d.headlines.length) ? d.headlines : FALLBACK_DAILY_CA.headlines,
                   prevDateLabel: d.prevDateLabel || '',
                   prevHeadlines: Array.isArray(d.prevHeadlines) ? d.prevHeadlines : [],
                   quizSourceDateLabel: d.quizSourceDateLabel || '',
+                  quizFromPrev: !!d.quizFromPrev,
                   quiz: cloudQs,
                   updatedAt: d.updatedAt || Date.now(),
                   autoGenLockAt: cloudLockAt
@@ -23688,13 +23682,15 @@
             }
           } catch (e) {}
         }
-        // Auto-refresh on new day even if Admin didn't manually press AI Generate & Publish!
+        // Strictly locked to 2:00 AM IST cycle — NEVER randomly regenerate during the day!
         try {
-          const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-          const needsAuto = (!foundCloud) || !currentDailyCaData || (currentDailyCaData.dateLabel !== todayLabel) || isFallbackDailyCaData(currentDailyCaData);
+          const cycleNow = getCaCycleInfo(Date.now());
+          const alreadyFresh = foundCloud && currentDailyCaData && !isFallbackDailyCaData(currentDailyCaData) &&
+            (currentDailyCaData.cycleKey === cycleNow.key || (!currentDailyCaData.cycleKey && currentDailyCaData.dateLabel === cycleNow.label));
+          const needsAuto = !alreadyFresh;
           const localLockAt = Number(safeGet('r_edu_daily_ca_autolock_v1', 0) || 0);
           const nowTs = Date.now();
-          if (needsAuto && navigator.onLine !== false && !_autoDailyCaInFlight && (nowTs - cloudLockAt) > 120000 && (nowTs - localLockAt) > 120000) {
+          if (needsAuto && navigator.onLine !== false && !_autoDailyCaInFlight && (nowTs - cloudLockAt) > 300000 && (nowTs - localLockAt) > 300000) {
             safeSet('r_edu_daily_ca_autolock_v1', nowTs);
             autoPublishDailyCaLive(true);
           }
@@ -23723,13 +23719,11 @@
         const isHi = activeExamLang === 'hi';
         syncAllExamLangButtons();
         const subEl = document.getElementById('dailyCaDateSubtitle');
-        if (subEl) subEl.textContent = 'Updated: ' + (d.dateLabel || 'Today') + ' • SSC / HSSC / Railway';
+        if (subEl) subEl.textContent = 'Updated: ' + (d.dateLabel || 'Today') + ' • Auto 2:00 AM IST • SSC / HSSC / Railway';
         const btnN = document.getElementById('tabDailyCaNews');
         const btnQ = document.getElementById('tabDailyCaQuiz');
         if (btnN) btnN.innerHTML = '&#128240; Today\'s Headlines';
         if (btnQ) btnQ.innerHTML = '&#9889; 10Q Daily Quiz';
-        const admBox = document.getElementById('dailyCaAdminControls');
-        if (admBox) admBox.classList.toggle('hidden', !state.isAdmin);
 
         // Single-Batch Quota-Saver Translator for Daily CA (1 AI call instead of 20!)
         let anyDailyNeedsBatch = false;
@@ -23800,8 +23794,10 @@
         if (newsPnl) {
           newsPnl.innerHTML = (d.headlines || []).map(function (item, i) {
             let lineTxt = '';
+            let detailTxt = '';
             if (item && typeof item === 'object') {
               lineTxt = isHi ? (item.hi || item.en || '') : (item.en || item.hi || '');
+              detailTxt = isHi ? (item.detailHi || item.detailEn || item.summaryHi || item.summary || '') : (item.detailEn || item.summaryEn || item.detail || item.detailHi || '');
             } else {
               const raw = String(item || '');
               const cKey = 'hl_' + activeExamLang + '::' + raw.slice(0, 80);
@@ -23809,7 +23805,10 @@
             }
             return '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5">' +
               '<span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">' + (i + 1) + '</span>' +
-              '<p class="text-xs sm:text-sm font-medium text-slate-800 leading-relaxed">' + escapeHtml(lineTxt) + '</p>' +
+              '<div class="min-w-0 flex-1">' +
+                '<p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">' + escapeHtml(lineTxt) + '</p>' +
+                (detailTxt ? '<p class="text-[11px] sm:text-xs font-medium text-slate-600 leading-relaxed mt-1">' + escapeHtml(detailTxt) + '</p>' : '') +
+              '</div>' +
             '</div>';
           }).join('');
         }
@@ -23871,7 +23870,22 @@
             '</div>';
           }
           const letters = ['A', 'B', 'C', 'D'];
-          quizPnl.innerHTML = adminLbCard + scoreBanner + qs.map(function (q, qi) {
+          const quizSrcDate = String(d.quizSourceDateLabel || d.prevDateLabel || '').trim();
+          const quizSrcBanner = '<div class="rounded-xl border border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 px-3 py-2 flex items-start gap-2">' +
+            '<span class="text-sm leading-none mt-0.5">📰</span>' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex items-center flex-wrap gap-1.5">' +
+                '<span class="text-[11px] font-extrabold text-amber-950">' + (isHi ? 'कल की मुख्य खबरों पर आधारित क्विज़' : 'Based on Yesterday\'s Headlines') + '</span>' +
+                (quizSrcDate ? '<span class="px-1.5 py-0.5 rounded-md bg-white/90 border border-amber-200 text-[9px] font-extrabold text-amber-800">' + escapeHtml(quizSrcDate) + '</span>' : '') +
+              '</div>' +
+              '<p class="text-[10px] font-semibold text-amber-800 leading-snug mt-0.5">' +
+                (isHi
+                  ? ('ये प्रश्न कल' + (quizSrcDate ? ' (' + escapeHtml(quizSrcDate) + ')' : '') + ' की <strong>Today\'s Headlines</strong> पर आधारित हैं। कल <strong>2:00 AM</strong> के क्विज़ की तैयारी के लिए आज की हेडलाइंस रोज़ पढ़ें।')
+                  : ('These questions are based on yesterday\'s' + (quizSrcDate ? ' (' + escapeHtml(quizSrcDate) + ')' : '') + ' <strong>Today\'s Headlines</strong>. Read Today\'s Headlines daily to prepare for tomorrow\'s <strong>2:00 AM</strong> quiz.')) +
+              '</p>' +
+            '</div>' +
+          '</div>';
+          quizPnl.innerHTML = quizSrcBanner + adminLbCard + scoreBanner + qs.map(function (q, qi) {
             const loc = getLocalizedQuestionView(q);
             // Translated in 1 batch above (saves 90% AI quota)
             const picked = dailyCaQuizAnswers[qi];
@@ -23998,7 +24012,8 @@
           btnAiGenCa.textContent = 'Fetching Live News...';
         }
         try {
-          const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+          const cycleInfo = getCaCycleInfo(Date.now());
+          const todayLabel = cycleInfo.label;
           if (isSilent) {
             // Set short cloud lock so multiple users don't regenerate simultaneously
             fetch(getDailyCaApiUrl() + '?print=silent', {
@@ -24007,44 +24022,38 @@
               body: JSON.stringify({ autoGenLockAt: Date.now() })
             }).catch(function () {});
           }
-          let prevDateLabel = '';
-          let prevHeadlines = [];
-          const cur = currentDailyCaData;
-          if (cur && !isFallbackDailyCaData(cur) && Array.isArray(cur.headlines) && cur.headlines.length >= 3) {
-            if (cur.dateLabel && cur.dateLabel !== todayLabel) {
-              prevDateLabel = cur.dateLabel;
-              prevHeadlines = cur.headlines;
-            } else if (Array.isArray(cur.prevHeadlines) && cur.prevHeadlines.length >= 3) {
-              prevDateLabel = cur.prevDateLabel || '';
-              prevHeadlines = cur.prevHeadlines;
-            }
-          }
           const resp = await callDrEducationAi({
             mode: 'daily_ca_live',
-            todayLabel: todayLabel,
-            prevDateLabel: prevDateLabel,
-            prevHeadlines: prevHeadlines
+            todayLabel: todayLabel
           });
           if (resp && resp.ok && Array.isArray(resp.headlines) && resp.headlines.length && Array.isArray(resp.quiz) && resp.quiz.length) {
             const newHeadlines = resp.headlines.slice(0, 10).map(function (h) {
               if (h && typeof h === 'object') {
                 const enT = String(h.en || h.hi || '').trim();
                 const hiT = String(h.hi || '').trim();
-                return hiT ? { en: enT, hi: hiT } : enT;
+                const dEn = String(h.detailEn || h.summaryEn || h.detail || '').trim();
+                const dHi = String(h.detailHi || h.summaryHi || '').trim();
+                const obj = { en: enT, hi: hiT };
+                if (dEn) obj.detailEn = dEn;
+                if (dHi) obj.detailHi = dHi;
+                return obj;
               }
               return String(h || '').trim();
             }).filter(Boolean);
             const qsOut = resp.quiz.slice(0, 10);
-            const quizSrcLabel = resp.quizFromPrev ? (prevDateLabel || 'Previous Day') : todayLabel;
+            const quizSrcLabel = String(resp.quizSourceDateLabel || resp.prevDateLabel || todayLabel);
             const payload = {
-              dateLabel: todayLabel,
+              cycleKey: resp.cycleKey || cycleInfo.key,
+              dateLabel: resp.dateLabel || todayLabel,
               headlines: newHeadlines,
-              prevDateLabel: prevDateLabel,
-              prevHeadlines: prevHeadlines,
+              prevDateLabel: resp.prevDateLabel || '',
+              prevHeadlines: Array.isArray(resp.prevHeadlines) ? resp.prevHeadlines : [],
               quizSourceDateLabel: quizSrcLabel,
+              quizFromPrev: !!resp.quizFromPrev,
               quiz: qsOut,
               updatedAt: Date.now(),
-              autoGenLockAt: Date.now()
+              autoGenLockAt: Date.now(),
+              scheduleNote: '2:00 AM IST'
             };
             currentDailyCaData = payload;
             dailyCaQuizAnswers = {};
@@ -24080,61 +24089,6 @@
         }
         return false;
       }
-
-      // Admin 1-Click AI Generate & Publish Today's Live CA + Previous-Day Revision 10Q Quiz
-      const btnAiGenCa = document.getElementById('btnAdminAiGenDailyCa');
-      if (btnAiGenCa) btnAiGenCa.addEventListener('click', function () {
-        if (!state.isAdmin) return;
-        autoPublishDailyCaLive(false);
-      });
-
-      // Admin Manual CA Edit & Publish
-      const btnTogManCa = document.getElementById('btnAdminToggleManualCa');
-      const manCaBox = document.getElementById('dailyCaManualEditor');
-      const manCaTxt = document.getElementById('dailyCaManualLinesInput');
-      if (btnTogManCa && manCaBox) btnTogManCa.addEventListener('click', function () {
-        if (!state.isAdmin) return;
-        if (manCaTxt) {
-          manCaTxt.value = ((currentDailyCaData && currentDailyCaData.headlines) || []).map(function (h) {
-            return (h && typeof h === 'object') ? (h.en || h.hi || '') : String(h || '');
-          }).join('\n');
-        }
-        manCaBox.classList.toggle('hidden');
-      });
-      const btnCanManCa = document.getElementById('btnCancelManualCa');
-      if (btnCanManCa && manCaBox) btnCanManCa.addEventListener('click', function () { manCaBox.classList.add('hidden'); });
-      const btnSaveManCa = document.getElementById('btnSaveManualCa');
-      if (btnSaveManCa) btnSaveManCa.addEventListener('click', async function () {
-        if (!state.isAdmin) return;
-        const lines = (manCaTxt ? manCaTxt.value : '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
-        if (!lines.length) { showToast('Kam se kam 1 point likhein'); return; }
-        const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-        let prevDateLabel = (currentDailyCaData && currentDailyCaData.prevDateLabel) || '';
-        let prevHeadlines = (currentDailyCaData && Array.isArray(currentDailyCaData.prevHeadlines)) ? currentDailyCaData.prevHeadlines : [];
-        if (currentDailyCaData && !isFallbackDailyCaData(currentDailyCaData) && currentDailyCaData.dateLabel && currentDailyCaData.dateLabel !== todayLabel && Array.isArray(currentDailyCaData.headlines) && currentDailyCaData.headlines.length >= 3) {
-          prevDateLabel = currentDailyCaData.dateLabel;
-          prevHeadlines = currentDailyCaData.headlines;
-        }
-        const payload = {
-          dateLabel: todayLabel,
-          headlines: lines,
-          prevDateLabel: prevDateLabel,
-          prevHeadlines: prevHeadlines,
-          quizSourceDateLabel: (currentDailyCaData && currentDailyCaData.quizSourceDateLabel) || '',
-          quiz: (currentDailyCaData && currentDailyCaData.quiz) || FALLBACK_DAILY_CA.quiz,
-          updatedAt: Date.now()
-        };
-        currentDailyCaData = payload;
-        safeSet(STORAGE_KEY_DAILY_CA, payload);
-        await fetch(getDailyCaApiUrl() + '?print=silent', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        }).catch(function () {});
-        if (manCaBox) manCaBox.classList.add('hidden');
-        renderDailyCaModal();
-        showToast('✅ Daily Current Affairs Published Live!');
-      });
 
       syncAllExamLangButtons();
       updateHomeRevisionBadge();
