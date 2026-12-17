@@ -2504,6 +2504,24 @@
 
 
 
+
+  <!-- Admin Users Report: Confirm Role Transfer Modal (Admin <-> Student) -->
+  <div id="confirmRoleTransferModal" class="hidden fixed inset-0 z-[152] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4 animate-fade-in text-center">
+      <div id="crtIconWrap" class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center mx-auto">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+      </div>
+      <div class="space-y-1.5">
+        <h4 id="crtTitle" class="text-base font-extrabold text-slate-900">Transfer Role</h4>
+        <p id="crtMessage" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
+      </div>
+      <div class="flex items-center gap-2 pt-1">
+        <button id="btnCancelRoleTransfer" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">Cancel</button>
+        <button id="btnConfirmRoleTransfer" type="button" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Confirm Transfer</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Admin Users Report: Confirm Remove Inactive User Modal -->
   <div id="confirmRemoveInactiveUserModal" class="hidden fixed inset-0 z-[150] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-5 space-y-4 animate-fade-in text-center">
@@ -7440,9 +7458,9 @@
               }
             }
             const models = [
-              { name: 'Cloudflare Workers AI', sub: 'Primary (Llama 3.1/3.3 + Vision)', limit: '10,000 Neurons / day', used: Number(dayAi.cf || 0) + ' req (device)', reset: 'Daily 5:30 AM IST', status: (pingData && pingData.ok) ? 'Active' : 'Checking', cls: 'emerald' },
-              { name: 'OpenRouter Free AI', sub: 'openrouter/free • Gemma 3 27B', limit: 'Free Daily Limit (No Expiry Key)', used: Number(dayAi.openrouter || 0) + ' req (device)', reset: 'Daily 5:30 AM IST', status: hasOr ? 'Active (Backup #1)' : 'Not Added', cls: hasOr ? 'indigo' : 'slate' },
-              { name: 'Gemini Free AI', sub: 'Flash Lite / Flash Backup', limit: '~20–1,500 RPD (Free Tier)', used: Number(dayAi.gemini || 0) + ' req (device)', reset: 'Daily 1:30 PM IST', status: 'Active (Backup #2)', cls: 'amber' }
+              { name: '#1 Gemini Free AI', sub: 'Best Quality • Hindi/Math/Vision', limit: '~20–1,500 RPD (Free Tier)', used: Number(dayAi.gemini || 0) + ' req (device)', reset: 'Daily 1:30 PM IST', status: 'Rank #1 (Auto)', cls: 'emerald' },
+              { name: '#2 Cloudflare Workers AI', sub: 'Llama 3.3 70B + Vision Backup', limit: '10,000 Neurons / day', used: Number(dayAi.cf || 0) + ' req (device)', reset: 'Daily 5:30 AM IST', status: (pingData && pingData.ok) ? 'Rank #2 (Auto)' : 'Checking', cls: 'indigo' },
+              { name: '#3 OpenRouter Free AI', sub: 'openrouter/free • Gemma 3 27B', limit: 'Free Daily (No Expiry Key)', used: Number(dayAi.openrouter || 0) + ' req (device)', reset: 'Daily 5:30 AM IST', status: hasOr ? 'Rank #3 (Auto)' : 'Not Added', cls: hasOr ? 'amber' : 'slate' }
             ];
             aiGrid.innerHTML = models.map(function (m) {
               const badgeCls = m.cls === 'emerald' ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
@@ -7451,8 +7469,8 @@
               return '<div class="p-2.5 rounded-lg bg-white border border-fuchsia-100 space-y-1">' +
                 '<div class="flex items-start justify-between gap-1.5">' +
                   '<div class="min-w-0">' +
-                    '<div class="text-[11px] font-extrabold text-slate-900 truncate">' + m.name + '</div>' +
-                    '<div class="text-[9.5px] text-slate-500 truncate">' + m.sub + '</div>' +
+                    '<div class="text-[11px] font-extrabold text-slate-900 leading-tight">' + m.name + '</div>' +
+                    '<div class="text-[9.5px] text-slate-500 leading-tight">' + m.sub + '</div>' +
                   '</div>' +
                   '<span class="shrink-0 px-1.5 py-0.5 rounded-full border text-[9px] font-bold ' + badgeCls + '">' + m.status + '</span>' +
                 '</div>' +
@@ -8611,7 +8629,20 @@
         });
       }
 
-      document.getElementById('gatewayAdminForm').addEventListener('submit', function (e) {
+
+      async function isAdminBlockedByRoleTransfer(adminName) {
+        try {
+          if (navigator.onLine === false) return false;
+          const uKey = normalizeUserKey(adminName);
+          if (!uKey) return false;
+          const r = await fetch(getUsersApiBase() + '/' + encodeURIComponent(uKey) + '/adminBlocked.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!r || !r.ok) return false;
+          const txt = (await r.text()).trim();
+          return txt === 'true';
+        } catch (e) { return false; }
+      }
+
+      document.getElementById('gatewayAdminForm').addEventListener('submit', async function (e) {
         e.preventDefault();
         const adminNameInp = document.getElementById('gatewayAdminNameInput');
         const adminName = adminNameInp ? adminNameInp.value.trim() : '';
@@ -8622,6 +8653,16 @@
           return;
         }
         if (entered === state.adminPin) {
+          const isBlkGw = await isAdminBlockedByRoleTransfer(adminName);
+          if (isBlkGw) {
+            showToast('Admin access paused by another Admin. Please login as Student.');
+            const errGw = document.getElementById('gatewayAdminError');
+            if (errGw) {
+              errGw.textContent = 'Your Admin access has been switched to Student Mode by another Admin.';
+              errGw.classList.remove('hidden');
+            }
+            return;
+          }
           state.isAdmin = true;
           state.savedAdmin = { verified: true, name: adminName, verifiedPin: entered };
           state.activeUser = { name: adminName, role: 'Admin' };
@@ -8717,6 +8758,11 @@
           } catch (e) {}
         }
         if (state.savedAdmin && state.savedAdmin.verified && state.savedAdmin.name && state.savedAdmin.verifiedPin === state.adminPin) {
+          const isBlkQs = await isAdminBlockedByRoleTransfer(state.savedAdmin.name);
+          if (isBlkQs) {
+            showToast('Admin access paused by another Admin. You are in Student Mode.');
+            return;
+          }
           state.isAdmin = true;
           state.activeUser = { name: state.savedAdmin.name, role: 'Admin' };
           safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
@@ -8748,7 +8794,7 @@
         document.getElementById('adminLoginModal').classList.add('hidden');
       });
 
-      document.getElementById('adminLoginForm').addEventListener('submit', function (e) {
+      document.getElementById('adminLoginForm').addEventListener('submit', async function (e) {
         e.preventDefault();
         const nameEl = document.getElementById('adminLoginNameInput');
         const adminName = nameEl ? nameEl.value.trim() : '';
@@ -8759,6 +8805,16 @@
           return;
         }
         if (entered === state.adminPin) {
+          const isBlkAm = await isAdminBlockedByRoleTransfer(adminName);
+          if (isBlkAm) {
+            showToast('Admin access paused by another Admin. Please stay in Student Mode.');
+            const errAm = document.getElementById('adminLoginError');
+            if (errAm) {
+              errAm.textContent = 'Your Admin access has been switched to Student Mode by another Admin.';
+              errAm.classList.remove('hidden');
+            }
+            return;
+          }
           state.isAdmin = true;
           state.savedAdmin = { verified: true, name: adminName, verifiedPin: entered };
           state.activeUser = { name: adminName, role: 'Admin' };
@@ -15487,6 +15543,18 @@
               ((u.city || u.district || u.state)
                 ? '<div class="text-[10px] font-medium text-slate-500 mt-0.5 leading-snug">&#128205; ' + escapeHtml([u.city, u.district, u.state].filter(Boolean).join(', ')) + '</div>'
                 : '') +
+              (function () {
+                if (!state.isAdmin) return '';
+                const uKeyRow = normalizeUserKey(u.name);
+                const curKeyRow = state.activeUser && state.activeUser.name ? normalizeUserKey(state.activeUser.name) : '';
+                if (!uKeyRow || (curKeyRow && uKeyRow === curKeyRow)) return '';
+                const isAdmRow = activeUsersReportTab === 'Admin';
+                const targetRole = isAdmRow ? 'Student' : 'Admin';
+                const btnCls = isAdmRow
+                  ? 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+                  : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-200';
+                return '<button type="button" data-transfer-role-key="' + escapeHtml(uKeyRow) + '" data-transfer-role-name="' + escapeHtml(u.name) + '" data-transfer-role-to="' + targetRole + '" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[9.5px] font-bold transition ' + btnCls + '">&#8644; To ' + targetRole + '</button>';
+              })() +
             '</td>' +
             '<td class="px-3 py-2.5 text-slate-600 text-[11px]">' +
               '<div class="flex items-center gap-1.5 flex-wrap">' +
@@ -15539,6 +15607,34 @@
               }
             });
           });
+          const roleTrBtn = tr.querySelector('[data-transfer-role-key]');
+          if (roleTrBtn) {
+            roleTrBtn.addEventListener('click', function () {
+              if (!state.isAdmin) return;
+              const uKey = roleTrBtn.getAttribute('data-transfer-role-key');
+              const uName = roleTrBtn.getAttribute('data-transfer-role-name') || 'User';
+              const toRole = roleTrBtn.getAttribute('data-transfer-role-to') || 'Student';
+              if (!uKey) return;
+              const m = document.getElementById('confirmRoleTransferModal');
+              const tEl = document.getElementById('crtTitle');
+              const msgEl = document.getElementById('crtMessage');
+              const okB = document.getElementById('btnConfirmRoleTransfer');
+              if (!m || !tEl || !msgEl || !okB) return;
+              window._pendingRoleTransfer = { key: uKey, name: uName, toRole: toRole };
+              if (toRole === 'Student') {
+                tEl.textContent = 'Transfer Admin to Student Mode';
+                msgEl.innerHTML = 'You are transferring <strong>' + escapeHtml(uName) + '</strong> from <strong>Admin</strong> to <strong>Student Mode</strong>. Even if they know the Admin password, they will not be able to enter Admin Mode until another Admin transfers them back. Any PDF currently open on their device will stay open.';
+                okB.className = 'flex-1 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-bold shadow-sm transition';
+                okB.textContent = 'Transfer to Student';
+              } else {
+                tEl.textContent = 'Transfer Student to Admin Mode';
+                msgEl.innerHTML = 'You are promoting <strong>' + escapeHtml(uName) + '</strong> from <strong>Student</strong> to <strong>Admin Mode</strong>. Their app will switch to Admin Mode live immediately without closing or reloading.';
+                okB.className = 'flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition';
+                okB.textContent = 'Transfer to Admin';
+              }
+              m.classList.remove('hidden');
+            });
+          }
           const delStuBtn = tr.querySelector('[data-delete-student-key]');
           if (delStuBtn) {
             delStuBtn.addEventListener('click', function () {
@@ -24371,6 +24467,111 @@
             okBtn.textContent = 'Confirm & Delete';
           }
         });
+      })();
+
+    
+      (function wireConfirmRoleTransferModalAndLiveWatcher() {
+        const m = document.getElementById('confirmRoleTransferModal');
+        const cBtn = document.getElementById('btnCancelRoleTransfer');
+        const okBtn = document.getElementById('btnConfirmRoleTransfer');
+        if (m && cBtn && okBtn) {
+          cBtn.addEventListener('click', function () {
+            window._pendingRoleTransfer = null;
+            m.classList.add('hidden');
+          });
+          m.addEventListener('click', function (ev) {
+            if (ev.target === m) {
+              window._pendingRoleTransfer = null;
+              m.classList.add('hidden');
+            }
+          });
+          okBtn.addEventListener('click', async function () {
+            const p = window._pendingRoleTransfer;
+            if (!state.isAdmin || !p || !p.key) return;
+            okBtn.disabled = true;
+            okBtn.textContent = 'Updating...';
+            try {
+              const patchBody = {
+                role: p.toRole,
+                adminBlocked: p.toRole === 'Student',
+                roleUpdatedAt: Date.now()
+              };
+              const res = await fetch(getUsersApiBase() + '/' + encodeURIComponent(p.key) + '.json?print=silent', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(patchBody)
+              });
+              if (!res || !res.ok) throw new Error('Update failed');
+              registeredUsersList = registeredUsersList.map(function (row) {
+                if (normalizeUserKey(row && row.name) === p.key) {
+                  return Object.assign({}, row, { role: p.toRole, adminBlocked: p.toRole === 'Student', roleUpdatedAt: patchBody.roleUpdatedAt });
+                }
+                return row;
+              });
+              safeSet(STORAGE_KEY_USERS_CACHE, registeredUsersList);
+              window._pendingRoleTransfer = null;
+              m.classList.add('hidden');
+              renderUsersReportTable();
+              showToast(p.name + ' transferred to ' + p.toRole + ' Mode!');
+            } catch (err) {
+              showToast('Role transfer failed (check internet)');
+            } finally {
+              okBtn.disabled = false;
+              okBtn.textContent = 'Confirm Transfer';
+            }
+          });
+        }
+
+        // Live Role Watcher: applies Admin <-> Student transfer instantaneously WITHOUT closing open PDF or app!
+        let _roleCheckBusy = false;
+        async function checkLiveRoleTransfer() {
+          if (_roleCheckBusy) return;
+          if (navigator.onLine === false) return;
+          if (document.hidden) return;
+          if (!state.activeUser || !state.activeUser.name) return;
+          const uKey = normalizeUserKey(state.activeUser.name);
+          if (!uKey) return;
+          _roleCheckBusy = true;
+          try {
+            const r = await fetch(getUsersApiBase() + '/' + encodeURIComponent(uKey) + '/role.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!r || !r.ok) return;
+            const rawRole = (await r.text()).trim();
+            if (!rawRole || rawRole === 'null') return;
+            let serverRole = '';
+            try { serverRole = JSON.parse(rawRole); } catch (e) { return; }
+            if (serverRole !== 'Admin' && serverRole !== 'Student') return;
+
+            if (serverRole === 'Student' && state.isAdmin) {
+              // Demote live WITHOUT touching #pdfReaderModal or any open PDF!
+              state.isAdmin = false;
+              state.activeUser = Object.assign({}, state.activeUser, { role: 'Student' });
+              state.studentUser = Object.assign({}, state.studentUser || {}, { name: state.activeUser.name });
+              if (state.savedAdmin) {
+                state.savedAdmin.verified = false;
+                safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
+              }
+              safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
+              safeSet(STORAGE_KEY_STUDENT, state.studentUser);
+              if (typeof renderRoleUI === 'function') renderRoleUI();
+              const usersModal = document.getElementById('adminUsersReportModal');
+              if (usersModal) usersModal.classList.add('hidden');
+              if (typeof showToast === 'function') showToast('Switched to Student Mode by Admin.');
+            } else if (serverRole === 'Admin' && !state.isAdmin) {
+              // Promote live WITHOUT closing app or open PDF!
+              state.isAdmin = true;
+              state.activeUser = Object.assign({}, state.activeUser, { role: 'Admin' });
+              state.savedAdmin = { verified: true, name: state.activeUser.name, verifiedPin: state.adminPin };
+              safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
+              safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
+              if (typeof renderRoleUI === 'function') renderRoleUI();
+              if (typeof showToast === 'function') showToast('Promoted to Admin Mode! Full access unlocked.');
+            }
+          } catch (e) {} finally {
+            _roleCheckBusy = false;
+          }
+        }
+        setTimeout(checkLiveRoleTransfer, 4000);
+        setInterval(checkLiveRoleTransfer, 10000);
       })();
 
     </script>
