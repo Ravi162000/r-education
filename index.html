@@ -20575,7 +20575,7 @@
         try {
           const reqMode = String((payload && payload.mode) || 'doubt');
           const hasImg = !!(payload && payload.imageBase64);
-          const reqTimeout = (hasImg || reqMode === 'daily_ca_live' || reqMode === 'mock_test' || reqMode === 'daily_gk') ? 90000 : 35000;
+          const reqTimeout = (hasImg || reqMode === 'daily_ca_live' || reqMode === 'mock_test' || reqMode === 'daily_gk') ? 90000 : 60000;
           const res = await fetchWithTimeout(workerUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -20585,7 +20585,7 @@
           if (!res.ok || !data || data.ok === false) {
             return { ok: false, error: (data && data.error) ? data.error : ('AI server error (' + res.status + ')') };
           }
-          if (data && data.ok) bumpLocalAiDailyCounter(data.model || "");
+          if (data && data.ok && data.model !== 'worker') bumpLocalAiDailyCounter(data.model || "");
           return data;
         } catch (e) {
           return { ok: false, error: 'AI se connect nahi ho paya — internet ya Worker URL check karein.' };
