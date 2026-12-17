@@ -3783,6 +3783,26 @@
   </div>
 
   <!-- Toast Notification -->
+  <!-- Offline Notice Popup (Auto-hides instantly on reconnect, dismissible anytime) -->
+  <div id="drOfflineNoticeModal" class="hidden fixed inset-0 z-[240] bg-slate-900/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-2xl shadow-2xl border border-slate-200 p-5 text-center relative animate-fade-in">
+      <button id="btnCloseOfflineNotice" type="button" aria-label="Close" class="absolute top-3 right-3 w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-extrabold transition">&#10005;</button>
+      <div class="w-12 h-12 mx-auto mb-3 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="1" y1="1" x2="23" y2="23"></line>
+          <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+          <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+          <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+          <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+          <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+          <line x1="12" y1="20" x2="12.01" y2="20"></line>
+        </svg>
+      </div>
+      <h3 class="text-base font-extrabold text-slate-900">You're Offline</h3>
+      <p class="mt-1 text-xs font-medium text-slate-500 leading-relaxed">No internet connection. Please check your mobile data or Wi-Fi.</p>
+      <button id="btnOkOfflineNotice" type="button" class="mt-4 w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">OK</button>
+    </div>
+  </div>
   <div id="toast" class="hidden fixed bottom-20 right-5 z-[250] px-4 py-3 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg animate-fade-in"></div>
 
   <script>
@@ -14348,6 +14368,13 @@
           lastActiveAt: now
         };
 
+        // Always persist offline sessions into local sync queue (even on 20s heartbeat / force-kill!)
+        if (navigator.onLine === false) {
+          queueOfflineSyncWrite(sessUrl, 'PUT', curSessObj);
+          queueOfflineSyncWrite(metaUrl, 'PATCH', metaPatch);
+          return;
+        }
+
         if (isClosing) {
           try {
             fetch(sessUrl, {
@@ -14355,17 +14382,26 @@
               keepalive: true,
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(curSessObj)
-            }).catch(function () {});
+            }).then(function (r) {
+              if (!r || !r.ok) queueOfflineSyncWrite(sessUrl, 'PUT', curSessObj);
+            }).catch(function () {
+              queueOfflineSyncWrite(sessUrl, 'PUT', curSessObj);
+            });
             fetch(metaUrl, {
               method: 'PATCH',
               keepalive: true,
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(metaPatch)
+            }).then(function (r) {
+              if (!r || !r.ok) queueOfflineSyncWrite(metaUrl, 'PATCH', metaPatch);
             }).catch(function () {
               queueOfflineSyncWrite(sessUrl, 'PUT', curSessObj);
               queueOfflineSyncWrite(metaUrl, 'PATCH', metaPatch);
             });
-          } catch (e) {}
+          } catch (e) {
+            queueOfflineSyncWrite(sessUrl, 'PUT', curSessObj);
+            queueOfflineSyncWrite(metaUrl, 'PATCH', metaPatch);
+          }
           return;
         }
 
@@ -14376,14 +14412,24 @@
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(curSessObj)
-            }).catch(function () {}),
+            }).then(function (r) {
+              if (!r || !r.ok) queueOfflineSyncWrite(sessUrl, 'PUT', curSessObj);
+            }).catch(function () {
+              queueOfflineSyncWrite(sessUrl, 'PUT', curSessObj);
+            }),
             fetch(metaUrl, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(metaPatch)
-            }).catch(function () {})
+            }).then(function (r) {
+              if (!r || !r.ok) queueOfflineSyncWrite(metaUrl, 'PATCH', metaPatch);
+            }).catch(function () {
+              queueOfflineSyncWrite(metaUrl, 'PATCH', metaPatch);
+            })
           ]);
         } catch (e) {
+          queueOfflineSyncWrite(sessUrl, 'PUT', curSessObj);
+          queueOfflineSyncWrite(metaUrl, 'PATCH', metaPatch);
         } finally {
           _isFlushingUsage = false;
         }
@@ -14890,7 +14936,28 @@
           }
 
           const pdfLogs = dedupePdfLogs(u.pdfLogs);
-          const testLogs = dedupeCompactLogs(u.testLogs, 60);
+          const rawTestLogs = Array.isArray(u.testLogs) ? u.testLogs.slice() : [];
+          if (u && u.dailyQuizScores && typeof u.dailyQuizScores === 'object') {
+            Object.keys(u.dailyQuizScores).forEach(function (dk) {
+              const rec = u.dailyQuizScores[dk];
+              if (!rec || typeof rec !== 'object' || Number(rec.answered || 0) <= 0) return;
+              const dqId = 'daily_ca_quiz_' + dk;
+              const scoreTxt = Number(rec.score || 0) + '/' + Number(rec.total || 10);
+              const exIdx = rawTestLogs.findIndex(function (x) { return x && x.id === dqId; });
+              if (exIdx >= 0) {
+                if (!rawTestLogs[exIdx].s) rawTestLogs[exIdx].s = scoreTxt;
+              } else {
+                rawTestLogs.push({
+                  id: dqId,
+                  t: 'Daily CA Quiz (' + (rec.dateLabel || dk) + ')',
+                  s: scoreTxt,
+                  at: Number(rec.at || Date.now()),
+                  cnt: 1
+                });
+              }
+            });
+          }
+          const testLogs = dedupeCompactLogs(rawTestLogs, 60);
           const videoLogs = dedupeCompactLogs(u.videoLogs, 60);
           const totalActCount = pdfLogs.length + testLogs.length + videoLogs.length;
 
@@ -14920,9 +14987,9 @@
                 : '<span class="text-[10px] text-slate-400">-</span>';
               const testCol = dObj.test.length
                 ? dObj.test.map(function (lg) {
-                    return '<div class="text-[10px] leading-tight py-0.5 border-b border-slate-100 last:border-0">' +
-                      '<span class="font-bold text-amber-700">' + escapeHtml(lg.t || 'Test') + '</span>' +
-                      (lg.s ? ' <span class="text-slate-500">(' + escapeHtml(lg.s) + ')</span>' : '') +
+                    return '<div class="text-[10px] leading-tight py-0.5 border-b border-slate-100 last:border-0 flex items-center justify-between gap-1">' +
+                      '<span class="font-bold text-amber-800 break-words">' + escapeHtml(lg.t || 'Test') + '</span>' +
+                      (lg.s ? '<span class="shrink-0 px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 text-[9px] font-black">' + escapeHtml(lg.s) + '</span>' : '') +
                     '</div>';
                   }).join('')
                 : '<span class="text-[10px] text-slate-400">-</span>';
@@ -14972,7 +15039,7 @@
               '<div>' +
                 '<div class="flex items-center gap-1 flex-wrap mb-1">' +
                   '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">PDF: ' + pdfLogs.length + '</span>' +
-                  '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Test: ' + testLogs.length + '</span>' +
+                  '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Test: ' + testLogs.length + (testLogs[0] && testLogs[0].s ? (' • ' + escapeHtml(testLogs[0].s)) : '') + '</span>' +
                   '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Video: ' + videoLogs.length + '</span>' +
                 '</div>' +
                 '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition whitespace-nowrap">' +
@@ -19910,11 +19977,13 @@
           return { ok: false, notConfigured: true, error: state.isAdmin ? 'Pehle 3-Dot Menu -> AI Engine Setup me apna Cloudflare Worker URL save karein.' : 'AI Tutor abhi Admin dwara activate kiya ja raha hai.' };
         }
         try {
+          const reqMode = String((payload && payload.mode) || 'doubt');
+          const reqTimeout = (reqMode === 'daily_ca_live' || reqMode === 'mock_test' || reqMode === 'daily_gk') ? 90000 : 35000;
           const res = await fetchWithTimeout(workerUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload || {})
-          }, 30000);
+          }, reqTimeout);
           const data = await res.json().catch(function () { return null; });
           if (!res.ok || !data || data.ok === false) {
             return { ok: false, error: (data && data.error) ? data.error : ('AI server error (' + res.status + ')') };
@@ -22666,11 +22735,21 @@
           }
           const trimmedT = arr.slice(0, 60);
           safeSet('r_edu_my_test_logs_v1', trimmedT);
-          fetch(getUsersApiBase() + '/' + encodeURIComponent(normalizeUserKey(state.activeUser.name)) + '.json?print=silent', {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ testLogs: trimmedT, lastActiveAt: now })
-          }).catch(function () {});
+          const tPatchUrl = getUsersApiBase() + '/' + encodeURIComponent(normalizeUserKey(state.activeUser.name)) + '.json?print=silent';
+          const tPatchBody = { testLogs: trimmedT, lastActiveAt: now };
+          if (navigator.onLine === false) {
+            if (typeof queueOfflineSyncWrite === 'function') queueOfflineSyncWrite(tPatchUrl, 'PATCH', tPatchBody);
+          } else {
+            fetch(tPatchUrl, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(tPatchBody)
+            }).then(function (r) {
+              if ((!r || !r.ok) && typeof queueOfflineSyncWrite === 'function') queueOfflineSyncWrite(tPatchUrl, 'PATCH', tPatchBody);
+            }).catch(function () {
+              if (typeof queueOfflineSyncWrite === 'function') queueOfflineSyncWrite(tPatchUrl, 'PATCH', tPatchBody);
+            });
+          }
         } catch (e) {}
       }
 
@@ -22953,16 +23032,20 @@
         return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_chat/daily_ca.json';
       }
 
+      let _autoDailyCaInFlight = false;
       async function syncDailyCaFromCloud() {
         const cfg = getCloudConfig();
         const base = cfg.firebaseUrl.replace(/\/+$/, '');
         const candidates = [base + '/r_edu_chat/daily_ca.json', base + '/r_edu_daily_ca.json'];
+        let foundCloud = false;
+        let cloudLockAt = 0;
         for (let i = 0; i < candidates.length; i++) {
           try {
             const res = await fetch(candidates[i] + '?t=' + Date.now(), { cache: 'no-store' });
             if (res && res.ok) {
               const d = await res.json();
               if (d && (Array.isArray(d.headlines) || Array.isArray(d.quiz))) {
+                cloudLockAt = Number(d.autoGenLockAt || 0);
                 const cloudQs = (Array.isArray(d.quiz) && d.quiz.length >= 10) ? d.quiz : FALLBACK_DAILY_CA.quiz;
                 currentDailyCaData = {
                   dateLabel: d.dateLabel || FALLBACK_DAILY_CA.dateLabel,
@@ -22971,16 +23054,29 @@
                   prevHeadlines: Array.isArray(d.prevHeadlines) ? d.prevHeadlines : [],
                   quizSourceDateLabel: d.quizSourceDateLabel || '',
                   quiz: cloudQs,
-                  updatedAt: d.updatedAt || Date.now()
+                  updatedAt: d.updatedAt || Date.now(),
+                  autoGenLockAt: cloudLockAt
                 };
                 safeSet(STORAGE_KEY_DAILY_CA, currentDailyCaData);
                 renderDailyCaModal();
-                return true;
+                foundCloud = true;
+                break;
               }
             }
           } catch (e) {}
         }
-        return false;
+        // Auto-refresh on new day even if Admin didn't manually press AI Generate & Publish!
+        try {
+          const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+          const needsAuto = (!foundCloud) || !currentDailyCaData || (currentDailyCaData.dateLabel !== todayLabel) || isFallbackDailyCaData(currentDailyCaData);
+          const localLockAt = Number(safeGet('r_edu_daily_ca_autolock_v1', 0) || 0);
+          const nowTs = Date.now();
+          if (needsAuto && navigator.onLine !== false && !_autoDailyCaInFlight && (nowTs - cloudLockAt) > 120000 && (nowTs - localLockAt) > 120000) {
+            safeSet('r_edu_daily_ca_autolock_v1', nowTs);
+            autoPublishDailyCaLive(true);
+          }
+        } catch (eAuto) {}
+        return foundCloud;
       }
       setTimeout(function () { syncDailyCaFromCloud(); }, 1800);
 
@@ -23259,25 +23355,33 @@
         return joined.indexOf('sultanpur national park') !== -1 || joined.indexOf('indus valley civilization') !== -1 || joined.indexOf('article 124') !== -1;
       }
 
-      // Admin 1-Click AI Generate & Publish Today's Live CA + Previous-Day Revision 10Q Quiz
-      const btnAiGenCa = document.getElementById('btnAdminAiGenDailyCa');
-      if (btnAiGenCa) btnAiGenCa.addEventListener('click', async function () {
-        if (!state.isAdmin) return;
-        const orig = btnAiGenCa.innerHTML;
-        btnAiGenCa.disabled = true;
-        btnAiGenCa.textContent = 'Fetching Live News...';
+      async function autoPublishDailyCaLive(isSilent) {
+        if (_autoDailyCaInFlight) return false;
+        _autoDailyCaInFlight = true;
+        const btnAiGenCa = document.getElementById('btnAdminAiGenDailyCa');
+        const origHtml = (!isSilent && btnAiGenCa) ? btnAiGenCa.innerHTML : '';
+        if (!isSilent && btnAiGenCa) {
+          btnAiGenCa.disabled = true;
+          btnAiGenCa.textContent = 'Fetching Live News...';
+        }
         try {
           const todayLabel = new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+          if (isSilent) {
+            // Set short cloud lock so multiple users don't regenerate simultaneously
+            fetch(getDailyCaApiUrl() + '?print=silent', {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ autoGenLockAt: Date.now() })
+            }).catch(function () {});
+          }
           let prevDateLabel = '';
           let prevHeadlines = [];
           const cur = currentDailyCaData;
           if (cur && !isFallbackDailyCaData(cur) && Array.isArray(cur.headlines) && cur.headlines.length >= 3) {
             if (cur.dateLabel && cur.dateLabel !== todayLabel) {
-              // New day: shift previous day's headlines into prevHeadlines for today's Revision Quiz!
               prevDateLabel = cur.dateLabel;
               prevHeadlines = cur.headlines;
             } else if (Array.isArray(cur.prevHeadlines) && cur.prevHeadlines.length >= 3) {
-              // Same-day re-generate: preserve yesterday's headlines so Revision Quiz stays intact
               prevDateLabel = cur.prevDateLabel || '';
               prevHeadlines = cur.prevHeadlines;
             }
@@ -23306,7 +23410,8 @@
               prevHeadlines: prevHeadlines,
               quizSourceDateLabel: quizSrcLabel,
               quiz: qsOut,
-              updatedAt: Date.now()
+              updatedAt: Date.now(),
+              autoGenLockAt: Date.now()
             };
             currentDailyCaData = payload;
             dailyCaQuizAnswers = {};
@@ -23318,22 +23423,36 @@
               body: JSON.stringify(payload)
             }).catch(function () { return null; });
             renderDailyCaModal();
-            if (pubRes && pubRes.ok) {
-              showToast(resp.quizFromPrev
-                ? ('✨ Live Headlines Published! 10Q Revision Quiz = ' + quizSrcLabel)
-                : '✨ Live Current Affairs & 10Q Quiz Published! (Kal se Revision Quiz auto-ready hoga)');
-            } else {
-              showToast('⚠️ Local save hua, par Cloud sync fail hua — internet check karke dubara Publish karein');
+            if (!isSilent) {
+              if (pubRes && pubRes.ok) {
+                showToast(resp.quizFromPrev
+                  ? ('✨ Live Headlines Published! 10Q Revision Quiz = ' + quizSrcLabel)
+                  : '✨ Live Current Affairs & 10Q Quiz Published!');
+              } else {
+                showToast('⚠️ Local save hua, par Cloud sync fail hua — internet check karke dubara Publish karein');
+              }
             }
-          } else {
-            showToast((resp && resp.error) || 'Live Current Affairs generation fail hua — Cloudflare Worker update check karein');
+            return true;
+          } else if (!isSilent) {
+            showToast((resp && resp.error) || 'Live Current Affairs generation fail hua');
           }
         } catch (e) {
-          showToast('Error generating Live Daily CA');
+          if (!isSilent) showToast('Error generating Live Daily CA');
         } finally {
-          btnAiGenCa.disabled = false;
-          btnAiGenCa.innerHTML = orig;
+          _autoDailyCaInFlight = false;
+          if (!isSilent && btnAiGenCa) {
+            btnAiGenCa.disabled = false;
+            btnAiGenCa.innerHTML = origHtml;
+          }
         }
+        return false;
+      }
+
+      // Admin 1-Click AI Generate & Publish Today's Live CA + Previous-Day Revision 10Q Quiz
+      const btnAiGenCa = document.getElementById('btnAdminAiGenDailyCa');
+      if (btnAiGenCa) btnAiGenCa.addEventListener('click', function () {
+        if (!state.isAdmin) return;
+        autoPublishDailyCaLive(false);
       });
 
       // Admin Manual CA Edit & Publish
@@ -23405,8 +23524,61 @@
         } catch (e) {}
       })();
 
-      // === OFFLINE APP SHELL (sw.js) + AUTO-SYNC ON RECONNECT ===
+      // === OFFLINE APP SHELL (sw.js) + BACKGROUND SYNC (IndexedDB) + AUTO-SYNC ON RECONNECT ===
       const STORAGE_KEY_OFFLINE_SYNC_Q = 'r_edu_offline_sync_queue_v1';
+      const DR_BG_SYNC_DB = 'dr_edu_bg_sync_db';
+      const DR_BG_SYNC_STORE = 'pending_writes';
+      const DR_BG_SYNC_TAG = 'dr-edu-offline-sync';
+
+      function openDrBgSyncDb() {
+        return new Promise(function (resolve, reject) {
+          if (typeof indexedDB === 'undefined') { reject(new Error('No IDB')); return; }
+          try {
+            const req = indexedDB.open(DR_BG_SYNC_DB, 1);
+            req.onupgradeneeded = function () {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(DR_BG_SYNC_STORE)) {
+                db.createObjectStore(DR_BG_SYNC_STORE, { keyPath: 'id' });
+              }
+            };
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () { reject(req.error); };
+          } catch (e) { reject(e); }
+        });
+      }
+
+      function mirrorOfflineWriteToBgSync(item) {
+        if (!item || !item.url) return;
+        const id = (item.method || 'PUT') + '::' + item.url;
+        openDrBgSyncDb().then(function (db) {
+          const tx = db.transaction(DR_BG_SYNC_STORE, 'readwrite');
+          tx.objectStore(DR_BG_SYNC_STORE).put({
+            id: id,
+            url: item.url,
+            method: item.method || 'PUT',
+            body: item.body,
+            ts: item.ts || Date.now()
+          });
+        }).catch(function () {});
+        try {
+          if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then(function (reg) {
+              if (reg && reg.sync && typeof reg.sync.register === 'function') {
+                reg.sync.register(DR_BG_SYNC_TAG).catch(function () {});
+              }
+            }).catch(function () {});
+          }
+        } catch (e) {}
+      }
+
+      function removeBgSyncMirrorItem(url, method) {
+        if (!url) return;
+        const id = String(method || 'PUT').toUpperCase() + '::' + url;
+        openDrBgSyncDb().then(function (db) {
+          const tx = db.transaction(DR_BG_SYNC_STORE, 'readwrite');
+          tx.objectStore(DR_BG_SYNC_STORE).delete(id);
+        }).catch(function () {});
+      }
 
       function queueOfflineSyncWrite(url, method, bodyObj) {
         if (!url) return;
@@ -23419,6 +23591,7 @@
           if (exIdx >= 0) arr[exIdx] = item;
           else arr.push(item);
           safeSet(STORAGE_KEY_OFFLINE_SYNC_Q, arr.slice(-25));
+          mirrorOfflineWriteToBgSync(item);
         } catch (e) {}
       }
 
@@ -23429,24 +23602,34 @@
         let syncedCount = 0;
         try {
           const q = safeGet(STORAGE_KEY_OFFLINE_SYNC_Q, []);
-          if (!Array.isArray(q) || !q.length) return 0;
-          const remaining = [];
-          for (let i = 0; i < q.length; i++) {
-            const item = q[i];
-            if (!item || !item.url) continue;
-            try {
-              const r = await fetch(item.url, {
-                method: item.method || 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(item.body)
-              });
-              if (r && r.ok) syncedCount++;
-              else remaining.push(item);
-            } catch (e) {
-              remaining.push(item);
+          if (Array.isArray(q) && q.length) {
+            const remaining = [];
+            for (let i = 0; i < q.length; i++) {
+              const item = q[i];
+              if (!item || !item.url) continue;
+              try {
+                const r = await fetch(item.url, {
+                  method: item.method || 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(item.body)
+                });
+                if (r && r.ok) {
+                  syncedCount++;
+                  removeBgSyncMirrorItem(item.url, item.method);
+                } else {
+                  remaining.push(item);
+                }
+              } catch (e) {
+                remaining.push(item);
+              }
             }
+            safeSet(STORAGE_KEY_OFFLINE_SYNC_Q, remaining);
           }
-          safeSet(STORAGE_KEY_OFFLINE_SYNC_Q, remaining);
+          try {
+            if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+              navigator.serviceWorker.controller.postMessage({ type: 'FLUSH_BG_SYNC' });
+            }
+          } catch (e) {}
         } finally {
           _isFlushingOfflineQ = false;
         }
@@ -23473,6 +23656,14 @@
         }
         const prev = _drLastNetOnline;
         _drLastNetOnline = isOnline;
+        const offMod = document.getElementById('drOfflineNoticeModal');
+        if (offMod) {
+          if (isOnline) {
+            offMod.classList.add('hidden');
+          } else if (prev !== false) {
+            offMod.classList.remove('hidden');
+          }
+        }
         if (emitToast && prev !== isOnline && typeof showToast === 'function') {
           if (!isOnline) {
             showToast('Offline — Internet disconnected');
@@ -23481,6 +23672,16 @@
           }
         }
       }
+
+      (function bindOfflineNoticePopup() {
+        const offMod = document.getElementById('drOfflineNoticeModal');
+        const btnX = document.getElementById('btnCloseOfflineNotice');
+        const btnOk = document.getElementById('btnOkOfflineNotice');
+        function closePop() { if (offMod) offMod.classList.add('hidden'); }
+        if (btnX) btnX.addEventListener('click', closePop);
+        if (btnOk) btnOk.addEventListener('click', closePop);
+        if (offMod) offMod.addEventListener('click', function (ev) { if (ev.target === offMod) closePop(); });
+      })();
 
       async function runFullOnlineReconnectSync() {
         if (_drReconnectSyncInFlight || navigator.onLine === false) return;
@@ -23534,7 +23735,7 @@
           if (_drLastNetOnline !== nowOnline) {
             handleNetworkStateChange(nowOnline, true);
           }
-        }, 2000);
+        }, 1000);
       }
 
       if (document.readyState === 'loading') {
