@@ -14297,7 +14297,8 @@
           sessions: mergedSessions,
           pdfLogs: mergedLogs,
           videoLogs: mergedVideoLogs,
-          testLogs: mergedTestLogs
+          testLogs: mergedTestLogs,
+          dailyQuizScores: Object.assign({}, (a && a.dailyQuizScores) || {}, (b && b.dailyQuizScores) || {})
         };
       }
 
@@ -15014,10 +15015,10 @@
               const isTodayLog = dk === todayDateKey;
               const borderCls = dIdx > 0 ? 'pt-1.5 mt-1.5 border-t border-slate-200' : '';
               const summaryTxt = dObj.pdf.length + ' PDF • ' + dObj.test.length + ' Test • ' + dObj.video.length + ' Vid';
-              if (isTodayLog) {
+              if (isTodayLog || dIdx === 0) {
                 return '<div class="' + borderCls + '">' +
-                  '<div class="flex items-center justify-between gap-2 text-[10px] font-extrabold text-emerald-700 uppercase">' +
-                    '<span>' + formatDateKeyLabel(dk) + ' (Today)</span>' +
+                  '<div class="flex items-center justify-between gap-2 text-[10px] font-extrabold ' + (isTodayLog ? 'text-emerald-700' : 'text-sky-700') + ' uppercase">' +
+                    '<span>' + formatDateKeyLabel(dk) + (isTodayLog ? ' (Today)' : '') + '</span>' +
                     '<span>' + summaryTxt + '</span>' +
                   '</div>' +
                   renderDayColumns(dObj) +
@@ -15038,9 +15039,9 @@
             activityHtml =
               '<div>' +
                 '<div class="flex items-center gap-1 flex-wrap mb-1">' +
-                  '<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">PDF: ' + pdfLogs.length + '</span>' +
-                  '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">Test: ' + testLogs.length + (testLogs[0] && testLogs[0].s ? (' • ' + escapeHtml(testLogs[0].s)) : '') + '</span>' +
-                  '<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Video: ' + videoLogs.length + '</span>' +
+                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition">PDF: ' + pdfLogs.length + '</button>' +
+                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold transition">Test: ' + testLogs.length + (testLogs[0] && testLogs[0].s ? (' • ' + escapeHtml(testLogs[0].s)) : '') + '</button>' +
+                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold transition">Video: ' + videoLogs.length + '</button>' +
                 '</div>' +
                 '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition whitespace-nowrap">' +
                   '<span>Date-wise Details</span>' +
@@ -19978,7 +19979,8 @@
         }
         try {
           const reqMode = String((payload && payload.mode) || 'doubt');
-          const reqTimeout = (reqMode === 'daily_ca_live' || reqMode === 'mock_test' || reqMode === 'daily_gk') ? 90000 : 35000;
+          const hasImg = !!(payload && payload.imageBase64);
+          const reqTimeout = (hasImg || reqMode === 'daily_ca_live' || reqMode === 'mock_test' || reqMode === 'daily_gk') ? 90000 : 35000;
           const res = await fetchWithTimeout(workerUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
