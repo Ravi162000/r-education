@@ -1071,7 +1071,7 @@
 
   <!-- Footer -->
   <footer class="border-t border-slate-200 bg-white mt-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-24 sm:pb-24 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 sm:pr-64 pt-4 pb-28 sm:pb-12 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
       <div class="flex flex-col items-center sm:items-start gap-0.5 leading-snug">
         <span><strong>DR.Education</strong> &mdash; Government Exam Preparations Portal</span>
         <span class="whitespace-nowrap">Designed &amp; Developed: <strong class="font-semibold">Ravi Sigar</strong></span>
@@ -1844,7 +1844,7 @@
   </div>
 
   <!-- Floating Bottom-Right Quick Actions: AI Tutor + Student Doubt Chat -->
-  <div class="fixed bottom-5 right-4 sm:right-5 z-40 flex items-center gap-2">
+  <div class="fixed bottom-4 right-3 sm:bottom-5 sm:right-5 z-40 flex items-center gap-2" style="bottom: max(1rem, env(safe-area-inset-bottom, 0px));">
     <button id="btnOpenAiDoubtMenu" type="button" title="24x7 AI Doubt Solver" class="inline-flex items-center gap-1.5 px-3.5 py-3 rounded-full bg-gradient-to-r from-indigo-600 via-fuchsia-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm shadow-xl hover:shadow-2xl transition transform hover:scale-105">
       <span>&#10024;</span>
       <span>AI Tutor</span>
@@ -1858,7 +1858,7 @@
 
   <!-- Student Live Doubt Chat Modal (WhatsApp Group Style — Optimized for Phone & Tablet) -->
   <div id="chatDrawerModal" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs flex items-end justify-center sm:justify-end p-0 sm:p-4">
-    <div class="bg-[#efeae2] w-full max-w-full sm:max-w-md md:max-w-lg h-[88vh] sm:h-[640px] max-h-[92vh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-300 flex flex-col overflow-hidden animate-fade-in">
+    <div class="bg-[#efeae2] w-full max-w-full sm:max-w-md md:max-w-lg lg:max-w-xl h-[90dvh] sm:h-[82vh] sm:max-h-[700px] lg:h-[78vh] lg:max-h-[740px] max-h-[94dvh] sm:rounded-3xl rounded-t-3xl shadow-2xl border border-slate-300 flex flex-col overflow-hidden animate-fade-in">
       <!-- WhatsApp Group Header -->
       <div class="bg-[#075e54] text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0 shadow-sm">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -1870,6 +1870,9 @@
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="btnOpenAiFromChat" type="button" title="Ask 24x7 AI Tutor" class="px-2.5 py-1 rounded-lg bg-amber-400/95 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow-sm transition">&#10024; AI Tutor</button>
+          <button id="btnRefreshChat" type="button" title="Refresh Messages" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+          </button>
           <button id="btnChangeChatName" type="button" class="hidden px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition">Edit Name</button>
           <button id="closeChatModal" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition" title="Close Chat">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -1898,7 +1901,9 @@
               <option value="HSSC / CET">HSSC / CET</option>
               <option value="RRB NTPC">RRB NTPC</option>
               <option value="SSC">SSC CGL / CHSL</option>
+              <option value="__OTHER__">Other (Apna Exam Likhein)</option>
             </select>
+            <input id="chatExamCustomInput" type="text" maxlength="28" placeholder="Apna exam likhein (e.g. Delhi Police, Army GD)" class="hidden mt-2 w-full px-3.5 py-2 rounded-xl border border-emerald-400 bg-emerald-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
           <button type="submit" class="w-full py-2.5 rounded-xl bg-[#00a884] hover:bg-[#008f6f] text-white text-sm font-bold shadow-sm transition">
             Join Group Chat &rarr;
@@ -1914,7 +1919,10 @@
           </span>
         </div>
 
-        <div id="chatMessagesList" class="flex-1 overflow-y-auto px-3 py-2 space-y-2"></div>
+        <div id="chatMessagesList" class="flex-1 overflow-y-auto px-3 py-2 space-y-2 scroll-smooth"></div>
+        <button id="btnChatScrollBottom" type="button" title="Latest messages" class="hidden absolute bottom-20 right-4 z-30 w-9 h-9 rounded-full bg-white text-[#075e54] border border-slate-300 shadow-lg hover:bg-emerald-50 flex items-center justify-center transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+        </button>
 
         <!-- WhatsApp-Style Active Reply / Edit Context Bar -->
         <div id="chatContextBar" class="hidden bg-white border-t border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0">
@@ -11972,21 +11980,42 @@
       setAnnotationTool('hand');
 
       // === 4. WhatsApp-Style Live Study Group Chat Engine (Firebase RTDB + 24h Auto-Delete + Edit/Delete/Reply) ===
+      const STORAGE_KEY_CHAT_CACHE = 'r_edu_chat_cache_v1';
       let chatState = {
         profile: safeGet(STORAGE_KEY_CHAT_PROFILE, null),
-        messages: [],
+        messages: (function () {
+          try {
+            const c = safeGet(STORAGE_KEY_CHAT_CACHE, []);
+            return Array.isArray(c) ? c : [];
+          } catch (e) { return []; }
+        })(),
         isOpen: false,
         pollTimer: null,
         lastSeenCount: 0,
         activeMenuKey: null,
         editingMsg: null,   // { key, text }
         replyingMsg: null,  // { sender, text }
-        pendingPhotoDataUrl: ''
+        pendingPhotoDataUrl: '',
+        _lastRenderSig: '',
+        _lastShallowSig: undefined,
+        _isFetching: false
       };
 
       const SENDER_NAME_COLORS = [
         '#e53935', '#8e24aa', '#1e88e5', '#00897b', '#f4511e', '#6d4c41', '#3949ab', '#d81b60'
       ];
+
+      function normalizeChatName(name) {
+        return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      }
+
+      function isBroadcastChatMsg(item) {
+        if (!item) return true;
+        if (item.clientId === 'dr_edu_official_broadcast') return true;
+        if (item.tag === 'Official Alert') return true;
+        if (item.bcId) return true;
+        return false;
+      }
 
       function getSenderColor(name) {
         let h = 0;
@@ -12002,6 +12031,18 @@
         }
       }
       ensureChatClientId();
+
+      function syncAdminChatProfile() {
+        if (!state.isAdmin) return false;
+        const portalName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : '';
+        const adminName = portalName || (chatState.profile && chatState.profile.name) || 'Admin';
+        const existingId = (chatState.profile && chatState.profile.clientId)
+          ? chatState.profile.clientId
+          : ('u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
+        chatState.profile = { name: adminName, tag: 'Admin', clientId: existingId };
+        safeSet(STORAGE_KEY_CHAT_PROFILE, chatState.profile);
+        return true;
+      }
 
       function getChatApiBase() {
         const cfg = getCloudConfig();
@@ -12030,12 +12071,21 @@
         const headerInfo = document.getElementById('chatHeaderUserInfo');
         const btnEditName = document.getElementById('btnChangeChatName');
 
+        if (state.isAdmin) {
+          syncAdminChatProfile();
+          gate.classList.add('hidden');
+          room.classList.remove('hidden');
+          btnEditName.classList.add('hidden');
+          headerInfo.textContent = (chatState.profile.name || 'Admin') + ' (Admin)';
+          return;
+        }
+
         if (chatState.profile && chatState.profile.name) {
           ensureChatClientId();
           gate.classList.add('hidden');
           room.classList.remove('hidden');
           btnEditName.classList.remove('hidden');
-          headerInfo.textContent = chatState.profile.name + (state.isAdmin ? ' (Admin)' : (' • ' + (chatState.profile.tag || 'Student')));
+          headerInfo.textContent = chatState.profile.name + ' • ' + (chatState.profile.tag || 'Student');
         } else {
           gate.classList.remove('hidden');
           room.classList.add('hidden');
@@ -12045,28 +12095,88 @@
       }
 
       function isMyMessage(msg) {
-        if (!chatState.profile) return false;
-        if (msg.clientId && chatState.profile.clientId) {
+        if (!msg) return false;
+        const myRoleAdmin = !!state.isAdmin;
+        const msgRoleAdmin = !!msg.isAdmin;
+        if (myRoleAdmin !== msgRoleAdmin) return false;
+        const myActiveName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : '';
+        const myProfileName = (chatState.profile && chatState.profile.name) ? String(chatState.profile.name).trim() : '';
+        const nSender = normalizeChatName(msg.sender);
+        if (nSender) {
+          if (myProfileName && nSender === normalizeChatName(myProfileName)) return true;
+          if (myActiveName && nSender === normalizeChatName(myActiveName)) return true;
+        }
+        if (msg.clientId && chatState.profile && chatState.profile.clientId) {
           return msg.clientId === chatState.profile.clientId;
         }
-        return msg.sender === chatState.profile.name && (!!msg.isAdmin === !!state.isAdmin);
+        return false;
       }
 
-      function renderChatMessages(autoScroll) {
+      function formatChatDateLabel(ts) {
+        if (!ts) return '';
+        const d = new Date(Number(ts));
+        const now = new Date();
+        const todayKey = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate();
+        const dKey = d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+        if (dKey === todayKey) return 'Today';
+        const y = new Date(now.getTime() - 86400000);
+        const yKey = y.getFullYear() + '-' + y.getMonth() + '-' + y.getDate();
+        if (dKey === yKey) return 'Yesterday';
+        return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      }
+
+      function updateChatScrollBtn() {
+        const list = document.getElementById('chatMessagesList');
+        const btn = document.getElementById('btnChatScrollBottom');
+        if (!list || !btn) return;
+        const distFromBottom = list.scrollHeight - list.scrollTop - list.clientHeight;
+        if (distFromBottom > 140) btn.classList.remove('hidden');
+        else btn.classList.add('hidden');
+      }
+
+      function renderChatMessages(autoScroll, forceRender) {
         const list = document.getElementById('chatMessagesList');
         if (!list) return;
-        const wasNearBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 80;
-        list.innerHTML = '';
+        const visibleMsgs = (Array.isArray(chatState.messages) ? chatState.messages : []).filter(function (m) {
+          return !isBroadcastChatMsg(m);
+        });
+        const myKey = normalizeChatName((chatState.profile && chatState.profile.name) || (state.activeUser && state.activeUser.name) || '') + '_' + (state.isAdmin ? 'A' : 'S');
+        const renderSig = myKey + '|' + (chatState.activeMenuKey || '') + '|' + visibleMsgs.map(function (m) {
+          return m.key + ':' + (m.ts || 0) + ':' + (m.edited ? 1 : 0) + ':' + String(m.text || '').length + ':' + (m.imageData ? 1 : 0);
+        }).join(',');
 
-        if (!chatState.messages.length) {
+        const wasNearBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 100;
+        const prevScrollTop = list.scrollTop;
+
+        if (!forceRender && renderSig === chatState._lastRenderSig && list.childNodes.length > 0) {
+          if (autoScroll) list.scrollTop = list.scrollHeight;
+          updateChatScrollBtn();
+          return;
+        }
+        chatState._lastRenderSig = renderSig;
+
+        if (!visibleMsgs.length) {
           list.innerHTML =
             '<div class="text-center py-10 space-y-1.5">' +
-              '<div class="inline-block px-4 py-2 rounded-xl bg-white/90 text-xs font-semibold text-slate-600 shadow-xs">No messages yet — say Hi or ask your first doubt!</div>' +
+              '<div class="inline-block px-4 py-2 rounded-xl bg-white/90 text-xs font-semibold text-slate-600 shadow-xs">Abhi koi message nahi hai — pehla doubt ya Hi bhejein!</div>' +
             '</div>';
+          updateChatScrollBtn();
           return;
         }
 
-        chatState.messages.forEach(function (msg) {
+        const frag = document.createDocumentFragment();
+        let lastDateLabel = '';
+
+        visibleMsgs.forEach(function (msg) {
+          const dLabel = formatChatDateLabel(msg.ts);
+          if (dLabel && dLabel !== lastDateLabel) {
+            lastDateLabel = dLabel;
+            const dateDiv = document.createElement('div');
+            dateDiv.className = 'flex justify-center my-1.5';
+            dateDiv.innerHTML = '<span class="px-2.5 py-0.5 rounded-lg bg-white/90 text-[#54656f] text-[10px] font-bold shadow-xs border border-slate-200/70">' + escapeHtml(dLabel) + '</span>';
+            frag.appendChild(dateDiv);
+          }
+
           const mine = isMyMessage(msg);
           const canEdit = mine;
           const canDelete = mine || state.isAdmin;
@@ -12082,13 +12192,13 @@
           const adminTag = msg.isAdmin
             ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-extrabold uppercase">Admin</span>'
             : (msg.tag && msg.tag !== 'Student'
-              ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-semibold">' + escapeHtml(msg.tag) + '</span>'
+              ? '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[9px] font-semibold">' + escapeHtml(msg.tag) + '</span>'
               : '');
 
-          const replyQuoteHtml = (msg.replyTo && msg.replyTo.text)
+          const replyQuoteHtml = (msg.replyTo && (msg.replyTo.text || msg.replyTo.isPhoto))
             ? '<div class="mb-1.5 px-2.5 py-1.5 rounded-lg bg-black/5 border-l-4 border-[#00a884] text-[11px]">' +
                 '<div class="font-bold text-[#075e54] truncate">' + escapeHtml(msg.replyTo.sender || 'Student') + '</div>' +
-                '<div class="text-slate-600 truncate">' + escapeHtml(msg.replyTo.text) + '</div>' +
+                '<div class="text-slate-600 truncate">' + escapeHtml(msg.replyTo.text || 'Photo') + '</div>' +
               '</div>'
             : '';
 
@@ -12121,7 +12231,7 @@
                 : (msg.isAdmin ? '<div class="text-[10px] font-bold text-emerald-800 mb-0.5">You (Admin)</div>' : '')) +
               replyQuoteHtml +
               (msg.imageData
-                ? '<img data-chat-img="1" src="' + msg.imageData + '" alt="Question Photo" class="w-full max-w-[240px] max-h-60 object-cover rounded-xl mb-1.5 border border-black/10 cursor-zoom-in" />'
+                ? '<img data-chat-img="1" src="' + msg.imageData + '" alt="Question Photo" loading="lazy" class="w-full max-w-[240px] max-h-60 object-cover rounded-xl mb-1.5 border border-black/10 cursor-zoom-in" />'
                 : '') +
               (msg.text
                 ? '<p class="text-[13px] leading-snug break-words whitespace-pre-wrap">' + escapeHtml(msg.text) + '</p>'
@@ -12145,7 +12255,7 @@
 
           wrap.querySelector('[data-bubble="1"]').addEventListener('click', function () {
             chatState.activeMenuKey = (chatState.activeMenuKey === msg.key) ? null : msg.key;
-            renderChatMessages(false);
+            renderChatMessages(false, true);
           });
 
           const btnReply = wrap.querySelector('[data-act="reply"]');
@@ -12154,9 +12264,10 @@
               e.stopPropagation();
               chatState.activeMenuKey = null;
               chatState.editingMsg = null;
-              chatState.replyingMsg = { sender: msg.sender || 'Student', text: msg.text };
-              showChatContext('Replying to ' + (msg.sender || 'Student'), msg.text);
-              renderChatMessages(false);
+              const previewTxt = msg.text || (msg.imageData ? 'Photo' : '');
+              chatState.replyingMsg = { sender: msg.sender || 'Student', text: previewTxt, isPhoto: !!msg.imageData };
+              showChatContext('Replying to ' + (msg.sender || 'Student'), previewTxt);
+              renderChatMessages(false, true);
               document.getElementById('chatMessageInput').focus();
             });
           }
@@ -12167,12 +12278,12 @@
               e.stopPropagation();
               chatState.activeMenuKey = null;
               chatState.replyingMsg = null;
-              chatState.editingMsg = { key: msg.key, text: msg.text };
-              showChatContext('Editing message', msg.text);
+              chatState.editingMsg = { key: msg.key, text: msg.text || '' };
+              showChatContext('Editing message', msg.text || '');
               const inp = document.getElementById('chatMessageInput');
-              inp.value = msg.text;
+              inp.value = msg.text || '';
               inp.focus();
-              renderChatMessages(false);
+              renderChatMessages(false, true);
             });
           }
 
@@ -12187,7 +12298,10 @@
               }
               try {
                 await fetch(getChatApiBase() + '/' + encodeURIComponent(msg.key) + '.json', { method: 'DELETE' });
-                await fetchChatMessages(false);
+                chatState.messages = chatState.messages.filter(function (m) { return m.key !== msg.key; });
+                safeSet(STORAGE_KEY_CHAT_CACHE, chatState.messages.slice(-40));
+                renderChatMessages(false, true);
+                await fetchChatMessages(false, true);
                 showToast('Message deleted');
               } catch (err) {
                 showToast('Could not delete message');
@@ -12195,17 +12309,25 @@
             });
           }
 
-          list.appendChild(wrap);
+          frag.appendChild(wrap);
         });
+
+        list.innerHTML = '';
+        list.appendChild(frag);
 
         if (autoScroll || wasNearBottom) {
           list.scrollTop = list.scrollHeight;
+        } else {
+          list.scrollTop = prevScrollTop;
         }
+        updateChatScrollBtn();
       }
 
       const CHAT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours auto-delete
 
       async function fetchChatMessages(autoScroll, forceFull) {
+        if (chatState._isFetching && !forceFull) return;
+        chatState._isFetching = true;
         try {
           if (!forceFull && chatState._lastShallowSig !== undefined) {
             try {
@@ -12213,7 +12335,10 @@
               if (sh.ok) {
                 const keysObj = await sh.json();
                 const sig = keysObj ? Object.keys(keysObj).sort().join(',') : '';
-                if (sig === chatState._lastShallowSig) return;
+                if (sig === chatState._lastShallowSig) {
+                  if (chatState.isOpen) renderChatMessages(autoScroll, false);
+                  return;
+                }
               }
             } catch (e) {}
           }
@@ -12231,7 +12356,7 @@
               if (item && (item.text || item.imageData)) {
                 if (item.ts && (now - item.ts) >= CHAT_TTL_MS) {
                   expiredKeys.push(k);
-                } else {
+                } else if (!isBroadcastChatMsg(item)) {
                   arr.push(Object.assign({ key: k }, item));
                 }
               }
@@ -12253,6 +12378,14 @@
             });
           }
           chatState.messages = arr.slice(-80);
+          try {
+            safeSet(STORAGE_KEY_CHAT_CACHE, chatState.messages.slice(-40).map(function (m) {
+              if (m && m.imageData && m.imageData.length > 60000) {
+                return Object.assign({}, m, { imageData: '' });
+              }
+              return m;
+            }));
+          } catch (e) {}
 
           const badge = document.getElementById('chatUnreadBadge');
           if (typeof handleNewChatNotification === 'function') {
@@ -12263,12 +12396,28 @@
           } else if (chatState.isOpen) {
             chatState.lastSeenCount = chatState.messages.length;
             if (badge) badge.classList.add('hidden');
-            renderChatMessages(autoScroll);
+            renderChatMessages(autoScroll, forceFull);
           }
           if (chatState.lastSeenCount === 0) {
             chatState.lastSeenCount = chatState.messages.length;
           }
-        } catch (e) {}
+        } catch (e) {
+        } finally {
+          chatState._isFetching = false;
+        }
+      }
+
+      function syncChatCustomExamInput() {
+        const sel = document.getElementById('chatExamTagInput');
+        const custom = document.getElementById('chatExamCustomInput');
+        if (!sel || !custom) return;
+        if (sel.value === '__OTHER__') {
+          custom.classList.remove('hidden');
+          custom.required = true;
+        } else {
+          custom.classList.add('hidden');
+          custom.required = false;
+        }
       }
 
       function openChatDrawer() {
@@ -12276,10 +12425,13 @@
         document.getElementById('chatDrawerModal').classList.remove('hidden');
         document.getElementById('chatUnreadBadge').classList.add('hidden');
         updateChatProfileUI();
-        fetchChatMessages(true);
+        // Render cached messages IMMEDIATELY so chat never opens blank!
+        renderChatMessages(true, true);
+        // Always force a fresh sync when opening Doubt Chat
+        fetchChatMessages(true, true);
         if (chatState.pollTimer) clearInterval(chatState.pollTimer);
         chatState.pollTimer = setInterval(function () {
-          if (chatState.isOpen && document.visibilityState === 'visible') fetchChatMessages(false);
+          if (chatState.isOpen && document.visibilityState === 'visible') fetchChatMessages(false, false);
         }, 6000);
       }
 
@@ -12296,16 +12448,53 @@
 
       document.getElementById('btnOpenChat').addEventListener('click', openChatDrawer);
       document.getElementById('closeChatModal').addEventListener('click', closeChatDrawer);
+      const btnRefreshChat = document.getElementById('btnRefreshChat');
+      if (btnRefreshChat) {
+        btnRefreshChat.addEventListener('click', function () {
+          btnRefreshChat.classList.add('animate-spin');
+          fetchChatMessages(true, true).finally(function () {
+            setTimeout(function () { btnRefreshChat.classList.remove('animate-spin'); }, 350);
+          });
+        });
+      }
+      const chatListEl = document.getElementById('chatMessagesList');
+      if (chatListEl) {
+        chatListEl.addEventListener('scroll', updateChatScrollBtn, { passive: true });
+      }
+      const btnScrollBot = document.getElementById('btnChatScrollBottom');
+      if (btnScrollBot) {
+        btnScrollBot.addEventListener('click', function () {
+          const list = document.getElementById('chatMessagesList');
+          if (list) list.scrollTop = list.scrollHeight;
+          btnScrollBot.classList.add('hidden');
+        });
+      }
+      const chatExamSel = document.getElementById('chatExamTagInput');
+      if (chatExamSel) {
+        chatExamSel.addEventListener('change', syncChatCustomExamInput);
+      }
       document.getElementById('btnCancelChatContext').addEventListener('click', function () {
         if (chatState.editingMsg) document.getElementById('chatMessageInput').value = '';
         clearChatContext();
       });
 
       document.getElementById('btnChangeChatName').addEventListener('click', function () {
+        if (state.isAdmin) return;
+        const sel = document.getElementById('chatExamTagInput');
+        const custom = document.getElementById('chatExamCustomInput');
         if (chatState.profile) {
           document.getElementById('chatNameInput').value = chatState.profile.name || '';
-          document.getElementById('chatExamTagInput').value = chatState.profile.tag || 'Student';
+          const savedTag = chatState.profile.tag || 'Student';
+          const presets = ['Student', 'HSSC / CET', 'RRB NTPC', 'SSC'];
+          if (presets.indexOf(savedTag) >= 0) {
+            sel.value = savedTag;
+            if (custom) custom.value = '';
+          } else {
+            sel.value = '__OTHER__';
+            if (custom) custom.value = savedTag;
+          }
         }
+        syncChatCustomExamInput();
         document.getElementById('chatRoomView').classList.add('hidden');
         document.getElementById('chatNameGate').classList.remove('hidden');
       });
@@ -12313,7 +12502,9 @@
       document.getElementById('chatNameForm').addEventListener('submit', function (e) {
         e.preventDefault();
         const nm = document.getElementById('chatNameInput').value.trim();
-        const tg = document.getElementById('chatExamTagInput').value || 'Student';
+        const selVal = document.getElementById('chatExamTagInput').value || 'Student';
+        const customVal = (document.getElementById('chatExamCustomInput') ? document.getElementById('chatExamCustomInput').value.trim() : '');
+        const tg = (selVal === '__OTHER__') ? (customVal || 'Other') : selVal;
         if (!nm) return;
         const existingId = (chatState.profile && chatState.profile.clientId)
           ? chatState.profile.clientId
@@ -12321,12 +12512,14 @@
         chatState.profile = { name: nm, tag: tg, clientId: existingId };
         safeSet(STORAGE_KEY_CHAT_PROFILE, chatState.profile);
         updateChatProfileUI();
-        fetchChatMessages(true);
+        renderChatMessages(true, true);
+        fetchChatMessages(true, true);
         document.getElementById('chatMessageInput').focus();
       });
 
       document.getElementById('chatSendForm').addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (state.isAdmin) syncAdminChatProfile();
         if (!chatState.profile || !chatState.profile.name) {
           updateChatProfileUI();
           return;
@@ -12358,7 +12551,7 @@
             const payload = {
               sender: chatState.profile.name,
               clientId: chatState.profile.clientId,
-              tag: chatState.profile.tag || 'Student',
+              tag: state.isAdmin ? 'Admin' : (chatState.profile.tag || 'Student'),
               isAdmin: !!state.isAdmin,
               text: text,
               ts: Date.now()
@@ -12377,7 +12570,7 @@
               body: JSON.stringify(payload)
             });
             if (r.ok) {
-              await fetchChatMessages(true);
+              await fetchChatMessages(true, true);
             } else {
               showToast('Could not send message—check internet');
             }
@@ -13853,9 +14046,13 @@
         }
         if (ts > lastNotifiedChatTs) {
           lastNotifiedChatTs = ts;
-          const myName = (chatState.profile && chatState.profile.name) ? chatState.profile.name.trim().toLowerCase() : '';
+          if (typeof isBroadcastChatMsg === 'function' && isBroadcastChatMsg(latest)) return;
+          const myProfName = (chatState.profile && chatState.profile.name) ? normalizeChatName(chatState.profile.name) : '';
+          const myActName = (state.activeUser && state.activeUser.name) ? normalizeChatName(state.activeUser.name) : '';
           const senderName = String(latest.sender || 'Student').trim();
-          const isMine = myName && senderName.toLowerCase() === myName;
+          const nSender = normalizeChatName(senderName);
+          const sameRole = (!!latest.isAdmin === !!state.isAdmin);
+          const isMine = sameRole && nSender && ((myProfName && nSender === myProfName) || (myActName && nSender === myActName));
           if (!isMine && !chatState.isOpen) {
             triggerREduNotification(
               'Doubt Chat • ' + senderName,
@@ -24801,8 +24998,13 @@
           }
           const myKey = getCurrentFbUserKey();
           if (stuBadge) {
-            const hasReply = myKey && fbList.some(function (x) { return x && x.uKey === myKey && String(x.reply || '').trim(); });
-            if (hasReply) stuBadge.classList.remove('hidden');
+            const seenAt = Number(safeGet('r_edu_fb_reply_seen_at_v1_' + myKey, 0) || 0);
+            const hasUnreadReply = myKey && fbList.some(function (x) {
+              if (!x || x.uKey !== myKey || !String(x.reply || '').trim()) return false;
+              const repTs = Number(x.replyAt || x.updatedAt || x.createdAt || 0);
+              return repTs > seenAt;
+            });
+            if (hasUnreadReply) stuBadge.classList.remove('hidden');
             else stuBadge.classList.add('hidden');
           }
         }
@@ -24883,9 +25085,25 @@
           syncFbStarUI();
           syncFbTagUI();
           syncFbHelpTagUI();
+          const _fbMyKey = getCurrentFbUserKey();
+          if (_fbMyKey) {
+            const _maxRepTs = fbList.reduce(function (mx, x) {
+              if (x && x.uKey === _fbMyKey && String(x.reply || '').trim()) {
+                return Math.max(mx, Number(x.replyAt || x.updatedAt || x.createdAt || 0));
+              }
+              return mx;
+            }, Date.now());
+            safeSet('r_edu_fb_reply_seen_at_v1_' + _fbMyKey, Math.max(Date.now(), _maxRepTs));
+            updateFeedbackBadges();
+          }
           renderMyFeedbackHistory();
           m.classList.remove('hidden');
-          fetchFeedbackFromCloud();
+          fetchFeedbackFromCloud().then(function () {
+            if (_fbMyKey) {
+              safeSet('r_edu_fb_reply_seen_at_v1_' + _fbMyKey, Date.now());
+              updateFeedbackBadges();
+            }
+          });
         }
         function renderAdminFeedbackReportTable() {
           const tbody = document.getElementById('fbReportTableBody');
@@ -25419,5 +25637,278 @@
     </div>
   </div>
 
+
+  <!-- Cross-Device Per-Account Cloud Sync Engine (Instagram-Style Sync for Phone, Tablet & Laptop) -->
+  <script>
+    (function () {
+      const SYNC_KEYS = {
+        aiHistory: 'r_edu_ai_doubt_history_v1',
+        revisionFolder: 'r_edu_revision_folder_v1',
+        examTracker: 'r_edu_exam_tracker_v1',
+        readingProgress: 'r_edu_reading_progress_v1',
+        myTestAttempts: 'r_edu_my_test_attempts_v1',
+        chatProfile: 'r_edu_chat_profile_v1'
+      };
+      const SYNC_KEY_SET = new Set(Object.values(SYNC_KEYS));
+      const SYNC_META_PREFIX = 'r_edu_acct_sync_ts_v1_';
+
+      let _applyingCloud = false;
+      let _pushTimer = null;
+      let _lastSyncedUser = '';
+      let _syncInFlight = false;
+
+      function getSyncUserKey() {
+        try {
+          if (typeof state !== 'undefined' && state && state.activeUser && state.activeUser.name) {
+            const raw = String(state.activeUser.name).trim();
+            if (!raw) return '';
+            if (typeof normalizeUserKey === 'function') return normalizeUserKey(raw);
+            return raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+          }
+        } catch (e) {}
+        return '';
+      }
+
+      function getSyncEndpoint(uKey) {
+        try {
+          const cfg = (typeof getCloudConfig === 'function') ? getCloudConfig() : null;
+          if (!cfg || !cfg.firebaseUrl) return '';
+          return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_users/' + encodeURIComponent(uKey) + '/accountSync.json';
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function readJsonLocal(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return fallback;
+          return JSON.parse(raw);
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function writeJsonLocal(key, val) {
+        _applyingCloud = true;
+        try {
+          localStorage.setItem(key, JSON.stringify(val));
+        } catch (e) {
+        } finally {
+          _applyingCloud = false;
+        }
+      }
+
+      function compactAiHistory(arr) {
+        if (!Array.isArray(arr)) return [];
+        return arr.slice(-40).map(function (m) {
+          if (!m || typeof m !== 'object') return m;
+          const copy = Object.assign({}, m);
+          if (typeof copy.imageData === 'string' && copy.imageData.length > 40000) copy.imageData = '';
+          if (typeof copy.image === 'string' && copy.image.length > 40000) copy.image = '';
+          return copy;
+        });
+      }
+
+      function getLocalSyncSnapshot(uKey) {
+        const snap = {
+          updatedAt: Number(readJsonLocal(SYNC_META_PREFIX + uKey, 0) || 0) || Date.now(),
+          aiHistory: compactAiHistory(readJsonLocal(SYNC_KEYS.aiHistory, [])),
+          revisionFolder: readJsonLocal(SYNC_KEYS.revisionFolder, null),
+          examTracker: readJsonLocal(SYNC_KEYS.examTracker, null),
+          readingProgress: readJsonLocal(SYNC_KEYS.readingProgress, {}),
+          myTestAttempts: readJsonLocal(SYNC_KEYS.myTestAttempts, {}),
+          chatProfile: readJsonLocal(SYNC_KEYS.chatProfile, null),
+          fbReplySeenAt: Number(readJsonLocal('r_edu_fb_reply_seen_at_v1_' + uKey, 0) || 0)
+        };
+        return snap;
+      }
+
+      function mergeMaps(localMap, cloudMap) {
+        const out = Object.assign({}, (localMap && typeof localMap === 'object') ? localMap : {});
+        if (cloudMap && typeof cloudMap === 'object') {
+          Object.keys(cloudMap).forEach(function (k) {
+            const lv = out[k];
+            const cv = cloudMap[k];
+            if (lv === undefined || lv === null) {
+              out[k] = cv;
+            } else if (typeof cv === 'number' && typeof lv === 'number') {
+              out[k] = Math.max(lv, cv);
+            } else if (typeof cv === 'object' && typeof lv === 'object') {
+              const lTs = Number(lv.ts || lv.updatedAt || lv.page || 0);
+              const cTs = Number(cv.ts || cv.updatedAt || cv.page || 0);
+              out[k] = (cTs >= lTs) ? cv : lv;
+            } else {
+              out[k] = cv;
+            }
+          });
+        }
+        return out;
+      }
+
+      function hasMeaningfulData(v) {
+        if (v === null || v === undefined) return false;
+        if (Array.isArray(v)) return v.length > 0;
+        if (typeof v === 'object') return Object.keys(v).length > 0;
+        return !!v;
+      }
+
+      async function pushAccountSync(forceTs) {
+        const uKey = getSyncUserKey();
+        if (!uKey) return;
+        const url = getSyncEndpoint(uKey);
+        if (!url) return;
+        const now = forceTs || Date.now();
+        writeJsonLocal(SYNC_META_PREFIX + uKey, now);
+        const snap = getLocalSyncSnapshot(uKey);
+        snap.updatedAt = now;
+        try {
+          await fetch(url + '?print=silent', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(snap)
+          });
+        } catch (e) {}
+      }
+
+      function schedulePushAccountSync() {
+        if (_applyingCloud) return;
+        const uKey = getSyncUserKey();
+        if (!uKey) return;
+        const now = Date.now();
+        writeJsonLocal(SYNC_META_PREFIX + uKey, now);
+        if (_pushTimer) clearTimeout(_pushTimer);
+        _pushTimer = setTimeout(function () {
+          _pushTimer = null;
+          pushAccountSync(now);
+        }, 1200);
+      }
+
+      async function pullAndMergeAccountSync(isUserSwitch) {
+        const uKey = getSyncUserKey();
+        if (!uKey || _syncInFlight) return;
+        const url = getSyncEndpoint(uKey);
+        if (!url) return;
+        _syncInFlight = true;
+        try {
+          const r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+          if (!r.ok) return;
+          const cloud = await r.json();
+          const localTs = Number(readJsonLocal(SYNC_META_PREFIX + uKey, 0) || 0);
+
+          if (!cloud || typeof cloud !== 'object') {
+            // First time this account syncs from any device — seed cloud with current local data
+            await pushAccountSync(localTs || Date.now());
+            return;
+          }
+
+          const cloudTs = Number(cloud.updatedAt || 0);
+          const cloudIsNewer = isUserSwitch || (cloudTs > localTs);
+
+          // 1. Maps always merge cleanly (never lose reading progress or test attempts)
+          const mergedProg = mergeMaps(readJsonLocal(SYNC_KEYS.readingProgress, {}), cloud.readingProgress);
+          writeJsonLocal(SYNC_KEYS.readingProgress, mergedProg);
+          try { if (typeof state !== 'undefined' && state) state.readingProgress = mergedProg; } catch (e) {}
+
+          const mergedAttempts = mergeMaps(readJsonLocal(SYNC_KEYS.myTestAttempts, {}), cloud.myTestAttempts);
+          writeJsonLocal(SYNC_KEYS.myTestAttempts, mergedAttempts);
+          try { if (typeof myTestAttempts !== 'undefined') myTestAttempts = mergedAttempts; } catch (e) {}
+
+          // 2. Feedback reply read timestamp (highest wins so reading on phone clears '!' on tablet & laptop)
+          const localFbSeen = Number(readJsonLocal('r_edu_fb_reply_seen_at_v1_' + uKey, 0) || 0);
+          const cloudFbSeen = Number(cloud.fbReplySeenAt || 0);
+          if (cloudFbSeen > localFbSeen) {
+            writeJsonLocal('r_edu_fb_reply_seen_at_v1_' + uKey, cloudFbSeen);
+            try { if (typeof updateFeedbackBadges === 'function') updateFeedbackBadges(); } catch (e) {}
+          }
+
+          // 3. Lists & profile: take cloud when newer or on account switch or when local is empty
+          const localAi = readJsonLocal(SYNC_KEYS.aiHistory, []);
+          if (Array.isArray(cloud.aiHistory) && (cloudIsNewer || !hasMeaningfulData(localAi))) {
+            writeJsonLocal(SYNC_KEYS.aiHistory, cloud.aiHistory);
+            try { if (typeof aiDoubtMessages !== 'undefined') aiDoubtMessages = cloud.aiHistory; } catch (e) {}
+          }
+
+          const localRev = readJsonLocal(SYNC_KEYS.revisionFolder, null);
+          if (cloud.revisionFolder && (cloudIsNewer || !hasMeaningfulData(localRev))) {
+            writeJsonLocal(SYNC_KEYS.revisionFolder, cloud.revisionFolder);
+          }
+
+          const localTrk = readJsonLocal(SYNC_KEYS.examTracker, null);
+          if (cloud.examTracker && (cloudIsNewer || !hasMeaningfulData(localTrk))) {
+            writeJsonLocal(SYNC_KEYS.examTracker, cloud.examTracker);
+          }
+
+          const localChatProf = readJsonLocal(SYNC_KEYS.chatProfile, null);
+          if (cloud.chatProfile && cloud.chatProfile.name && (cloudIsNewer || !localChatProf || !localChatProf.name)) {
+            writeJsonLocal(SYNC_KEYS.chatProfile, cloud.chatProfile);
+            try {
+              if (typeof chatState !== 'undefined' && chatState) {
+                chatState.profile = cloud.chatProfile;
+                if (typeof updateChatProfileUI === 'function') updateChatProfileUI();
+                if (chatState.isOpen && typeof renderChatMessages === 'function') renderChatMessages(false, true);
+              }
+            } catch (e) {}
+          }
+
+          if (cloudTs > localTs) {
+            writeJsonLocal(SYNC_META_PREFIX + uKey, cloudTs);
+          } else if (localTs > cloudTs) {
+            await pushAccountSync(localTs);
+          }
+        } catch (e) {
+        } finally {
+          _syncInFlight = false;
+        }
+      }
+
+      // Hook localStorage.setItem to automatically push account changes to Firebase
+      try {
+        const origSetItem = localStorage.setItem.bind(localStorage);
+        localStorage.setItem = function (key, value) {
+          origSetItem(key, value);
+          if (!_applyingCloud && (SYNC_KEY_SET.has(key) || String(key).indexOf('r_edu_fb_reply_seen_at_v1_') === 0)) {
+            schedulePushAccountSync();
+          }
+        };
+      } catch (e) {}
+
+      function checkActiveUserAndSync() {
+        const uKey = getSyncUserKey();
+        if (!uKey) return;
+        const switched = (_lastSyncedUser && _lastSyncedUser !== uKey);
+        _lastSyncedUser = uKey;
+        pullAndMergeAccountSync(switched || false);
+      }
+
+      window.rEduForceAccountSync = function () { return pullAndMergeAccountSync(false); };
+      window.addEventListener('DOMContentLoaded', function () {
+        setTimeout(checkActiveUserAndSync, 900);
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') checkActiveUserAndSync();
+      });
+      async function fastCheckSyncTimestamp() {
+        const uKey = getSyncUserKey();
+        if (!uKey || _syncInFlight) return;
+        const url = getSyncEndpoint(uKey);
+        if (!url) return;
+        const tsUrl = url.replace(/\.json$/, '/updatedAt.json') + '?t=' + Date.now();
+        try {
+          const r = await fetch(tsUrl, { cache: 'no-store' });
+          if (!r.ok) return;
+          const cloudTs = Number(await r.json() || 0);
+          const localTs = Number(readJsonLocal(SYNC_META_PREFIX + uKey, 0) || 0);
+          if (cloudTs !== localTs) {
+            pullAndMergeAccountSync(false);
+          }
+        } catch (e) {}
+      }
+
+      setInterval(function () {
+        if (document.visibilityState === 'visible') fastCheckSyncTimestamp();
+      }, 5000);
+    })();
+  </script>
 </body>
 </html>
