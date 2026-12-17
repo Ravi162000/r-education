@@ -530,6 +530,15 @@
             <span>PDF Download Requests</span>
             <span id="adminDlReqBadge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-rose-700 text-[10px] font-black leading-none">0</span>
           </button>
+          <button id="btnHomeOpenFeedbackReport" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-600 text-white text-xs font-bold shadow-sm transition">
+            <span>&#11088;</span>
+            <span>Feedback Report</span>
+            <span id="adminFeedbackBadge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-violet-700 text-[10px] font-black leading-none">0</span>
+          </button>
+          <button id="btnHomeOpenFeedbackAdmin" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold shadow-sm transition">
+            <span>&#128172;</span>
+            <span>Feedback</span>
+          </button>
           <button id="btnHomeOpenBroadcastModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold shadow-sm transition">
             <span>&#128226;</span>
             Send Alert
@@ -543,6 +552,11 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             <span>My PDF Download Requests</span>
             <span id="studentDlApprovedBadge" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-300 text-slate-900 text-[10px] font-black leading-none">0</span>
+          </button>
+          <button id="btnHomeOpenFeedbackStudent" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
+            <span>&#11088;</span>
+            <span>Feedback</span>
+            <span id="studentFeedbackReplyBadge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-amber-800 text-[10px] font-black leading-none">!</span>
           </button>
         </div>
 
@@ -23957,8 +23971,8 @@
               '</div>' +
               '<p class="text-[10px] font-semibold text-amber-800 leading-snug mt-0.5">' +
                 (isHi
-                  ? ('ये प्रश्न कल' + (quizSrcDate ? ' (' + escapeHtml(quizSrcDate) + ')' : '') + ' की <strong>Today\'s Headlines</strong> पर आधारित हैं। कल <strong>2:00 AM</strong> के क्विज़ की तैयारी के लिए आज की हेडलाइंस रोज़ पढ़ें।')
-                  : ('These questions are based on yesterday\'s' + (quizSrcDate ? ' (' + escapeHtml(quizSrcDate) + ')' : '') + ' <strong>Today\'s Headlines</strong>. Read Today\'s Headlines daily to prepare for tomorrow\'s <strong>2:00 AM</strong> quiz.')) +
+                  ? ('ये प्रश्न कल' + (quizSrcDate ? ' (' + escapeHtml(quizSrcDate) + ')' : '') + ' की <strong>Today\'s Headlines</strong> पर आधारित हैं।')
+                  : ('These questions are based on yesterday\'s' + (quizSrcDate ? ' (' + escapeHtml(quizSrcDate) + ')' : '') + ' <strong>Today\'s Headlines</strong>.')) +
               '</p>' +
             '</div>' +
           '</div>';
@@ -24638,6 +24652,447 @@
         setTimeout(checkLiveRoleTransfer, 4000);
         setInterval(checkLiveRoleTransfer, 10000);
       })();
+
+      // === FEEDBACK SYSTEM (Student + Admin Box, Auto-Popup Until First Submit, Admin 3-Col Report & Direct Reply) ===
+      (function initFeedbackSystem() {
+        const FB_LOCAL_CACHE = 'r_edu_feedback_cache_v1';
+        const FB_DONE_PREFIX = 'r_edu_feedback_done_v1_';
+        const FB_DISMISS_KEY = 'r_edu_feedback_dismiss_at_v1';
+        const FB_STAR_LABELS = ['', 'Needs Improvement', 'Fair', 'Good', 'Very Good', 'Excellent!'];
+        let fbList = safeGet(FB_LOCAL_CACHE, []);
+        if (!Array.isArray(fbList)) fbList = [];
+        let fbSelectedStars = 0;
+        let fbSelectedTags = [];
+        let fbReportFilter = 'all';
+        let fbActiveReplyId = '';
+
+        function getFeedbackApiBase() {
+          const cfg = getCloudConfig();
+          return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_chat/feedback';
+        }
+        function getCurrentFbUserKey() {
+          return (state.activeUser && state.activeUser.name) ? normalizeUserKey(state.activeUser.name) : '';
+        }
+        function hasUserSubmittedFeedback(uKey) {
+          if (!uKey) return false;
+          if (safeGet(FB_DONE_PREFIX + uKey, false) === true) return true;
+          if (fbList.some(function (x) { return x && x.uKey === uKey; })) {
+            safeSet(FB_DONE_PREFIX + uKey, true);
+            return true;
+          }
+          return false;
+        }
+        function markUserFeedbackSubmitted(uKey) {
+          if (uKey) safeSet(FB_DONE_PREFIX + uKey, true);
+          safeSet('r_edu_feedback_done_any_v1', true);
+        }
+        function formatFbDate(ms) {
+          if (!ms) return '';
+          try {
+            return new Date(Number(ms)).toLocaleString('en-IN', {
+              day: '2-digit', month: 'short', year: 'numeric',
+              hour: '2-digit', minute: '2-digit', hour12: true
+            });
+          } catch (e) { return ''; }
+        }
+        function renderStarsHtml(n) {
+          const c = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
+          if (!c) return '<span class="text-[10px] text-slate-400">No rating</span>';
+          let s = '';
+          for (let i = 1; i <= 5; i++) {
+            s += '<span class="' + (i <= c ? 'text-amber-500' : 'text-slate-200') + '">&#9733;</span>';
+          }
+          return '<span class="text-xs leading-none tracking-tight">' + s + '</span>';
+        }
+        function syncFbStarUI() {
+          const row = document.getElementById('fbStarRow');
+          const lbl = document.getElementById('fbStarLabel');
+          if (row) {
+            row.querySelectorAll('[data-fb-star]').forEach(function (b) {
+              const v = parseInt(b.getAttribute('data-fb-star'), 10);
+              b.className = 'text-3xl leading-none transition hover:scale-110 ' + (v <= fbSelectedStars ? 'text-amber-400' : 'text-slate-300');
+            });
+          }
+          if (lbl) lbl.textContent = fbSelectedStars > 0 ? (fbSelectedStars + '/5 — ' + FB_STAR_LABELS[fbSelectedStars]) : 'Tap a star to rate';
+        }
+        function syncFbTagUI() {
+          const row = document.getElementById('fbTagRow');
+          if (!row) return;
+          row.querySelectorAll('[data-fb-tag]').forEach(function (b) {
+            const t = b.getAttribute('data-fb-tag');
+            const on = fbSelectedTags.indexOf(t) !== -1;
+            b.className = on
+              ? 'px-2.5 py-1 rounded-full text-[11px] font-bold border border-violet-600 bg-violet-600 text-white shadow-sm transition'
+              : 'px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 hover:bg-violet-50 hover:border-violet-300 transition';
+          });
+        }
+        function updateFeedbackBadges() {
+          const admBadge = document.getElementById('adminFeedbackBadge');
+          const stuBadge = document.getElementById('studentFeedbackReplyBadge');
+          const pendingCnt = fbList.filter(function (x) { return x && !String(x.reply || '').trim(); }).length;
+          if (admBadge) {
+            if (pendingCnt > 0) {
+              admBadge.textContent = String(pendingCnt);
+              admBadge.classList.remove('hidden');
+            } else {
+              admBadge.classList.add('hidden');
+            }
+          }
+          const myKey = getCurrentFbUserKey();
+          if (stuBadge) {
+            const hasReply = myKey && fbList.some(function (x) { return x && x.uKey === myKey && String(x.reply || '').trim(); });
+            if (hasReply) stuBadge.classList.remove('hidden');
+            else stuBadge.classList.add('hidden');
+          }
+        }
+        function renderMyFeedbackHistory() {
+          const wrap = document.getElementById('fbMyHistoryWrap');
+          const listEl = document.getElementById('fbMyHistoryList');
+          if (!wrap || !listEl) return;
+          const myKey = getCurrentFbUserKey();
+          const mine = fbList.filter(function (x) { return x && myKey && x.uKey === myKey; }).sort(function (a, b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+          if (!mine.length) {
+            wrap.classList.add('hidden');
+            listEl.innerHTML = '';
+            return;
+          }
+          wrap.classList.remove('hidden');
+          listEl.innerHTML = mine.map(function (it) {
+            const tagsH = Array.isArray(it.tags) && it.tags.length
+              ? '<div class="flex flex-wrap gap-1 mt-1">' + it.tags.map(function (t) { return '<span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[9.5px] font-bold">' + escapeHtml(t) + '</span>'; }).join('') + '</div>'
+              : '';
+            const repH = String(it.reply || '').trim()
+              ? '<div class="mt-1.5 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900"><strong>Admin Reply' + (it.replyBy ? ' (' + escapeHtml(it.replyBy) + ')' : '') + ':</strong> ' + escapeHtml(it.reply) + '</div>'
+              : '<div class="mt-1 text-[10px] text-slate-400 font-semibold">Awaiting Admin reply</div>';
+            return '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">' +
+              '<div class="flex items-center justify-between gap-2">' + renderStarsHtml(it.rating) + '<span class="text-[9.5px] text-slate-400">' + escapeHtml(formatFbDate(it.createdAt)) + '</span></div>' +
+              tagsH +
+              (it.message ? '<p class="text-[11px] text-slate-700 mt-1">' + escapeHtml(it.message) + '</p>' : '') +
+              repH +
+            '</div>';
+          }).join('');
+        }
+        async function fetchFeedbackFromCloud() {
+          if (navigator.onLine === false) return fbList;
+          try {
+            const r = await fetch(getFeedbackApiBase() + '.json?t=' + Date.now(), { cache: 'no-store' });
+            if (!r || !r.ok) return fbList;
+            const obj = await r.json();
+            const arr = [];
+            if (obj && typeof obj === 'object') {
+              Object.keys(obj).forEach(function (k) {
+                const it = obj[k];
+                if (it && typeof it === 'object') {
+                  arr.push(Object.assign({ id: k }, it));
+                }
+              });
+            }
+            arr.sort(function (a, b) { return Number(b.createdAt || 0) - Number(a.createdAt || 0); });
+            fbList = arr;
+            safeSet(FB_LOCAL_CACHE, fbList);
+            const myKey = getCurrentFbUserKey();
+            if (myKey && fbList.some(function (x) { return x && x.uKey === myKey; })) {
+              markUserFeedbackSubmitted(myKey);
+            }
+            updateFeedbackBadges();
+            renderMyFeedbackHistory();
+          } catch (e) {}
+          return fbList;
+        }
+        function openFeedbackSubmitModal() {
+          const m = document.getElementById('feedbackSubmitModal');
+          if (!m) return;
+          fbSelectedStars = 0;
+          fbSelectedTags = [];
+          const msgEl = document.getElementById('fbMessageInput');
+          const errEl = document.getElementById('fbFormError');
+          if (msgEl) msgEl.value = '';
+          if (errEl) errEl.classList.add('hidden');
+          syncFbStarUI();
+          syncFbTagUI();
+          renderMyFeedbackHistory();
+          m.classList.remove('hidden');
+          fetchFeedbackFromCloud();
+        }
+        function renderAdminFeedbackReportTable() {
+          const tbody = document.getElementById('fbReportTableBody');
+          if (!tbody) return;
+          const qEl = document.getElementById('fbReportSearchInput');
+          const q = qEl ? qEl.value.trim().toLowerCase() : '';
+          const total = fbList.length;
+          const rated = fbList.filter(function (x) { return Number(x.rating || 0) > 0; });
+          const avg = rated.length ? (rated.reduce(function (s, x) { return s + Number(x.rating || 0); }, 0) / rated.length).toFixed(1) : '0.0';
+          const repliedCnt = fbList.filter(function (x) { return String(x.reply || '').trim().length > 0; }).length;
+          const pendingCnt = total - repliedCnt;
+          const stT = document.getElementById('fbStatTotal');
+          const stA = document.getElementById('fbStatAvg');
+          const stP = document.getElementById('fbStatPending');
+          const stR = document.getElementById('fbStatReplied');
+          if (stT) stT.textContent = 'Total: ' + total;
+          if (stA) stA.innerHTML = 'Avg: ' + avg + ' &#9733;';
+          if (stP) stP.textContent = 'Pending: ' + pendingCnt;
+          if (stR) stR.textContent = 'Replied: ' + repliedCnt;
+          const fBar = document.getElementById('fbReportFilterBar');
+          if (fBar) {
+            fBar.querySelectorAll('[data-fbr-filter]').forEach(function (b) {
+              const f = b.getAttribute('data-fbr-filter');
+              b.className = (f === fbReportFilter)
+                ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-violet-600 text-white border-violet-600'
+                : 'px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
+            });
+          }
+          const rows = fbList.filter(function (x) {
+            if (!x) return false;
+            const hasRep = String(x.reply || '').trim().length > 0;
+            if (fbReportFilter === 'pending' && hasRep) return false;
+            if (fbReportFilter === 'replied' && !hasRep) return false;
+            if (!q) return true;
+            const hay = (String(x.name || '') + ' ' + String(x.role || '') + ' ' + String(x.addr || '') + ' ' + String(x.message || '') + ' ' + (Array.isArray(x.tags) ? x.tags.join(' ') : '') + ' ' + String(x.reply || '') + ' ' + String(x.rating || '')).toLowerCase();
+            return hay.indexOf(q) !== -1;
+          });
+          if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-slate-400 font-medium">No feedback found yet.</td></tr>';
+            return;
+          }
+          tbody.innerHTML = rows.map(function (it, idx) {
+            const roleTag = it.role === 'Admin'
+              ? '<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[9px] font-extrabold">Admin</span>'
+              : '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[9px] font-extrabold">Student</span>';
+            const tagsHtml = (Array.isArray(it.tags) && it.tags.length)
+              ? '<div class="flex flex-wrap gap-1 mb-1">' + it.tags.map(function (t) { return '<span class="px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-800 text-[9.5px] font-bold">' + escapeHtml(t) + '</span>'; }).join('') + '</div>'
+              : '';
+            const repText = String(it.reply || '').trim();
+            const repCard = repText
+              ? '<div class="mt-1.5 p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900"><strong>Reply' + (it.replyBy ? ' (' + escapeHtml(it.replyBy) + ')' : '') + ':</strong> ' + escapeHtml(repText) + (it.repliedAt ? '<div class="text-[9px] text-emerald-700 mt-0.5">' + escapeHtml(formatFbDate(it.repliedAt)) + '</div>' : '') + '</div>'
+              : '';
+            const isRepOpen = fbActiveReplyId === it.id;
+            const repEditor = isRepOpen
+              ? '<div class="mt-2 space-y-1.5">' +
+                  '<textarea data-fb-reply-input="' + escapeHtml(it.id) + '" rows="2" placeholder="Write your reply to ' + escapeHtml(it.name || 'user') + '..." class="w-full px-2.5 py-1.5 rounded-lg border border-violet-300 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none">' + escapeHtml(repText) + '</textarea>' +
+                  '<div class="flex items-center justify-end gap-1.5">' +
+                    '<button type="button" data-fb-reply-cancel="1" class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 text-[10px] font-bold">Cancel</button>' +
+                    '<button type="button" data-fb-reply-save="' + escapeHtml(it.id) + '" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-extrabold">Send Reply</button>' +
+                  '</div>' +
+                '</div>'
+              : '';
+            return '<tr class="' + (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50') + ' align-top">' +
+              '<td class="px-3 py-2.5 whitespace-nowrap">' +
+                '<div class="font-extrabold text-slate-900 flex items-center gap-1.5">' + escapeHtml(it.name || 'User') + ' ' + roleTag + '</div>' +
+                (it.addr ? '<div class="text-[10px] text-slate-500 mt-0.5 whitespace-normal max-w-[160px]">&#128205; ' + escapeHtml(it.addr) + '</div>' : '') +
+                '<div class="mt-1">' + renderStarsHtml(it.rating) + '</div>' +
+              '</td>' +
+              '<td class="px-3 py-2.5 min-w-[200px]">' +
+                tagsHtml +
+                (it.message ? '<div class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">' + escapeHtml(it.message) + '</div>' : (!tagsHtml ? '<div class="text-[11px] text-slate-400 italic">Rating submitted</div>' : '')) +
+                repCard +
+                repEditor +
+              '</td>' +
+              '<td class="px-3 py-2.5 text-right whitespace-nowrap">' +
+                '<div class="text-[10.5px] font-semibold text-slate-600">' + escapeHtml(formatFbDate(it.createdAt)) + '</div>' +
+                '<button type="button" data-fb-reply-open="' + escapeHtml(it.id) + '" class="mt-1.5 px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition ' + (repText ? 'bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100' : 'bg-violet-600 border-violet-600 text-white hover:bg-violet-700') + '">' + (repText ? 'Edit Reply' : 'Reply') + '</button>' +
+              '</td>' +
+            '</tr>';
+          }).join('');
+        }
+        function openAdminFeedbackReport() {
+          if (!state.isAdmin) return;
+          const m = document.getElementById('adminFeedbackReportModal');
+          if (!m) return;
+          fbActiveReplyId = '';
+          renderAdminFeedbackReportTable();
+          m.classList.remove('hidden');
+          fetchFeedbackFromCloud().then(function () { renderAdminFeedbackReportTable(); });
+        }
+
+        // Wire Home buttons
+        const bStu = document.getElementById('btnHomeOpenFeedbackStudent');
+        const bAdm = document.getElementById('btnHomeOpenFeedbackAdmin');
+        const bRep = document.getElementById('btnHomeOpenFeedbackReport');
+        if (bStu) bStu.addEventListener('click', openFeedbackSubmitModal);
+        if (bAdm) bAdm.addEventListener('click', openFeedbackSubmitModal);
+        if (bRep) bRep.addEventListener('click', openAdminFeedbackReport);
+
+        // Wire Feedback Submit Modal
+        const fbMod = document.getElementById('feedbackSubmitModal');
+        const fbClose = document.getElementById('btnCloseFeedbackModal');
+        const fbLater = document.getElementById('btnFeedbackMaybeLater');
+        const fbSubmit = document.getElementById('btnFeedbackSubmit');
+        function dismissFeedbackModal() {
+          if (fbMod) fbMod.classList.add('hidden');
+          safeSet(FB_DISMISS_KEY, Date.now());
+        }
+        if (fbClose) fbClose.addEventListener('click', dismissFeedbackModal);
+        if (fbLater) fbLater.addEventListener('click', dismissFeedbackModal);
+        if (fbMod) fbMod.addEventListener('click', function (ev) { if (ev.target === fbMod) dismissFeedbackModal(); });
+        const starRow = document.getElementById('fbStarRow');
+        if (starRow) starRow.addEventListener('click', function (ev) {
+          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-star]') : null;
+          if (!btn) return;
+          fbSelectedStars = parseInt(btn.getAttribute('data-fb-star'), 10) || 0;
+          syncFbStarUI();
+          const eEl = document.getElementById('fbFormError');
+          if (eEl) eEl.classList.add('hidden');
+        });
+        const tagRow = document.getElementById('fbTagRow');
+        if (tagRow) tagRow.addEventListener('click', function (ev) {
+          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-tag]') : null;
+          if (!btn) return;
+          const t = btn.getAttribute('data-fb-tag');
+          const ix = fbSelectedTags.indexOf(t);
+          if (ix >= 0) fbSelectedTags.splice(ix, 1);
+          else fbSelectedTags.push(t);
+          syncFbTagUI();
+          const eEl = document.getElementById('fbFormError');
+          if (eEl) eEl.classList.add('hidden');
+        });
+        if (fbSubmit) fbSubmit.addEventListener('click', async function () {
+          const msgEl = document.getElementById('fbMessageInput');
+          const errEl = document.getElementById('fbFormError');
+          const msg = msgEl ? msgEl.value.trim() : '';
+          if (!fbSelectedStars && !fbSelectedTags.length && !msg) {
+            if (errEl) errEl.classList.remove('hidden');
+            return;
+          }
+          if (errEl) errEl.classList.add('hidden');
+          const uName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : 'Guest';
+          const uKey = normalizeUserKey(uName) || 'guest';
+          const uAddr = (typeof getCurrentUserFormattedAddr === 'function') ? getCurrentUserFormattedAddr() : '';
+          const id = 'fb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          const item = {
+            id: id,
+            uKey: uKey,
+            name: uName,
+            role: state.isAdmin ? 'Admin' : 'Student',
+            addr: uAddr,
+            rating: fbSelectedStars,
+            tags: fbSelectedTags.slice(),
+            message: msg,
+            createdAt: Date.now(),
+            reply: '',
+            replyBy: '',
+            repliedAt: 0
+          };
+          fbSubmit.disabled = true;
+          fbSubmit.textContent = 'Submitting...';
+          try {
+            const url = getFeedbackApiBase() + '/' + encodeURIComponent(id) + '.json?print=silent';
+            const r = await fetch(url, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(item)
+            }).catch(function () { return null; });
+            if (!r || !r.ok) {
+              if (typeof queueOfflineSyncWrite === 'function') queueOfflineSyncWrite(url, 'PUT', item);
+            }
+            fbList.unshift(item);
+            safeSet(FB_LOCAL_CACHE, fbList);
+            markUserFeedbackSubmitted(uKey);
+            updateFeedbackBadges();
+            if (fbMod) fbMod.classList.add('hidden');
+            if (typeof showToast === 'function') showToast('Thank you! Your feedback has been submitted.');
+          } finally {
+            fbSubmit.disabled = false;
+            fbSubmit.textContent = 'Submit Feedback';
+          }
+        });
+
+        // Wire Admin Feedback Report Modal
+        const repMod = document.getElementById('adminFeedbackReportModal');
+        const repClose = document.getElementById('btnCloseFeedbackReportModal');
+        const repRef = document.getElementById('btnRefreshFeedbackReport');
+        const repSearch = document.getElementById('fbReportSearchInput');
+        const repFilterBar = document.getElementById('fbReportFilterBar');
+        const repBody = document.getElementById('fbReportTableBody');
+        if (repClose && repMod) repClose.addEventListener('click', function () { repMod.classList.add('hidden'); });
+        if (repMod) repMod.addEventListener('click', function (ev) { if (ev.target === repMod) repMod.classList.add('hidden'); });
+        if (repRef) repRef.addEventListener('click', function () {
+          repRef.textContent = '...';
+          fetchFeedbackFromCloud().then(function () {
+            repRef.textContent = 'Refresh';
+            renderAdminFeedbackReportTable();
+          });
+        });
+        if (repSearch) repSearch.addEventListener('input', renderAdminFeedbackReportTable);
+        if (repFilterBar) repFilterBar.addEventListener('click', function (ev) {
+          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-fbr-filter]') : null;
+          if (!btn) return;
+          fbReportFilter = btn.getAttribute('data-fbr-filter') || 'all';
+          renderAdminFeedbackReportTable();
+        });
+        if (repBody) repBody.addEventListener('click', async function (ev) {
+          const openB = ev.target && ev.target.closest ? ev.target.closest('[data-fb-reply-open]') : null;
+          if (openB) {
+            fbActiveReplyId = openB.getAttribute('data-fb-reply-open') || '';
+            renderAdminFeedbackReportTable();
+            return;
+          }
+          const canB = ev.target && ev.target.closest ? ev.target.closest('[data-fb-reply-cancel]') : null;
+          if (canB) {
+            fbActiveReplyId = '';
+            renderAdminFeedbackReportTable();
+            return;
+          }
+          const savB = ev.target && ev.target.closest ? ev.target.closest('[data-fb-reply-save]') : null;
+          if (savB) {
+            const rid = savB.getAttribute('data-fb-reply-save');
+            const inp = repBody.querySelector('[data-fb-reply-input="' + rid + '"]');
+            const repTxt = inp ? inp.value.trim() : '';
+            if (!repTxt) {
+              if (typeof showToast === 'function') showToast('Please write a reply first.');
+              return;
+            }
+            const admName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : 'Admin';
+            const patch = { reply: repTxt, replyBy: admName, repliedAt: Date.now() };
+            savB.disabled = true;
+            savB.textContent = 'Saving...';
+            try {
+              const r = await fetch(getFeedbackApiBase() + '/' + encodeURIComponent(rid) + '.json?print=silent', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(patch)
+              });
+              if (!r || !r.ok) throw new Error('Reply failed');
+              fbList = fbList.map(function (it) {
+                return (it && it.id === rid) ? Object.assign({}, it, patch) : it;
+              });
+              safeSet(FB_LOCAL_CACHE, fbList);
+              fbActiveReplyId = '';
+              updateFeedbackBadges();
+              renderAdminFeedbackReportTable();
+              if (typeof showToast === 'function') showToast('Reply sent successfully!');
+            } catch (e) {
+              if (typeof showToast === 'function') showToast('Reply failed (check internet).');
+              savB.disabled = false;
+              savB.textContent = 'Send Reply';
+            }
+          }
+        });
+
+        // Background sync badges on app load
+        setTimeout(function () { fetchFeedbackFromCloud(); }, 4500);
+
+        // Polite Auto-Popup Reminder (stops PERMANENTLY once user submits feedback even once!)
+        function anyMajorOverlayOpen() {
+          const ids = ['authGatewayModal', 'pdfReaderModal', 'mockTestRunnerModal', 'feedbackSubmitModal', 'adminFeedbackReportModal', 'adminUsersReportModal', 'dailyCaModal', 'aiTutorModal', 'doubtChatModal'];
+          return ids.some(function (id) {
+            const el = document.getElementById(id);
+            return el && !el.classList.contains('hidden');
+          });
+        }
+        setTimeout(function () {
+          setInterval(function () {
+            if (document.visibilityState === 'hidden') return;
+            const myKey = getCurrentFbUserKey();
+            if (!myKey) return;
+            if (hasUserSubmittedFeedback(myKey)) return;
+            if (anyMajorOverlayOpen()) return;
+            const lastDis = Number(safeGet(FB_DISMISS_KEY, 0) || 0);
+            if (lastDis > 0 && (Date.now() - lastDis) < 1200000) return; // 20 min polite cooldown
+            openFeedbackSubmitModal();
+          }, 45000);
+        }, 15000);
+      })();
+
     })();
 
     </script>
@@ -24669,6 +25124,119 @@
           <span class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-base font-black shadow-sm">&#128203;</span>
           <span class="text-[10px] font-bold text-slate-700">Copy</span>
         </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Feedback Submit / Auto-Popup Modal (Student + Admin) -->
+  <div id="feedbackSubmitModal" class="hidden fixed inset-0 z-[160] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-fade-in">
+      <div class="bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white px-4 py-3.5 flex items-start justify-between gap-2 shrink-0">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold leading-tight flex items-center gap-1.5"><span>&#11088;</span> We Value Your Feedback!</h3>
+          <p class="text-[11px] text-indigo-100 mt-1 leading-snug">Your feedback matters a lot to us and helps make DR.Education even better for every aspirant. Please rate your experience and share your suggestions below.</p>
+        </div>
+        <button id="btnCloseFeedbackModal" type="button" class="p-1 rounded-lg bg-white/15 hover:bg-white/25 text-white shrink-0 text-sm font-bold leading-none">&#10005;</button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-3.5 flex-1">
+        <!-- 5-Star Rating -->
+        <div class="rounded-xl bg-amber-50/70 border border-amber-200 p-3 text-center space-y-1.5">
+          <div class="text-[11px] font-extrabold text-amber-950">Rate Your Experience</div>
+          <div id="fbStarRow" class="flex items-center justify-center gap-1.5">
+            <button type="button" data-fb-star="1" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="1 star">&#9733;</button>
+            <button type="button" data-fb-star="2" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="2 stars">&#9733;</button>
+            <button type="button" data-fb-star="3" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="3 stars">&#9733;</button>
+            <button type="button" data-fb-star="4" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="4 stars">&#9733;</button>
+            <button type="button" data-fb-star="5" class="text-3xl leading-none transition hover:scale-110 text-slate-300" aria-label="5 stars">&#9733;</button>
+          </div>
+          <div id="fbStarLabel" class="text-[11px] font-bold text-amber-800">Tap a star to rate</div>
+        </div>
+
+        <!-- Quick Pre-Suggestions -->
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-extrabold text-slate-700">What would you like to suggest? (Select one or more)</div>
+          <div id="fbTagRow" class="flex flex-wrap gap-1.5">
+            <button type="button" data-fb-tag="More Mock Tests" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">More Mock Tests</button>
+            <button type="button" data-fb-tag="More PDF Notes" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">More PDF Notes</button>
+            <button type="button" data-fb-tag="Better AI Tutor" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Better AI Tutor</button>
+            <button type="button" data-fb-tag="More Video Classes" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">More Video Classes</button>
+            <button type="button" data-fb-tag="Hindi Medium Content" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Hindi Medium Content</button>
+            <button type="button" data-fb-tag="Faster App Speed" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Faster App Speed</button>
+            <button type="button" data-fb-tag="UI / Design" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">UI / Design</button>
+            <button type="button" data-fb-tag="Bug / Issue" class="px-2.5 py-1 rounded-full text-[11px] font-bold border border-slate-300 bg-slate-50 text-slate-700 transition">Bug / Issue</button>
+          </div>
+        </div>
+
+        <!-- Custom Message -->
+        <div class="space-y-1">
+          <label for="fbMessageInput" class="block text-[11px] font-extrabold text-slate-700">Your Feedback / Suggestion</label>
+          <textarea id="fbMessageInput" rows="3" maxlength="800" placeholder="Write your suggestion, feature request, or issue in your own words..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none"></textarea>
+        </div>
+
+        <div id="fbFormError" class="hidden text-[11px] font-bold text-rose-600">Please give a star rating, select a suggestion, or write a message.</div>
+
+        <div class="flex items-center gap-2 pt-0.5">
+          <button id="btnFeedbackMaybeLater" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition">Maybe Later</button>
+          <button id="btnFeedbackSubmit" type="button" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">Submit Feedback</button>
+        </div>
+
+        <!-- User's Own Past Feedback & Admin Replies -->
+        <div id="fbMyHistoryWrap" class="hidden pt-3 border-t border-slate-200 space-y-2">
+          <div class="text-[11px] font-extrabold text-slate-700">Your Previous Feedback &amp; Admin Replies</div>
+          <div id="fbMyHistoryList" class="space-y-2 max-h-40 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Feedback Report Modal (3 Columns: User | Feedback | Date & Reply) -->
+  <div id="adminFeedbackReportModal" class="hidden fixed inset-0 z-[155] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-fade-in">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-gradient-to-r from-violet-50 to-indigo-50">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center text-base shrink-0">&#11088;</div>
+          <div class="min-w-0">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Feedback Report</h3>
+            <p class="text-[11px] text-slate-500 truncate">User ratings, suggestions &amp; direct Admin replies</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnRefreshFeedbackReport" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition">Refresh</button>
+          <button id="btnCloseFeedbackReportModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-base font-bold leading-none">&#10005;</button>
+        </div>
+      </div>
+
+      <div class="p-3 sm:p-4 space-y-2.5 shrink-0 border-b border-slate-100">
+        <div class="flex flex-wrap items-center gap-1.5" id="fbReportStatsBar">
+          <span id="fbStatTotal" class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200 text-xs font-bold">Total: 0</span>
+          <span id="fbStatAvg" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">Avg: 0.0 &#9733;</span>
+          <span id="fbStatPending" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Pending: 0</span>
+          <span id="fbStatReplied" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Replied: 0</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="fbReportSearchInput" type="search" placeholder="Search by user, rating, tag, or feedback..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-violet-500" />
+          <div id="fbReportFilterBar" class="flex items-center gap-1">
+            <button type="button" data-fbr-filter="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-violet-600 text-white border-violet-600">All</button>
+            <button type="button" data-fbr-filter="pending" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-white text-slate-600 border-slate-300">Pending</button>
+            <button type="button" data-fbr-filter="replied" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border bg-white text-slate-600 border-slate-300">Replied</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-auto p-3 sm:p-4">
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead class="sticky top-0 bg-violet-700 text-white">
+              <tr>
+                <th class="px-3 py-2.5 font-bold whitespace-nowrap">User</th>
+                <th class="px-3 py-2.5 font-bold">Feedback</th>
+                <th class="px-3 py-2.5 font-bold whitespace-nowrap text-right">Date &amp; Reply</th>
+              </tr>
+            </thead>
+            <tbody id="fbReportTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
