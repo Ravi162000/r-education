@@ -1,5 +1,5 @@
-// DR.Education Offline App Shell Service Worker (Network-First + Safe Offline Fallback)
-const CACHE_NAME = 'dr-edu-shell-v1';
+// DR.Education Offline App Shell + Background Sync Service Worker
+const CACHE_NAME = 'dr-edu-shell-v2';
 const CORE_SHELL = ['./', './index.html'];
 const ALLOWED_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -8,6 +8,82 @@ const ALLOWED_CDN_HOSTS = [
   'fonts.googleapis.com',
   'fonts.gstatic.com'
 ];
+const BG_SYNC_DB = 'dr_edu_bg_sync_db';
+const BG_SYNC_STORE = 'pending_writes';
+const BG_SYNC_TAG = 'dr-edu-offline-sync';
+
+function openBgSyncDb() {
+  return new Promise(function (resolve, reject) {
+    try {
+      const req = indexedDB.open(BG_SYNC_DB, 1);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(BG_SYNC_STORE)) {
+          db.createObjectStore(BG_SYNC_STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+function getAllBgWrites() {
+  return openBgSyncDb().then(function (db) {
+    return new Promise(function (resolve, reject) {
+      const tx = db.transaction(BG_SYNC_STORE, 'readonly');
+      const req = tx.objectStore(BG_SYNC_STORE).getAll();
+      req.onsuccess = function () { resolve(Array.isArray(req.result) ? req.result : []); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }).catch(function () { return []; });
+}
+
+function deleteBgWrite(id) {
+  return openBgSyncDb().then(function (db) {
+    return new Promise(function (resolve) {
+      const tx = db.transaction(BG_SYNC_STORE, 'readwrite');
+      tx.objectStore(BG_SYNC_STORE).delete(id);
+      tx.oncomplete = function () { resolve(true); };
+      tx.onerror = function () { resolve(false); };
+    });
+  }).catch(function () { return false; });
+}
+
+async function flushBgSyncWrites() {
+  const items = await getAllBgWrites();
+  if (!items.length) return 0;
+  let failed = 0;
+  let synced = 0;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (!it || !it.url) {
+      if (it && it.id) await deleteBgWrite(it.id);
+      continue;
+    }
+    try {
+      const r = await fetch(it.url, {
+        method: it.method || 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(it.body)
+      });
+      if (r && r.ok) {
+        await deleteBgWrite(it.id);
+        synced++;
+      } else {
+        failed++;
+      }
+    } catch (e) {
+      failed++;
+    }
+  }
+  if (failed > 0) {
+    throw new Error('Pending offline writes remain: ' + failed);
+  }
+  return synced;
+}
 
 self.addEventListener('install', function (event) {
   self.skipWaiting();
@@ -36,6 +112,18 @@ self.addEventListener('activate', function (event) {
       return self.clients.claim();
     })
   );
+});
+
+self.addEventListener('sync', function (event) {
+  if (event && event.tag === BG_SYNC_TAG) {
+    event.waitUntil(flushBgSyncWrites());
+  }
+});
+
+self.addEventListener('message', function (event) {
+  if (event && event.data && event.data.type === 'FLUSH_BG_SYNC') {
+    event.waitUntil(flushBgSyncWrites().catch(function () {}));
+  }
 });
 
 self.addEventListener('fetch', function (event) {
