@@ -354,7 +354,7 @@
               Student (Read-Only)
             </span>
           </div>
-          <p class="text-xs text-slate-500 truncate">Government Exam Preparations</p>
+          <p class="text-[10.5px] sm:text-xs text-slate-500 leading-tight">Government Exam Preparations</p>
         </div>
       </div>
 
@@ -505,14 +505,11 @@
       </div>
 
 
-      <!-- Top Branded Card: Centered DR.Education Logo + Home Boxes -->
-      <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-7 shadow-xl space-y-5">
-        <div class="flex flex-col items-center justify-center">
-          <img data-dr-logo="1" src="" alt="DR.Education Logo" class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover shadow-2xl border-2 border-white/20 bg-white" />
-        </div>
+      <!-- Top Branded Card: Home Boxes & Quick Controls -->
+      <div class="rounded-3xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-4 sm:p-6 shadow-xl space-y-4">
 
         <!-- Admin Controls for Home Boxes + Quick Users Report (Visible ONLY in Admin Mode) -->
-        <div id="adminHomeControls" class="hidden flex flex-wrap items-center gap-2 pt-1 border-t border-white/10">
+        <div id="adminHomeControls" class="hidden grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
           <button id="btnAddHomeBox" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             Add Home Box
@@ -543,7 +540,7 @@
         </div>
 
         <!-- Student Personal PDF Download Requests Bar (Visible ONLY in Student Mode, exact same spot!) -->
-        <div id="studentHomeControls" class="hidden grid grid-cols-[1.32fr_1fr] gap-2 pt-1 border-t border-white/10">
+        <div id="studentHomeControls" class="hidden grid grid-cols-[1.32fr_1fr] gap-2">
           <button id="btnHomeOpenMyDownloadRequests" type="button" class="w-full inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-[10.5px] sm:text-xs font-bold leading-tight text-center shadow-sm transition">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
             <span>My Download Requests</span>
@@ -3658,18 +3655,16 @@
         <button id="btnClearStudentDlSearch" type="button" class="hidden absolute right-2 top-[11px] px-1.5 py-0.5 rounded text-[11px] font-bold text-slate-400 hover:text-slate-700">&#10005;</button>
       </div>
 
-      <div class="flex-1 overflow-auto mt-1.5 rounded-2xl border border-slate-300 bg-white shadow-inner">
-        <table class="w-full text-left border-collapse min-w-[540px]">
-          <thead class="sticky top-0 z-10 bg-emerald-700 text-white text-[11px] font-extrabold uppercase tracking-wide">
+      <div class="flex-1 overflow-y-auto overflow-x-hidden mt-1.5 rounded-2xl border border-slate-300 bg-white shadow-inner">
+        <table class="w-full text-left border-collapse table-fixed">
+          <thead class="sticky top-0 z-10 bg-emerald-700 text-white text-[10.5px] sm:text-[11px] font-extrabold uppercase tracking-wide">
             <tr>
-              <th class="px-2.5 py-2.5 border-r border-emerald-500/60 w-9 text-center">#</th>
-              <th class="px-3 py-2.5 border-r border-emerald-500/60">Name &amp; Exam / Subject</th>
-              <th class="px-3 py-2.5 border-r border-emerald-500/60">PDF &amp; Reason</th>
-              <th class="px-3 py-2.5 text-right">Status / Action</th>
+              <th class="px-3 py-2.5 border-r border-emerald-500/60">PDF &amp; Details</th>
+              <th class="px-2.5 py-2.5 w-[132px] sm:w-[160px] text-right">Status / Action</th>
             </tr>
           </thead>
           <tbody id="studentMyDlRequestsList" class="text-xs">
-            <tr><td colspan="4" class="px-4 py-8 text-center text-slate-400 font-medium">Loading your requests...</td></tr>
+            <tr><td colspan="2" class="px-4 py-8 text-center text-slate-400 font-medium">Loading your requests...</td></tr>
           </tbody>
         </table>
       </div>
@@ -22006,7 +22001,7 @@
 
         const filtered = stuDlActiveTab === 'pending' ? pendingList : (stuDlActiveTab === 'approved' ? approvedList : rejectedList);
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-xs text-slate-500 font-medium border-b border-slate-200">' + (q ? 'No matching requests found.' : ('No ' + escapeHtml(stuDlActiveTab) + ' requests found.')) + '</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="2" class="px-4 py-8 text-center text-xs text-slate-500 font-medium border-b border-slate-200">' + (q ? 'No matching requests found.' : ('No ' + escapeHtml(stuDlActiveTab) + ' requests found.')) + '</td></tr>';
           return;
         }
 
@@ -22036,24 +22031,20 @@
 
           let stuActionBtn = '';
           if (isApproved) {
-            stuActionBtn = '<div class="mt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold whitespace-nowrap shadow-sm transition">Download (1 Time)</button></div>';
+            stuActionBtn = '<div class="mt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] sm:text-[11px] font-extrabold shadow-sm transition">Download</button></div>';
           } else if (isUsed || isRejected) {
-            stuActionBtn = '<div class="mt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="px-2.5 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[11px] font-extrabold whitespace-nowrap transition">Request Again</button></div>';
+            stuActionBtn = '<div class="mt-1.5"><button type="button" data-studl-open-pdf="' + escapeHtml(r.pdfId || '') + '" data-studl-pkey="' + escapeHtml(r.pdfKey || '') + '" class="px-2 py-1 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-[10.5px] sm:text-[11px] font-extrabold transition">Request Again</button></div>';
           }
 
           return '<tr class="' + (idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70') + ' align-top">' +
-            '<td class="px-2.5 py-2.5 border-b border-r border-slate-200 text-center font-bold text-slate-400">' + (idx + 1) + '</td>' +
-            '<td class="px-3 py-2.5 border-b border-r border-slate-200">' +
-              '<div class="font-extrabold text-slate-900 leading-snug">' + escapeHtml(r.userName || stu.name || 'Student') + '</div>' +
-              '<div class="text-[10px] font-bold text-slate-500 mt-0.5">' + escapeHtml(r.examName || r.examId || 'General') + ' &bull; ' + escapeHtml(r.subjectName || 'Notes') + '</div>' +
-              '<div class="text-[9.5px] text-slate-400 mt-0.5">Req: ' + escapeHtml(reqDt || '-') + '</div>' +
-            '</td>' +
-            '<td class="px-3 py-2.5 border-b border-r border-slate-200 space-y-1">' +
-              '<div class="font-extrabold text-indigo-700 leading-snug">&#128196; ' + escapeHtml(r.pdfTitle || 'PDF') + '</div>' +
-              (r.reason ? '<div class="text-[11px] text-slate-600 italic">"' + escapeHtml(r.reason) + '"</div>' : '') +
+            '<td class="px-3 py-2.5 border-b border-r border-slate-200 space-y-0.5 break-words">' +
+              '<div class="font-extrabold text-indigo-700 leading-snug text-[11.5px] sm:text-xs">&#128196; ' + escapeHtml(r.pdfTitle || 'PDF') + '</div>' +
+              '<div class="text-[10px] font-bold text-slate-500">' + escapeHtml(r.examName || r.examId || 'General') + ' &bull; ' + escapeHtml(r.subjectName || 'Notes') + '</div>' +
+              (r.reason ? '<div class="text-[10.5px] text-slate-600 italic leading-snug">"' + escapeHtml(r.reason) + '"</div>' : '') +
+              '<div class="text-[9.5px] text-slate-400">Req: ' + escapeHtml(reqDt || '-') + '</div>' +
               rejReasonHtml +
             '</td>' +
-            '<td class="px-3 py-2.5 border-b border-slate-200 text-right whitespace-nowrap">' +
+            '<td class="px-2.5 py-2.5 border-b border-slate-200 text-right break-words">' +
               pill +
               footInfo +
               stuActionBtn +
@@ -22064,7 +22055,7 @@
 
       async function loadStudentMyDownloadRequestsList() {
         const listEl = document.getElementById('studentMyDlRequestsList');
-        if (listEl) listEl.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-xs text-slate-400">Loading your requests...</td></tr>';
+        if (listEl) listEl.innerHTML = '<tr><td colspan="2" class="px-4 py-8 text-center text-xs text-slate-400">Loading your requests...</td></tr>';
         const stu = getCurrentStudentIdentity();
         // STRICTLY PERSONAL & ULTRA-LIGHT: fetches ONLY this student's own node (~300 bytes)!
         stuDlCachedMine = await fetchStudentOwnDlRequests(stu.uKey);
@@ -24910,7 +24901,7 @@
             return hay.indexOf(q) !== -1;
           });
           if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="3" class="px-4 py-8 text-center text-slate-400 font-medium">No feedback found yet.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="2" class="px-4 py-8 text-center text-slate-400 font-medium">No feedback found yet.</td></tr>';
             return;
           }
           tbody.innerHTML = rows.map(function (it, idx) {
@@ -24948,11 +24939,11 @@
                 tagsHtml +
                 (it.message ? '<div class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">' + escapeHtml(it.message) + '</div>' : (!tagsHtml ? '<div class="text-[11px] text-slate-400 italic">' + (it.type === 'help' ? 'Question submitted' : 'Rating submitted') + '</div>' : '')) +
                 repCard +
+                '<div class="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">' +
+                  '<span class="text-[10px] font-semibold text-slate-500">' + escapeHtml(formatFbDate(it.createdAt)) + '</span>' +
+                  '<button type="button" data-fb-reply-open="' + escapeHtml(it.id) + '" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition ' + (repText ? 'bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100' : 'bg-violet-600 border-violet-600 text-white hover:bg-violet-700') + '">' + (repText ? 'Edit Reply' : 'Reply') + '</button>' +
+                '</div>' +
                 repEditor +
-              '</td>' +
-              '<td class="px-3 py-2.5 text-right whitespace-nowrap">' +
-                '<div class="text-[10.5px] font-semibold text-slate-600">' + escapeHtml(formatFbDate(it.createdAt)) + '</div>' +
-                '<button type="button" data-fb-reply-open="' + escapeHtml(it.id) + '" class="mt-1.5 px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition ' + (repText ? 'bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100' : 'bg-violet-600 border-violet-600 text-white hover:bg-violet-700') + '">' + (repText ? 'Edit Reply' : 'Reply') + '</button>' +
               '</td>' +
             '</tr>';
           }).join('');
@@ -25390,7 +25381,6 @@
               <tr>
                 <th class="px-3 py-2.5 font-bold whitespace-nowrap">User</th>
                 <th class="px-3 py-2.5 font-bold">Feedback / Question</th>
-                <th class="px-3 py-2.5 font-bold whitespace-nowrap text-right">Date &amp; Reply</th>
               </tr>
             </thead>
             <tbody id="fbReportTableBody" class="divide-y divide-slate-200 bg-white"></tbody>
