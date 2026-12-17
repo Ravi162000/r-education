@@ -535,10 +535,6 @@
             <span>Feedback &amp; Help Report</span>
             <span id="adminFeedbackBadge" class="hidden px-1.5 py-0.5 rounded-full bg-white text-violet-700 text-[10px] font-black leading-none">0</span>
           </button>
-          <button id="btnHomeOpenFeedbackAdmin" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold shadow-sm transition">
-            <span>&#128172;</span>
-            <span>Feedback &amp; Help</span>
-          </button>
           <button id="btnHomeOpenBroadcastModal" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-700 text-white text-xs font-bold shadow-sm transition">
             <span>&#128226;</span>
             Send Alert
@@ -547,15 +543,15 @@
         </div>
 
         <!-- Student Personal PDF Download Requests Bar (Visible ONLY in Student Mode, exact same spot!) -->
-        <div id="studentHomeControls" class="hidden grid grid-cols-2 gap-2 pt-1 border-t border-white/10">
-          <button id="btnHomeOpenMyDownloadRequests" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-[11px] sm:text-xs font-bold shadow-sm transition whitespace-nowrap overflow-hidden">
+        <div id="studentHomeControls" class="hidden grid grid-cols-[1.32fr_1fr] gap-2 pt-1 border-t border-white/10">
+          <button id="btnHomeOpenMyDownloadRequests" type="button" class="w-full inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-[10.5px] sm:text-xs font-bold leading-tight text-center shadow-sm transition">
             <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            <span class="truncate">My Download Requests</span>
+            <span>My Download Requests</span>
             <span id="studentDlApprovedBadge" class="hidden shrink-0 px-1.5 py-0.5 rounded-full bg-emerald-300 text-slate-900 text-[10px] font-black leading-none">0</span>
           </button>
-          <button id="btnHomeOpenFeedbackStudent" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] sm:text-xs font-bold shadow-sm transition whitespace-nowrap overflow-hidden">
+          <button id="btnHomeOpenFeedbackStudent" type="button" class="w-full inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[10.5px] sm:text-xs font-bold leading-tight text-center shadow-sm transition">
             <span class="shrink-0">&#128172;</span>
-            <span class="truncate">Feedback &amp; Help</span>
+            <span>Feedback &amp; Help</span>
             <span id="studentFeedbackReplyBadge" class="hidden shrink-0 px-1.5 py-0.5 rounded-full bg-white text-amber-800 text-[10px] font-black leading-none">!</span>
           </button>
         </div>
@@ -1077,11 +1073,11 @@
 
   <!-- Footer -->
   <footer class="border-t border-slate-200 bg-white mt-10">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-20 sm:pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-24 sm:pb-24 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
       <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
         <span><strong>DR.Education</strong> &mdash; Government Exam Preparations Portal</span>
         <span class="hidden sm:inline text-slate-300">|</span>
-        <span>Designed &amp; Developed by <strong class="font-semibold">Ravi Siger</strong></span>
+        <span>Designed &amp; Developed by <strong class="font-semibold">Ravi Sigar &amp; Davinder Sigar</strong></span>
       </div>
       <span id="footerAccessNote">Read-only mode active for students. Admin login required for uploads.</span>
     </div>
@@ -15508,12 +15504,13 @@
               '</div>';
             }).join('');
 
+            const todayActObj = byDate[todayDateKey] || { pdf: [], test: [], video: [] };
             activityHtml =
               '<div>' +
                 '<div class="flex items-center gap-1 flex-wrap mb-1">' +
-                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition">PDF: ' + pdfLogs.length + '</button>' +
-                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold transition">Test: ' + testLogs.length + '</button>' +
-                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold transition">Video: ' + videoLogs.length + '</button>' +
+                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold transition" title="Today PDF count">PDF: ' + todayActObj.pdf.length + '</button>' +
+                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-[10px] font-bold transition" title="Today Test count">Test: ' + todayActObj.test.length + '</button>' +
+                  '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold transition" title="Today Video count">Video: ' + todayActObj.video.length + '</button>' +
                 '</div>' +
                 '<button type="button" data-toggle-pdfact="' + actPanelId + '" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold transition whitespace-nowrap">' +
                   '<span>Date-wise Details</span>' +
@@ -20017,18 +20014,18 @@
       }
 
       const AUTO_DAILY_REMINDERS = [
-        { hint: 'Midnight quick 5-min PDF Notes static GK revision before sleep', title: '🌙 Night Quick PDF Recap', body: 'Sone se pehle PDF Notes section se 5 minute ka Static GK revision zaroor karein — SSC/HSSC me direct sawal aate hain!' },
-        { hint: 'Late night calm study plan using PDF Notes & My Revision', title: '✨ Kal Ka Study Plan Ready?', body: 'Kal ke liye PDF Notes se 1 Maths aur 1 GK topic fix kar lein — roz ki chhoti planning bada result laati hai.' },
-        { hint: 'Early dawn 4 AM - 6 AM Brahmamuhurta PDF Notes focus study boost', title: '🌅 Early Bird PDF Study Boost', body: 'Subah ka shaant samay padhai ke liye best hota hai! Abhi PDF Notes open karke 1 topic ya Haryana GK revise karein.' },
-        { hint: 'Morning 6 AM - 8 AM Daily Current Affairs headlines & 10Q Daily Quiz rank check', title: '📰 Morning Current Affairs & Quiz', body: 'Aaj ki Daily Current Affairs headlines padhein aur 10Q Daily Quiz dekar apne Marks aur Live Rank check karein!' },
-        { hint: 'Morning 8 AM - 10 AM Maths & Reasoning PDF Notes + AI Tutor doubt solving', title: '🧮 Maths & Reasoning PDF Practice', body: 'PDF Notes se Maths & Reasoning revise karein — kisi bhi sawal me atkein to 24x7 AI Tutor me photo ya text bhej kar solution paayein!' },
-        { hint: 'Mid-morning 10 AM - 12 PM Haryana GK & India GK PDF Notes booster', title: '📚 Haryana & India GK PDF Booster', body: 'DR.Education ke PDF Notes section me important GK PDFs ready hain — 10 min nikaal kar revise karein!' },
-        { hint: 'Noon 12 PM - 2 PM 10Q Daily Quiz attempt & live leaderboard rank check', title: '⚡ Aaj Ka 10Q Daily Quiz Lagaya?', body: 'Dopahar ke break me Daily Current Affairs ka 10Q Daily Quiz zaroor dein aur dekhein aapke kitne marks aur kaunsi rank aayi!' },
-        { hint: 'Afternoon 2 PM - 4 PM PDF Notes deep study & 24x7 AI Tutor concept clarity', title: '📖 Afternoon PDF & AI Tutor Session', body: 'Kisi ek weak topic ke PDF Notes padhein aur agar koi concept samajh na aaye to turant AI Tutor se pooch kar pakka kar lein!' },
-        { hint: 'Evening 4 PM - 6 PM 10Q Daily Quiz & Leaderboard Rank challenge', title: '🏆 Evening Daily Quiz Rank Challenge', body: 'Shaam ko 10Q Daily Quiz attempt karke apni taiyari parkhein aur Live Rank leaderboard me Top par aane ki koshish karein!' },
-        { hint: 'Evening 6 PM - 8 PM 24x7 AI Tutor doubt solving & formula revision', title: '✨ AI Tutor se Doubts Clear Karein', body: 'Koi bhi Maths, Reasoning ya GK ka doubt atka ho to abhi 24x7 AI Tutor me photo click karke ya likh kar clear kar lein!' },
-        { hint: 'Night 8 PM - 10 PM PDF Notes revision, Daily Quiz & Study Streak completion', title: '🔥 Daily Streak Complete Karein', body: 'Din khatam hone se pehle 1 PDF Notes revise karein ya 10Q Daily Quiz dekar apni Daily Study Streak save rakhein!' },
-        { hint: 'Late evening 10 PM - 12 AM calm PDF revision & exam tracker motivation', title: '🎯 Aaj Ki Mehnat Kal Ka Selection', body: 'Aaj jo PDF Notes aur Current Affairs padhe hain unka 5-minute quick recap zaroor karein — consistency hi selection dilati hai!' }
+        { hint: 'Midnight quick 5-min Daily Current Affairs headlines recap & PDF Notes GK revision before sleep', title: '🌙 Night Headlines & PDF Recap', body: 'Sone se pehle Daily Current Affairs ki 10 headlines aur PDF Notes se 5 minute ka Static GK revision zaroor karein — SSC/HSSC me direct sawal aate hain!' },
+        { hint: 'Late night reminder about Daily 2 AM Current Affairs Quiz & PDF Notes planning', title: '⚡ 2 AM Daily Quiz Taiyari Ready?', body: 'Kal subah 2 AM naya 10Q Daily Quiz aayega! Aaj ki headlines padh lein aur kal ke liye PDF Notes se 1 Maths/GK topic fix kar lein.' },
+        { hint: 'Early dawn 4 AM - 6 AM Fresh Daily Current Affairs & 10Q Quiz + PDF Notes study boost', title: '🌅 Fresh Daily Quiz & PDF Boost', body: 'Subah ki fresh Current Affairs headlines aur naya 10Q Daily Quiz live hai! Abhi Quiz dein aur PDF Notes se Haryana GK revise karein.' },
+        { hint: 'Morning 6 AM - 8 AM Daily Current Affairs headlines & 10Q Daily Quiz live rank check', title: '📰 Aaj Ka Current Affairs & Quiz', body: 'Aaj ki Top Headlines padhein aur sirf 2 minute me 10Q Daily Quiz dekar apne Marks aur Live Rank check karein!' },
+        { hint: 'Morning 8 AM - 10 AM Maths & Reasoning PDF Notes + AI Tutor photo scan doubt solving', title: '🧮 PDF Notes & AI Tutor Practice', body: 'PDF Notes se Maths & Reasoning padhein — kisi bhi sawal me atkein to AI Tutor me photo scan ya text bhej kar turant solution paayein!' },
+        { hint: 'Mid-morning 10 AM - 12 PM Daily Quiz live rank alert & Haryana/India GK PDF Notes booster', title: '🏆 Daily Quiz Rank Dekha Kya?', body: 'Baaki students 10Q Daily Quiz me apni rank bana rahe hain! Aap bhi abhi quiz attempt karein aur GK PDF Notes revise karein.' },
+        { hint: 'Noon 12 PM - 2 PM 10Q Daily Quiz attempt & live leaderboard challenge', title: '⚡ Sirf 2 Min: 10Q Daily Quiz!', body: 'Dopahar ke break me Daily Current Affairs ka 10Q Daily Quiz zaroor lagayein — marks aur Live Rank turant dekhein!' },
+        { hint: 'Afternoon 2 PM - 4 PM PDF Notes deep study & 24x7 AI Tutor concept clarity', title: '📖 PDF Notes + AI Tutor Session', body: 'Kisi ek weak topic ke PDF Notes open karein aur agar koi concept samajh na aaye to turant AI Tutor se pooch kar pakka kar lein!' },
+        { hint: 'Evening 4 PM - 6 PM Daily Current Affairs & 10Q Daily Quiz Leaderboard Rank challenge', title: '🔥 Evening Daily Quiz Challenge', body: 'Shaam ko Daily Current Affairs & 10Q Daily Quiz dekar Live Rank leaderboard me Top par aane ki koshish karein!' },
+        { hint: 'Evening 6 PM - 8 PM 24x7 AI Tutor doubt solving & Daily Quiz quick check', title: '✨ AI Tutor se Doubts Clear Karein', body: 'Maths, Reasoning ya GK ka koi doubt atka ho to AI Tutor me photo scan ya type karein — aur aaj ka 10Q Daily Quiz miss mat karein!' },
+        { hint: 'Night 8 PM - 10 PM Daily Quiz completion, PDF Notes revision & Study Streak saver', title: '🎯 Daily Quiz & Streak Bachayein!', body: 'Din khatam hone se pehle aaj ka 10Q Daily Quiz aur 1 PDF Notes padh kar apni Daily Study Streak save rakhein!' },
+        { hint: 'Late evening 10 PM - 12 AM Current Affairs headlines & PDF Notes calm recap', title: '🌙 Aaj Ki Mehnat Kal Ka Selection', body: 'Aaj ki Daily Current Affairs headlines aur PDF Notes ka 5-minute quick recap karein — roz ki consistency hi selection dilati hai!' }
       ];
 
       function getBroadcastApiBase() {
@@ -20321,7 +20318,7 @@
               let alertBody = fallbackPick.body;
               if (nowDt.getHours() >= 6 && nowDt.getHours() <= 22 && drAiConfig && drAiConfig.workerUrl && typeof callDrEducationAi === 'function') {
                 try {
-                  const aiHint = fallbackPick.hint + ' | ONLY promote PDF Notes, AI Tutor, Daily Current Affairs, 10Q Daily Quiz (Marks/Rank) or Streak. NEVER mention Video Classes or Mock Tests. Slot ' + (slotIdx + 1) + '/12';
+                  const aiHint = fallbackPick.hint + ' | Prioritize promoting Daily Current Affairs & 10Q Daily Quiz (Marks & Live Rank) along with PDF Notes and AI Tutor (photo scan/doubt solving). STRICTLY NEVER mention Video Classes or Mock Tests (they are currently closed). Slot ' + (slotIdx + 1) + '/12';
                   const aiResp = await callDrEducationAi({ mode: 'broadcast_draft', hint: aiHint });
                   if (aiResp && aiResp.ok && aiResp.title && aiResp.body) {
                     alertTitle = aiResp.title;
@@ -20691,11 +20688,14 @@
         const box = document.getElementById('aiDoubtMessagesBox');
         if (!box) return;
         if (!aiDoubtMessages.length) {
+          const aiUserName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : '';
+          const aiGreetTitle = aiUserName ? ('Namaste ' + escapeHtml(aiUserName) + '!') : 'Namaste!';
           box.innerHTML =
             '<div class="rounded-2xl bg-white border border-indigo-100 p-4 text-center space-y-1.5 shadow-sm">' +
               '<div class="text-2xl">&#10024;</div>' +
-              '<div class="text-sm font-extrabold text-slate-800">Namaste! DR.Education AI Tutor</div>' +
-              '<div class="text-xs text-slate-500">English, Hindi ya Hinglish me koi bhi sawal likho ya left side <strong>Scan</strong> icon se photo bhejo — bilkul Gemini jaisa turant aur clear jawab milega!</div>' +
+              '<div class="text-sm sm:text-base font-extrabold text-slate-900">' + aiGreetTitle + '</div>' +
+              '<div class="text-xs font-bold text-indigo-600">Welcome to DR.Education AI Tutor</div>' +
+              '<div class="text-xs text-slate-500 pt-0.5">English, Hindi ya Hinglish me koi bhi sawal likho ya left side <strong>Scan</strong> icon se photo bhejo.</div>' +
             '</div>';
           return;
         }
