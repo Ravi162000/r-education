@@ -1864,7 +1864,7 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <img data-dr-logo="1" src="" alt="DR.Education Group" class="w-9 h-9 rounded-full object-cover border border-white/30 shrink-0 max-w-full h-auto" />
           <div class="min-w-0">
-            <h3 class="text-sm font-bold truncate">DR.Education Study Group</h3>
+            <h3 class="text-sm font-bold truncate"><span class="sm:hidden">Study Group</span><span class="hidden sm:inline">DR.Education Study Group</span></h3>
             <p id="chatHeaderUserInfo" class="text-[11px] text-emerald-100 truncate">Students &amp; Admin Live Group</p>
           </div>
         </div>
@@ -12142,7 +12142,7 @@
         });
         const myKey = normalizeChatName((chatState.profile && chatState.profile.name) || (state.activeUser && state.activeUser.name) || '') + '_' + (state.isAdmin ? 'A' : 'S');
         const renderSig = myKey + '|' + (chatState.activeMenuKey || '') + '|' + visibleMsgs.map(function (m) {
-          return m.key + ':' + (m.ts || 0) + ':' + (m.edited ? 1 : 0) + ':' + String(m.text || '').length + ':' + (m.imageData ? 1 : 0);
+          return m.key + ':' + (m.ts || 0) + ':' + (m.edited ? 1 : 0) + ':' + (m.pending ? 1 : 0) + ':' + (m.failed ? 1 : 0) + ':' + String(m.text || '').length + ':' + (m.imageData ? 1 : 0);
         }).join(',');
 
         const wasNearBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 100;
@@ -12203,7 +12203,11 @@
             : '';
 
           const ticksHtml = mine
-            ? '<svg class="w-3.5 h-3.5 text-[#53bdeb] inline-block ml-0.5 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M1 13l4 4L15 7M9 13l4 4L23 7"/></svg>'
+            ? (msg.failed
+              ? '<span title="Send failed" class="inline-block ml-1 text-rose-600 font-bold text-[10px]">!</span>'
+              : (msg.pending
+                ? '<svg class="w-3 h-3 text-[#667781] inline-block ml-0.5 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>'
+                : '<svg class="w-3.5 h-3.5 text-[#53bdeb] inline-block ml-0.5 -mt-0.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M1 13l4 4L15 7M9 13l4 4L23 7"/></svg>'))
             : '';
 
           const editedHtml = msg.edited
@@ -12296,12 +12300,14 @@
                 clearChatContext();
                 document.getElementById('chatMessageInput').value = '';
               }
+              const delKey = msg.key;
+              chatState.messages = chatState.messages.filter(function (m) { return m.key !== delKey; });
+              safeSet(STORAGE_KEY_CHAT_CACHE, chatState.messages.slice(-40));
+              renderChatMessages(false, true);
+              if (String(delKey).indexOf('tmp_') === 0) return;
               try {
-                await fetch(getChatApiBase() + '/' + encodeURIComponent(msg.key) + '.json', { method: 'DELETE' });
-                chatState.messages = chatState.messages.filter(function (m) { return m.key !== msg.key; });
-                safeSet(STORAGE_KEY_CHAT_CACHE, chatState.messages.slice(-40));
-                renderChatMessages(false, true);
-                await fetchChatMessages(false, true);
+                await fetch(getChatApiBase() + '/' + encodeURIComponent(delKey) + '.json', { method: 'DELETE' });
+                chatState._lastShallowSig = undefined;
                 showToast('Message deleted');
               } catch (err) {
                 showToast('Could not delete message');
@@ -12377,7 +12383,17 @@
               }
             });
           }
-          chatState.messages = arr.slice(-80);
+          const pendingLocal = (chatState.messages || []).filter(function (m) {
+            return m && m.pending && String(m.key || '').indexOf('tmp_') === 0;
+          });
+          const mergedArr = arr.slice(-80);
+          pendingLocal.forEach(function (pm) {
+            const exists = mergedArr.some(function (rm) {
+              return rm && Math.abs((rm.ts || 0) - (pm.ts || 0)) < 15000 && rm.text === pm.text && rm.sender === pm.sender;
+            });
+            if (!exists) mergedArr.push(pm);
+          });
+          chatState.messages = mergedArr;
           try {
             safeSet(STORAGE_KEY_CHAT_CACHE, chatState.messages.slice(-40).map(function (m) {
               if (m && m.imageData && m.imageData.length > 60000) {
@@ -12432,7 +12448,7 @@
         if (chatState.pollTimer) clearInterval(chatState.pollTimer);
         chatState.pollTimer = setInterval(function () {
           if (chatState.isOpen && document.visibilityState === 'visible') fetchChatMessages(false, false);
-        }, 6000);
+        }, 2500);
       }
 
       function closeChatDrawer() {
@@ -12528,58 +12544,88 @@
         const text = inp.value.trim();
         const photoData = chatState.pendingPhotoDataUrl || '';
         if (!text && !photoData) return;
-        const btn = document.getElementById('btnSendChatMsg');
-        btn.disabled = true;
         inp.value = '';
+        inp.focus();
 
-        try {
-          if (chatState.editingMsg && chatState.editingMsg.key) {
-            const editKey = chatState.editingMsg.key;
-            clearChatContext();
+        if (chatState.editingMsg && chatState.editingMsg.key) {
+          const editKey = chatState.editingMsg.key;
+          clearChatContext();
+          const target = chatState.messages.find(function (m) { return m.key === editKey; });
+          if (target) {
+            target.text = text;
+            target.edited = true;
+            renderChatMessages(false, true);
+          }
+          try {
             const r = await fetch(getChatApiBase() + '/' + encodeURIComponent(editKey) + '.json', {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ text: text, edited: true })
             });
             if (r.ok) {
-              await fetchChatMessages(false, true);
+              safeSet(STORAGE_KEY_CHAT_CACHE, chatState.messages.slice(-40));
               showToast('Message edited');
             } else {
               showToast('Could not edit message');
             }
+          } catch (err) {
+            showToast('Offline—edit not saved');
+          }
+          return;
+        }
+
+        const nowTs = Date.now();
+        const tmpKey = 'tmp_' + nowTs + '_' + Math.random().toString(36).slice(2, 6);
+        const payload = {
+          sender: chatState.profile.name,
+          clientId: chatState.profile.clientId,
+          tag: state.isAdmin ? 'Admin' : (chatState.profile.tag || 'Student'),
+          isAdmin: !!state.isAdmin,
+          text: text,
+          ts: nowTs
+        };
+        if (photoData) payload.imageData = photoData;
+        if (chatState.replyingMsg) payload.replyTo = chatState.replyingMsg;
+
+        // Instant optimistic append (0ms lag, WhatsApp clock icon!)
+        const localMsg = Object.assign({ key: tmpKey, pending: true }, payload);
+        chatState.messages.push(localMsg);
+        renderChatMessages(true, true);
+
+        clearChatContext();
+        clearChatPhotoPreview();
+
+        try {
+          const r = await fetch(getChatApiBase() + '.json', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (r.ok) {
+            const res = await r.json();
+            if (res && res.name) localMsg.key = res.name;
+            localMsg.pending = false;
+            localMsg.failed = false;
+            chatState.lastSeenCount = chatState.messages.length;
+            chatState._lastShallowSig = undefined;
+            try {
+              safeSet(STORAGE_KEY_CHAT_CACHE, chatState.messages.slice(-40).map(function (m) {
+                if (m && m.imageData && m.imageData.length > 60000) return Object.assign({}, m, { imageData: '' });
+                return m;
+              }));
+            } catch (e) {}
+            renderChatMessages(false, true);
           } else {
-            const payload = {
-              sender: chatState.profile.name,
-              clientId: chatState.profile.clientId,
-              tag: state.isAdmin ? 'Admin' : (chatState.profile.tag || 'Student'),
-              isAdmin: !!state.isAdmin,
-              text: text,
-              ts: Date.now()
-            };
-            if (photoData) {
-              payload.imageData = photoData;
-            }
-            if (chatState.replyingMsg) {
-              payload.replyTo = chatState.replyingMsg;
-            }
-            clearChatContext();
-            clearChatPhotoPreview();
-            const r = await fetch(getChatApiBase() + '.json', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
-            if (r.ok) {
-              await fetchChatMessages(true, true);
-            } else {
-              showToast('Could not send message—check internet');
-            }
+            localMsg.pending = false;
+            localMsg.failed = true;
+            renderChatMessages(false, true);
+            showToast('Could not send message—check internet');
           }
         } catch (err) {
+          localMsg.pending = false;
+          localMsg.failed = true;
+          renderChatMessages(false, true);
           showToast('Offline—message not sent');
-        } finally {
-          btn.disabled = false;
-          inp.focus();
         }
       });
 
