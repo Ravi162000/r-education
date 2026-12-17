@@ -3775,59 +3775,77 @@
     </div>
   </div>
 
-  <!-- 2. Exam Countdown & Syllabus Tracker Modal -->
+  <!-- 2. Exam Countdown & Syllabus Tracker Modal (2-Screen: My Exams Cards -> Inside Exam Syllabus) -->
   <div id="examTrackerModal" class="hidden fixed inset-0 z-[88] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl space-y-3.5 max-h-[90vh] flex flex-col animate-fade-in">
-      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 shrink-0">
-        <div>
-          <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-1.5"><span>&#127919;</span> Exam Countdown &amp; Syllabus</h3>
-          <p class="text-[11px] text-slate-500">Apna target exam chunein aur syllabus cover karein</p>
+    <div class="bg-white rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl space-y-3 max-h-[90vh] flex flex-col animate-fade-in">
+      <!-- Top Header -->
+      <div class="flex items-center justify-between border-b border-slate-200 pb-2.5 shrink-0 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="btnTrackerBackHome" type="button" class="hidden px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">&larr; Exams</button>
+          <div class="min-w-0">
+            <h3 id="trackerModalTitle" class="text-base sm:text-lg font-extrabold text-slate-900 truncate flex items-center gap-1.5"><span>&#127919;</span> Exam Countdown &amp; Syllabus</h3>
+            <p id="trackerModalSubtitle" class="text-[11px] text-slate-500 truncate">Apne target exams add karein — click karke syllabus kholein</p>
+          </div>
         </div>
-        <button id="closeExamTrackerModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+        <button id="closeExamTrackerModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 shrink-0">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
         </button>
       </div>
 
-      <div class="grid grid-cols-2 gap-2.5 shrink-0">
-        <div>
-          <label for="trackerTargetExamSelect" class="block text-[11px] font-bold text-slate-700 mb-1">Target Exam</label>
-          <select id="trackerTargetExamSelect" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="HSSC_CET">HSSC CET</option>
-            <option value="SSC_CGL">SSC CGL</option>
-            <option value="SSC_GD">SSC GD Constable</option>
-            <option value="RAILWAY_NTPC">Railway NTPC</option>
-            <option value="RAILWAY_GROUP_D">Railway Group D</option>
-            <option value="HARYANA_POLICE">Haryana Police</option>
-          </select>
-        </div>
-        <div>
-          <label for="trackerExamDateInput" class="block text-[11px] font-bold text-slate-700 mb-1">Exam Date (Target)</label>
-          <input id="trackerExamDateInput" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-      </div>
-
-      <!-- Countdown + Overall Progress Banner -->
-      <div class="rounded-2xl bg-gradient-to-r from-indigo-600 to-slate-900 text-white p-3.5 space-y-2 shrink-0">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <div id="trackerExamTitleDisplay" class="text-sm font-extrabold">HSSC CET</div>
-            <div id="trackerCountdownDisplay" class="text-[11px] text-amber-300 font-bold">Exam date select karein countdown ke liye</div>
+      <!-- SCREEN 1: HOME — Add Exam Bar + List of Added Exam Cards -->
+      <div id="trackerHomeView" class="flex-1 flex flex-col min-h-0 space-y-3">
+        <form id="trackerAddExamCardForm" class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 space-y-2 shrink-0">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <label for="trackerAddExamSelect" class="block text-[10.5px] font-bold text-slate-700 mb-1">Exam Chunein</label>
+              <select id="trackerAddExamSelect" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="">-- Select Exam --</option>
+              </select>
+            </div>
+            <div>
+              <label for="trackerAddExamDateInput" class="block text-[10.5px] font-bold text-slate-700 mb-1">Exam Date (Optional)</label>
+              <input id="trackerAddExamDateInput" type="date" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
           </div>
-          <div id="trackerPercentBadge" class="px-3 py-1 rounded-full bg-white/15 border border-white/25 text-sm font-black text-emerald-300">0%</div>
-        </div>
-        <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
-          <div id="trackerProgressBarFill" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width:0%"></div>
-        </div>
+          <div id="trackerOtherNameWrap" class="hidden">
+            <input id="trackerCustomExamInput" type="text" maxlength="40" placeholder="Apna custom exam naam likhein (e.g., Delhi Police, HTET)" class="w-full px-3 py-2 rounded-xl border border-indigo-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" class="w-full py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-xs font-extrabold shadow-sm transition">+ Add Target Exam</button>
+        </form>
+
+        <div id="trackerAddedExamsList" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
       </div>
 
-      <!-- Syllabus Checklist -->
-      <div id="trackerSyllabusList" class="flex-1 overflow-y-auto space-y-2 pr-0.5"></div>
+      <!-- SCREEN 2: INSIDE SELECTED EXAM — Countdown, Date, Syllabus Checklist & Add Topic -->
+      <div id="trackerDetailView" class="hidden flex-1 flex flex-col min-h-0 space-y-3">
+        <div class="rounded-2xl bg-gradient-to-r from-indigo-600 to-slate-900 text-white p-3.5 space-y-2 shrink-0">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div id="trackerDetailExamTitle" class="text-sm sm:text-base font-extrabold truncate">Exam Name</div>
+              <div id="trackerDetailCountdown" class="text-[11px] text-amber-300 font-bold">Date set karein countdown dekhne ke liye</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="trackerDetailPctBadge" class="px-2.5 py-0.5 rounded-full bg-white/15 border border-white/25 text-xs font-black text-emerald-300">0%</span>
+              <button id="btnTrackerDeleteCurrentExam" type="button" title="Delete this exam" class="p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-500 text-white text-xs font-bold">&#128465;</button>
+            </div>
+          </div>
+          <div class="w-full h-2 rounded-full bg-white/15 overflow-hidden">
+            <div id="trackerDetailProgressFill" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width:0%"></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <label for="trackerDetailDateInput" class="text-[10.5px] font-bold text-indigo-100 shrink-0">Exam Date:</label>
+            <input id="trackerDetailDateInput" type="date" class="flex-1 max-w-[175px] px-2 py-1 rounded-lg bg-white/95 text-slate-900 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+            <button id="btnTrackerResetChecks" type="button" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[10px] font-bold text-white shrink-0">Reset</button>
+          </div>
+        </div>
 
-      <!-- Add Custom Topic -->
-      <form id="trackerAddTopicForm" class="flex items-center gap-2 pt-2 border-t border-slate-100 shrink-0">
-        <input id="trackerCustomTopicInput" type="text" maxlength="60" placeholder="+ Apna koi topic add karein..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        <button type="submit" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">Add</button>
-      </form>
+        <div id="trackerSyllabusList" class="flex-1 overflow-y-auto space-y-2 pr-0.5"></div>
+
+        <form id="trackerAddTopicForm" class="flex items-center gap-2 pt-2 border-t border-slate-100 shrink-0">
+          <input id="trackerCustomTopicInput" type="text" maxlength="60" placeholder="+ Apna naya topic add karein..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">Add</button>
+        </form>
+      </div>
     </div>
   </div>
 
@@ -21128,7 +21146,18 @@
             renderAiDoubtChat();
             if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '...'; }
 
-            const payload = { mode: 'doubt', subject: aiActiveSubject, question: q };
+            const _now = new Date();
+            const _istDateStr = _now.toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            const _istTimeStr = _now.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+            const _recentCtx = aiDoubtMessages.slice(-6, -2).map(function (m) {
+              return (m.role === 'user' ? 'User: ' : 'Assistant: ') + String(m.text || '').replace(/\s+/g, ' ').slice(0, 180);
+            }).join('\n');
+            const _smartQ = imgToSend
+              ? (q || 'Is photo me jo sawal hai usko step-by-step solve karke samjhao.')
+              : ('[Instructions: Reply like Gemini/ChatGPT — answer ONLY what the user actually asked, naturally and directly, in the exact language the user used (Hindi/Hinglish/English). Current live India (IST) date & time: ' + _istDateStr + ', ' + _istTimeStr + '. If the user asks current time, date, day, or year, state this exact live value clearly. Do NOT mention SSC, HSSC, or Railway unless the user asks about exams or studying.]' +
+                 (_recentCtx ? '\n[Recent chat context:\n' + _recentCtx + ']' : '') +
+                 '\nUser question: ' + q);
+            const payload = { mode: 'doubt', subject: imgToSend ? aiActiveSubject : 'General', question: _smartQ };
             if (imgToSend && imgToSend.base64) {
               payload.imageBase64 = imgToSend.base64;
               payload.imageMime = imgToSend.mimeType;
@@ -23190,10 +23219,33 @@
         }
       };
 
+      let trackerActiveExamKey = '';
+
       function getExamTrackerState() {
         const d = safeGet(STORAGE_KEY_EXAM_TRACKER, null);
-        if (d && typeof d === 'object' && d.examKey && DEFAULT_EXAM_SYLLABUS[d.examKey]) return d;
-        return { examKey: 'HSSC_CET', dates: {}, checked: {}, customTopics: {} };
+        if (d && typeof d === 'object') {
+          if (!Array.isArray(d.addedExams)) {
+            // Migrate any older saved data cleanly without auto-forcing HSSC CET
+            d.addedExams = [];
+            if (Array.isArray(d.customExams)) {
+              d.customExams.forEach(function (ce) {
+                if (ce && ce.key && ce.label) d.addedExams.push({ key: ce.key, label: ce.label, isCustom: true });
+              });
+            }
+            if (d.dates && typeof d.dates === 'object') {
+              Object.keys(d.dates).forEach(function (k) {
+                if (d.dates[k] && DEFAULT_EXAM_SYLLABUS[k] && !d.addedExams.some(function (x) { return x.key === k; })) {
+                  d.addedExams.push({ key: k, label: DEFAULT_EXAM_SYLLABUS[k].label, isCustom: false });
+                }
+              });
+            }
+          }
+          if (!d.dates || typeof d.dates !== 'object') d.dates = {};
+          if (!d.checked || typeof d.checked !== 'object') d.checked = {};
+          if (!d.customTopics || typeof d.customTopics !== 'object') d.customTopics = {};
+          return d;
+        }
+        return { addedExams: [], dates: {}, checked: {}, customTopics: {} };
       }
 
       function saveExamTrackerState(d) {
@@ -23201,127 +23253,363 @@
         updateHomeExamTrackerPill();
       }
 
+      function getExamTopicsForKey(st, examKey) {
+        const base = (DEFAULT_EXAM_SYLLABUS[examKey] && Array.isArray(DEFAULT_EXAM_SYLLABUS[examKey].topics))
+          ? DEFAULT_EXAM_SYLLABUS[examKey].topics : [];
+        const custom = (st.customTopics && Array.isArray(st.customTopics[examKey]))
+          ? st.customTopics[examKey] : [];
+        return { base: base, custom: custom, all: base.concat(custom) };
+      }
+
+      function getExamProgressInfo(st, examKey) {
+        const tObj = getExamTopicsForKey(st, examKey);
+        const chk = (st.checked && st.checked[examKey]) ? st.checked[examKey] : {};
+        let done = 0;
+        tObj.all.forEach(function (t) { if (chk[t]) done++; });
+        const total = tObj.all.length;
+        const pct = total ? Math.round((done / total) * 100) : 0;
+        return { done: done, total: total, pct: pct, topics: tObj, checkedMap: chk };
+      }
+
+      function getCountdownInfo(dateStr) {
+        if (!dateStr) return { text: 'Date set karein', days: null, cls: 'bg-slate-100 text-slate-600' };
+        const diffDays = Math.ceil((new Date(dateStr + 'T00:00:00').getTime() - Date.now()) / 86400000);
+        if (diffDays > 0) return { text: '⏳ ' + diffDays + ' Days Left', days: diffDays, cls: 'bg-amber-100 text-amber-800' };
+        if (diffDays === 0) return { text: '🔥 TODAY!', days: 0, cls: 'bg-rose-100 text-rose-700' };
+        return { text: 'Passed (' + dateStr + ')', days: diffDays, cls: 'bg-slate-200 text-slate-600' };
+      }
+
       function updateHomeExamTrackerPill() {
         const lbl = document.getElementById('homeExamTrackerBtnLabel');
         if (!lbl) return;
         const st = getExamTrackerState();
-        const cfg = DEFAULT_EXAM_SYLLABUS[st.examKey] || DEFAULT_EXAM_SYLLABUS.HSSC_CET;
-        const dtStr = st.dates && st.dates[st.examKey];
-        if (dtStr) {
-          const diffDays = Math.ceil((new Date(dtStr + 'T00:00:00').getTime() - Date.now()) / 86400000);
-          if (diffDays >= 0) {
-            lbl.textContent = cfg.label + ' • ' + diffDays + 'd';
-            return;
+        const added = Array.isArray(st.addedExams) ? st.addedExams : [];
+        let nearest = null;
+        added.forEach(function (ex) {
+          const dtStr = st.dates && st.dates[ex.key];
+          if (!dtStr) return;
+          const diff = Math.ceil((new Date(dtStr + 'T00:00:00').getTime() - Date.now()) / 86400000);
+          if (diff >= 0 && (!nearest || diff < nearest.diff)) {
+            nearest = { label: ex.label, diff: diff };
           }
+        });
+        if (nearest) {
+          lbl.textContent = nearest.label + ' • ' + nearest.diff + 'd';
+        } else if (added.length > 0) {
+          lbl.textContent = 'Exam Tracker (' + added.length + ')';
+        } else {
+          lbl.textContent = 'Exam Tracker';
         }
-        lbl.textContent = 'Exam Tracker';
+      }
+
+      function populateAddExamDropdown(st) {
+        const sel = document.getElementById('trackerAddExamSelect');
+        if (!sel) return;
+        const cur = sel.value;
+        const addedKeys = (st.addedExams || []).map(function (x) { return x.key; });
+        let html = '<option value="">-- Select Exam --</option>';
+        Object.keys(DEFAULT_EXAM_SYLLABUS).forEach(function (k) {
+          const already = addedKeys.indexOf(k) >= 0;
+          html += '<option value="' + escapeHtml(k) + '"' + (already ? ' disabled' : '') + '>' + escapeHtml(DEFAULT_EXAM_SYLLABUS[k].label) + (already ? ' (Added)' : '') + '</option>';
+        });
+        html += '<option value="__OTHER__">+ Other (Apna Exam Likhein)</option>';
+        sel.innerHTML = html;
+        if (cur === '__OTHER__') sel.value = '__OTHER__';
+      }
+
+      function renderExamTrackerHome() {
+        trackerActiveExamKey = '';
+        const st = getExamTrackerState();
+        const homeView = document.getElementById('trackerHomeView');
+        const detailView = document.getElementById('trackerDetailView');
+        const backBtn = document.getElementById('btnTrackerBackHome');
+        const titleEl = document.getElementById('trackerModalTitle');
+        const subEl = document.getElementById('trackerModalSubtitle');
+
+        if (homeView) homeView.classList.remove('hidden');
+        if (detailView) detailView.classList.add('hidden');
+        if (backBtn) backBtn.classList.add('hidden');
+        if (titleEl) titleEl.innerHTML = '<span>&#127919;</span> Exam Countdown &amp; Syllabus';
+        if (subEl) subEl.textContent = 'Apne target exams add karein — card par click karke syllabus kholein';
+
+        populateAddExamDropdown(st);
+
+        const listEl = document.getElementById('trackerAddedExamsList');
+        if (!listEl) return;
+        const added = Array.isArray(st.addedExams) ? st.addedExams : [];
+        if (!added.length) {
+          listEl.innerHTML =
+            '<div class="text-center py-8 px-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 space-y-1.5">' +
+              '<div class="text-2xl">&#127919;</div>' +
+              '<div class="text-xs font-bold text-slate-700">Abhi koi Target Exam add nahi hai</div>' +
+              '<div class="text-[11px] text-slate-500">Upar se exam chunein ya <strong>+ Other</strong> se apna exam add karein. Har exam ka alag countdown &amp; syllabus banega!</div>' +
+            '</div>';
+          return;
+        }
+
+        // Sort upcoming dated exams first
+        const sorted = added.slice().sort(function (a, b) {
+          const da = st.dates[a.key] ? new Date(st.dates[a.key] + 'T00:00:00').getTime() : 9e15;
+          const db = st.dates[b.key] ? new Date(st.dates[b.key] + 'T00:00:00').getTime() : 9e15;
+          return da - db;
+        });
+
+        listEl.innerHTML = sorted.map(function (ex) {
+          const prog = getExamProgressInfo(st, ex.key);
+          const dtStr = st.dates && st.dates[ex.key] || '';
+          const cd = getCountdownInfo(dtStr);
+          return '<div data-open-exam-card="' + escapeHtml(ex.key) + '" class="group cursor-pointer p-3.5 rounded-2xl bg-white border border-slate-200 hover:border-indigo-400 hover:shadow-md transition space-y-2">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="flex items-center gap-1.5 flex-wrap">' +
+                  '<span class="text-sm font-extrabold text-slate-900 truncate">' + escapeHtml(ex.label) + '</span>' +
+                  '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + cd.cls + '">' + escapeHtml(cd.text) + '</span>' +
+                '</div>' +
+                '<div class="text-[10.5px] font-semibold text-indigo-600 mt-0.5">Tap to open Syllabus &amp; Topics (' + prog.done + '/' + prog.total + ' done) &rarr;</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<span class="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-black">' + prog.pct + '%</span>' +
+                '<button type="button" data-del-exam-card="' + escapeHtml(ex.key) + '" title="Delete exam" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 text-xs font-bold">&#128465;</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="w-full h-1.5 rounded-full bg-slate-100 overflow-hidden">' +
+              '<div class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-300" style="width:' + prog.pct + '%"></div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function renderExamTrackerDetail(examKey) {
+        const st = getExamTrackerState();
+        const ex = (st.addedExams || []).find(function (x) { return x && x.key === examKey; });
+        if (!ex) {
+          renderExamTrackerHome();
+          return;
+        }
+        trackerActiveExamKey = examKey;
+
+        const homeView = document.getElementById('trackerHomeView');
+        const detailView = document.getElementById('trackerDetailView');
+        const backBtn = document.getElementById('btnTrackerBackHome');
+        const titleEl = document.getElementById('trackerModalTitle');
+        const subEl = document.getElementById('trackerModalSubtitle');
+
+        if (homeView) homeView.classList.add('hidden');
+        if (detailView) detailView.classList.remove('hidden');
+        if (backBtn) backBtn.classList.remove('hidden');
+        if (titleEl) titleEl.textContent = ex.label;
+        if (subEl) subEl.textContent = 'Syllabus checklist & custom topics';
+
+        const prog = getExamProgressInfo(st, examKey);
+        const dtStr = (st.dates && st.dates[examKey]) || '';
+        const cd = getCountdownInfo(dtStr);
+
+        const dTitle = document.getElementById('trackerDetailExamTitle');
+        const dCd = document.getElementById('trackerDetailCountdown');
+        const dPct = document.getElementById('trackerDetailPctBadge');
+        const dFill = document.getElementById('trackerDetailProgressFill');
+        const dDate = document.getElementById('trackerDetailDateInput');
+
+        if (dTitle) dTitle.textContent = ex.label + ' Preparation';
+        if (dCd) dCd.textContent = dtStr ? (cd.text + ' (' + dtStr + ')') : 'Exam date select karein countdown ke liye';
+        if (dPct) dPct.textContent = prog.pct + '%';
+        if (dFill) dFill.style.width = prog.pct + '%';
+        if (dDate) dDate.value = dtStr;
+
+        const listEl = document.getElementById('trackerSyllabusList');
+        if (!listEl) return;
+        const baseLen = prog.topics.base.length;
+        if (!prog.topics.all.length) {
+          listEl.innerHTML = '<div class="text-center py-6 px-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-xs font-semibold text-slate-500">Neeche se <strong>' + escapeHtml(ex.label) + '</strong> ke apne syllabus topics add karein!</div>';
+          return;
+        }
+        listEl.innerHTML = prog.topics.all.map(function (t, idx) {
+          const isDone = !!prog.checkedMap[t];
+          const isCustomTopic = idx >= baseLen;
+          return '<div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border ' + (isDone ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200') + ' transition">' +
+            '<label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">' +
+              '<input type="checkbox" data-tracker-topic-idx="' + idx + '" ' + (isDone ? 'checked' : '') + ' class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 shrink-0" />' +
+              '<span class="text-xs font-semibold break-words ' + (isDone ? 'line-through text-emerald-800' : 'text-slate-800') + '">' + escapeHtml(t) + '</span>' +
+            '</label>' +
+            (isCustomTopic ? '<button type="button" data-del-topic-idx="' + (idx - baseLen) + '" title="Delete topic" class="px-1.5 py-0.5 rounded-lg text-rose-500 hover:bg-rose-50 text-sm font-bold shrink-0">&times;</button>' : '') +
+          '</div>';
+        }).join('');
       }
 
       function renderExamTrackerModal() {
+        if (trackerActiveExamKey) renderExamTrackerDetail(trackerActiveExamKey);
+        else renderExamTrackerHome();
+      }
+
+      function deleteAddedExam(examKey) {
+        if (!examKey) return;
         const st = getExamTrackerState();
-        const cfg = DEFAULT_EXAM_SYLLABUS[st.examKey] || DEFAULT_EXAM_SYLLABUS.HSSC_CET;
-        const sel = document.getElementById('trackerTargetExamSelect');
-        const dtInp = document.getElementById('trackerExamDateInput');
-        if (sel) sel.value = st.examKey;
-        const savedDate = (st.dates && st.dates[st.examKey]) || '';
-        if (dtInp) dtInp.value = savedDate;
-
-        const titleEl = document.getElementById('trackerExamTitleDisplay');
-        const cdEl = document.getElementById('trackerCountdownDisplay');
-        if (titleEl) titleEl.textContent = cfg.label + ' Preparation';
-        if (cdEl) {
-          if (savedDate) {
-            const diffDays = Math.ceil((new Date(savedDate + 'T00:00:00').getTime() - Date.now()) / 86400000);
-            if (diffDays > 0) cdEl.textContent = '⏳ ' + diffDays + ' Days Left (' + savedDate + ')';
-            else if (diffDays === 0) cdEl.textContent = '🔥 Exam Day is TODAY! All the Best!';
-            else cdEl.textContent = 'Exam date passed (' + savedDate + ') — Update target date';
-          } else {
-            cdEl.textContent = 'Exam date select karein countdown dekhne ke liye';
-          }
-        }
-
-        const customList = (st.customTopics && Array.isArray(st.customTopics[st.examKey])) ? st.customTopics[st.examKey] : [];
-        const allTopics = cfg.topics.concat(customList);
-        const checkedMap = (st.checked && st.checked[st.examKey]) ? st.checked[st.examKey] : {};
-        let doneCount = 0;
-        allTopics.forEach(function (t) { if (checkedMap[t]) doneCount++; });
-        const pct = allTopics.length ? Math.round((doneCount / allTopics.length) * 100) : 0;
-
-        const pctEl = document.getElementById('trackerPercentBadge');
-        const barEl = document.getElementById('trackerProgressBarFill');
-        if (pctEl) pctEl.textContent = pct + '%';
-        if (barEl) barEl.style.width = pct + '%';
-
-        const listEl = document.getElementById('trackerSyllabusList');
-        if (listEl) {
-          listEl.innerHTML = allTopics.map(function (t, idx) {
-            const isDone = !!checkedMap[t];
-            return '<label class="flex items-center gap-2.5 p-2.5 rounded-xl border ' + (isDone ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200') + ' cursor-pointer transition">' +
-              '<input type="checkbox" data-tracker-topic-idx="' + idx + '" ' + (isDone ? 'checked' : '') + ' class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 shrink-0" />' +
-              '<span class="text-xs font-semibold ' + (isDone ? 'line-through text-emerald-800' : 'text-slate-800') + '">' + escapeHtml(t) + '</span>' +
-            '</label>';
-          }).join('');
-        }
+        st.addedExams = (st.addedExams || []).filter(function (x) { return x && x.key !== examKey; });
+        if (st.dates) delete st.dates[examKey];
+        if (st.checked) delete st.checked[examKey];
+        if (st.customTopics) delete st.customTopics[examKey];
+        saveExamTrackerState(st);
+        if (trackerActiveExamKey === examKey) trackerActiveExamKey = '';
+        renderExamTrackerHome();
+        showToast('Exam removed');
       }
 
       const trackerModalEl = document.getElementById('examTrackerModal');
       const btnOpenTracker = document.getElementById('btnOpenExamTrackerModal');
       if (btnOpenTracker) btnOpenTracker.addEventListener('click', function () {
-        renderExamTrackerModal();
+        renderExamTrackerHome();
         if (trackerModalEl) trackerModalEl.classList.remove('hidden');
       });
       const btnCloseTracker = document.getElementById('closeExamTrackerModal');
       if (btnCloseTracker) btnCloseTracker.addEventListener('click', function () {
         if (trackerModalEl) trackerModalEl.classList.add('hidden');
       });
-      const selTracker = document.getElementById('trackerTargetExamSelect');
-      if (selTracker) selTracker.addEventListener('change', function () {
-        const st = getExamTrackerState();
-        st.examKey = selTracker.value;
-        saveExamTrackerState(st);
-        renderExamTrackerModal();
+      const btnBackTracker = document.getElementById('btnTrackerBackHome');
+      if (btnBackTracker) btnBackTracker.addEventListener('click', renderExamTrackerHome);
+
+      const addExamSel = document.getElementById('trackerAddExamSelect');
+      if (addExamSel) addExamSel.addEventListener('change', function () {
+        const wrap = document.getElementById('trackerOtherNameWrap');
+        const cInp = document.getElementById('trackerCustomExamInput');
+        if (addExamSel.value === '__OTHER__') {
+          if (wrap) wrap.classList.remove('hidden');
+          if (cInp) { cInp.value = ''; cInp.focus(); }
+        } else {
+          if (wrap) wrap.classList.add('hidden');
+        }
       });
-      const dtTracker = document.getElementById('trackerExamDateInput');
-      if (dtTracker) dtTracker.addEventListener('change', function () {
+
+      const formAddExamCard = document.getElementById('trackerAddExamCardForm');
+      if (formAddExamCard) formAddExamCard.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const sel = document.getElementById('trackerAddExamSelect');
+        const dtInp = document.getElementById('trackerAddExamDateInput');
+        const cInp = document.getElementById('trackerCustomExamInput');
+        const val = sel ? sel.value : '';
+        if (!val) {
+          showToast('Pehle koi exam select karein!');
+          return;
+        }
         const st = getExamTrackerState();
-        st.dates = st.dates || {};
-        st.dates[st.examKey] = dtTracker.value;
+        st.addedExams = Array.isArray(st.addedExams) ? st.addedExams : [];
+        let newKey = val;
+        let newLabel = '';
+        let isCustom = false;
+        if (val === '__OTHER__') {
+          newLabel = cInp ? cInp.value.trim() : '';
+          if (!newLabel) {
+            showToast('Custom exam ka naam likhein!');
+            if (cInp) cInp.focus();
+            return;
+          }
+          newKey = 'CUSTOM_' + newLabel.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '') + '_' + Date.now().toString(36).slice(-3);
+          isCustom = true;
+        } else {
+          const preset = DEFAULT_EXAM_SYLLABUS[val];
+          if (!preset) return;
+          newLabel = preset.label;
+          if (st.addedExams.some(function (x) { return x.key === val; })) {
+            renderExamTrackerDetail(val);
+            return;
+          }
+        }
+        st.addedExams.push({ key: newKey, label: newLabel, isCustom: isCustom });
+        if (dtInp && dtInp.value) {
+          st.dates[newKey] = dtInp.value;
+          dtInp.value = '';
+        }
         saveExamTrackerState(st);
-        renderExamTrackerModal();
+        if (sel) sel.value = '';
+        const wrap = document.getElementById('trackerOtherNameWrap');
+        if (wrap) wrap.classList.add('hidden');
+        if (cInp) cInp.value = '';
+        renderExamTrackerHome();
+        showToast(newLabel + ' added! Card par click karke syllabus kholein.');
       });
+
+      const addedListEl = document.getElementById('trackerAddedExamsList');
+      if (addedListEl) addedListEl.addEventListener('click', function (ev) {
+        const delB = ev.target.closest('[data-del-exam-card]');
+        if (delB) {
+          ev.stopPropagation();
+          deleteAddedExam(delB.getAttribute('data-del-exam-card'));
+          return;
+        }
+        const card = ev.target.closest('[data-open-exam-card]');
+        if (card) {
+          renderExamTrackerDetail(card.getAttribute('data-open-exam-card'));
+        }
+      });
+
+      const btnDelCurr = document.getElementById('btnTrackerDeleteCurrentExam');
+      if (btnDelCurr) btnDelCurr.addEventListener('click', function () {
+        if (trackerActiveExamKey) deleteAddedExam(trackerActiveExamKey);
+      });
+
+      const detailDateInp = document.getElementById('trackerDetailDateInput');
+      if (detailDateInp) detailDateInp.addEventListener('change', function () {
+        if (!trackerActiveExamKey) return;
+        const st = getExamTrackerState();
+        st.dates[trackerActiveExamKey] = detailDateInp.value;
+        saveExamTrackerState(st);
+        renderExamTrackerDetail(trackerActiveExamKey);
+      });
+
+      const btnResetChecks = document.getElementById('btnTrackerResetChecks');
+      if (btnResetChecks) btnResetChecks.addEventListener('click', function () {
+        if (!trackerActiveExamKey) return;
+        const st = getExamTrackerState();
+        st.checked[trackerActiveExamKey] = {};
+        saveExamTrackerState(st);
+        renderExamTrackerDetail(trackerActiveExamKey);
+        showToast('Checklist reset');
+      });
+
       const listTrackerEl = document.getElementById('trackerSyllabusList');
-      if (listTrackerEl) listTrackerEl.addEventListener('change', function (ev) {
-        const cb = ev.target.closest('[data-tracker-topic-idx]');
-        if (!cb) return;
-        const idx = parseInt(cb.getAttribute('data-tracker-topic-idx'), 10);
-        const st = getExamTrackerState();
-        const cfg = DEFAULT_EXAM_SYLLABUS[st.examKey] || DEFAULT_EXAM_SYLLABUS.HSSC_CET;
-        const customList = (st.customTopics && Array.isArray(st.customTopics[st.examKey])) ? st.customTopics[st.examKey] : [];
-        const allTopics = cfg.topics.concat(customList);
-        const topic = allTopics[idx];
-        if (!topic) return;
-        st.checked = st.checked || {};
-        st.checked[st.examKey] = st.checked[st.examKey] || {};
-        st.checked[st.examKey][topic] = cb.checked;
-        saveExamTrackerState(st);
-        renderExamTrackerModal();
-      });
+      if (listTrackerEl) {
+        listTrackerEl.addEventListener('change', function (ev) {
+          const cb = ev.target.closest('[data-tracker-topic-idx]');
+          if (!cb || !trackerActiveExamKey) return;
+          const idx = parseInt(cb.getAttribute('data-tracker-topic-idx'), 10);
+          const st = getExamTrackerState();
+          const tObj = getExamTopicsForKey(st, trackerActiveExamKey);
+          const topic = tObj.all[idx];
+          if (!topic) return;
+          st.checked[trackerActiveExamKey] = st.checked[trackerActiveExamKey] || {};
+          st.checked[trackerActiveExamKey][topic] = cb.checked;
+          saveExamTrackerState(st);
+          renderExamTrackerDetail(trackerActiveExamKey);
+        });
+        listTrackerEl.addEventListener('click', function (ev) {
+          const delT = ev.target.closest('[data-del-topic-idx]');
+          if (!delT || !trackerActiveExamKey) return;
+          const cIdx = parseInt(delT.getAttribute('data-del-topic-idx'), 10);
+          const st = getExamTrackerState();
+          if (!st.customTopics || !Array.isArray(st.customTopics[trackerActiveExamKey])) return;
+          const removed = st.customTopics[trackerActiveExamKey].splice(cIdx, 1)[0];
+          if (removed && st.checked && st.checked[trackerActiveExamKey]) delete st.checked[trackerActiveExamKey][removed];
+          saveExamTrackerState(st);
+          renderExamTrackerDetail(trackerActiveExamKey);
+          showToast('Topic deleted');
+        });
+      }
+
       const formAddTopic = document.getElementById('trackerAddTopicForm');
       if (formAddTopic) formAddTopic.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (!trackerActiveExamKey) return;
         const inp = document.getElementById('trackerCustomTopicInput');
         const val = inp ? inp.value.trim() : '';
         if (!val) return;
         const st = getExamTrackerState();
-        st.customTopics = st.customTopics || {};
-        st.customTopics[st.examKey] = st.customTopics[st.examKey] || [];
-        if (st.customTopics[st.examKey].indexOf(val) === -1) {
-          st.customTopics[st.examKey].push(val);
+        st.customTopics[trackerActiveExamKey] = st.customTopics[trackerActiveExamKey] || [];
+        if (st.customTopics[trackerActiveExamKey].indexOf(val) === -1) {
+          st.customTopics[trackerActiveExamKey].push(val);
         }
         saveExamTrackerState(st);
         if (inp) inp.value = '';
-        renderExamTrackerModal();
-        showToast('Topic added to syllabus!');
+        renderExamTrackerDetail(trackerActiveExamKey);
+        showToast('Topic added!');
       });
 
       // 5) Daily Current Affairs & 5-Min Quiz (Firebase Synced + Admin 1-Click AI Publisher)
