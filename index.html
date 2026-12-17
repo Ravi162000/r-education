@@ -1075,7 +1075,7 @@
       <div class="flex flex-col items-center sm:items-start gap-0.5 leading-snug">
         <span><strong>DR.Education</strong> &mdash; Government Exam Preparations Portal</span>
         <span class="whitespace-nowrap">Designed &amp; Developed: <strong class="font-semibold">Ravi Sigar</strong></span>
-        <span class="whitespace-nowrap">Study Content Managed: <strong class="font-semibold">Davinder Sigar</strong></span>
+        <span class="whitespace-nowrap">Study Content Managed: <strong class="font-semibold">DAVID Sigar</strong></span>
       </div>
       <span id="footerAccessNote">Read-only mode active for students. Admin login required for uploads.</span>
     </div>
@@ -1869,11 +1869,11 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnOpenAiFromChat" type="button" title="Ask 24x7 AI Tutor" class="px-2.5 py-1 rounded-lg bg-amber-400/95 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow-sm transition">&#10024; AI Tutor</button>
+          <button id="btnOpenAiFromChat" type="button" title="Ask 24x7 AI Tutor" class="px-2 py-1 rounded-lg bg-amber-400/95 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow-sm transition">&#10024; <span class="hidden sm:inline">AI Tutor</span><span class="sm:hidden">AI</span></button>
           <button id="btnRefreshChat" type="button" title="Refresh Messages" class="p-1.5 rounded-lg bg-white/15 hover:bg-white/25 transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
           </button>
-          <button id="btnChangeChatName" type="button" class="hidden px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition">Edit Name</button>
+          <button id="btnChangeChatName" type="button" class="hidden px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-[11px] font-semibold transition"><span class="hidden sm:inline">Edit Name</span><span class="sm:hidden">Edit</span></button>
           <button id="closeChatModal" type="button" class="p-1.5 rounded-lg hover:bg-white/15 transition" title="Close Chat">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
@@ -1901,9 +1901,9 @@
               <option value="HSSC / CET">HSSC / CET</option>
               <option value="RRB NTPC">RRB NTPC</option>
               <option value="SSC">SSC CGL / CHSL</option>
-              <option value="__OTHER__">Other (Apna Exam Likhein)</option>
+              <option value="__OTHER__">Other (Custom Exam)</option>
             </select>
-            <input id="chatExamCustomInput" type="text" maxlength="28" placeholder="Apna exam likhein (e.g. Delhi Police, Army GD)" class="hidden mt-2 w-full px-3.5 py-2 rounded-xl border border-emerald-400 bg-emerald-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+            <input id="chatExamCustomInput" type="text" maxlength="28" placeholder="Enter your exam (e.g. Delhi Police, Army GD)" class="hidden mt-2 w-full px-3.5 py-2 rounded-xl border border-emerald-400 bg-emerald-50/40 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
           </div>
           <button type="submit" class="w-full py-2.5 rounded-xl bg-[#00a884] hover:bg-[#008f6f] text-white text-sm font-bold shadow-sm transition">
             Join Group Chat &rarr;
@@ -11999,8 +11999,29 @@
 
       // === 4. WhatsApp-Style Live Study Group Chat Engine (Firebase RTDB + 24h Auto-Delete + Edit/Delete/Reply) ===
       const STORAGE_KEY_CHAT_CACHE = 'r_edu_chat_cache_v1';
+      const STORAGE_KEY_CHAT_PROFILE_STUDENT = 'r_edu_chat_profile_student_v2';
+      const STORAGE_KEY_CHAT_PROFILE_ADMIN = 'r_edu_chat_profile_admin_v2';
+      function getSavedStudentChatProfile() {
+        let p = safeGet(STORAGE_KEY_CHAT_PROFILE_STUDENT, null);
+        if (!p || !p.name) {
+          const legacy = safeGet(STORAGE_KEY_CHAT_PROFILE, null);
+          if (legacy && legacy.name && String(legacy.tag || '').toLowerCase() !== 'admin') {
+            p = legacy;
+            safeSet(STORAGE_KEY_CHAT_PROFILE_STUDENT, p);
+          } else {
+            p = null;
+          }
+        }
+        if (p && String(p.tag || '').toLowerCase() === 'admin') {
+          p.tag = 'Student';
+        }
+        return p;
+      }
+      function getActiveChatProfileKey() {
+        return state.isAdmin ? STORAGE_KEY_CHAT_PROFILE_ADMIN : STORAGE_KEY_CHAT_PROFILE_STUDENT;
+      }
       let chatState = {
-        profile: safeGet(STORAGE_KEY_CHAT_PROFILE, null),
+        profile: state.isAdmin ? safeGet(STORAGE_KEY_CHAT_PROFILE_ADMIN, null) : getSavedStudentChatProfile(),
         messages: (function () {
           try {
             const c = safeGet(STORAGE_KEY_CHAT_CACHE, []);
@@ -12045,7 +12066,7 @@
       function ensureChatClientId() {
         if (chatState.profile && !chatState.profile.clientId) {
           chatState.profile.clientId = 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
-          safeSet(STORAGE_KEY_CHAT_PROFILE, chatState.profile);
+          safeSet(getActiveChatProfileKey(), chatState.profile);
         }
       }
       ensureChatClientId();
@@ -12053,12 +12074,13 @@
       function syncAdminChatProfile() {
         if (!state.isAdmin) return false;
         const portalName = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : '';
-        const adminName = portalName || (chatState.profile && chatState.profile.name) || 'Admin';
-        const existingId = (chatState.profile && chatState.profile.clientId)
-          ? chatState.profile.clientId
+        const prevAdm = safeGet(STORAGE_KEY_CHAT_PROFILE_ADMIN, null);
+        const adminName = portalName || (prevAdm && prevAdm.name) || 'Admin';
+        const existingId = (prevAdm && prevAdm.clientId)
+          ? prevAdm.clientId
           : ('u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
         chatState.profile = { name: adminName, tag: 'Admin', clientId: existingId };
-        safeSet(STORAGE_KEY_CHAT_PROFILE, chatState.profile);
+        safeSet(STORAGE_KEY_CHAT_PROFILE_ADMIN, chatState.profile);
         return true;
       }
 
@@ -12098,6 +12120,7 @@
           return;
         }
 
+        chatState.profile = getSavedStudentChatProfile();
         if (chatState.profile && chatState.profile.name) {
           ensureChatClientId();
           gate.classList.add('hidden');
@@ -12448,6 +12471,7 @@
         if (sel.value === '__OTHER__') {
           custom.classList.remove('hidden');
           custom.required = true;
+          if (String(custom.value || '').trim().toLowerCase() === 'admin') custom.value = '';
         } else {
           custom.classList.add('hidden');
           custom.required = false;
@@ -12516,17 +12540,25 @@
         if (state.isAdmin) return;
         const sel = document.getElementById('chatExamTagInput');
         const custom = document.getElementById('chatExamCustomInput');
-        if (chatState.profile) {
-          document.getElementById('chatNameInput').value = chatState.profile.name || '';
-          const savedTag = chatState.profile.tag || 'Student';
+        const stuProf = getSavedStudentChatProfile();
+        if (stuProf) {
+          document.getElementById('chatNameInput').value = stuProf.name || '';
+          const savedTag = String(stuProf.tag || 'Student').trim();
           const presets = ['Student', 'HSSC / CET', 'RRB NTPC', 'SSC'];
-          if (presets.indexOf(savedTag) >= 0) {
+          if (savedTag.toLowerCase() === 'admin') {
+            sel.value = 'Student';
+            if (custom) custom.value = '';
+          } else if (presets.indexOf(savedTag) >= 0) {
             sel.value = savedTag;
             if (custom) custom.value = '';
           } else {
             sel.value = '__OTHER__';
             if (custom) custom.value = savedTag;
           }
+        } else {
+          document.getElementById('chatNameInput').value = (state.activeUser && state.activeUser.name) ? String(state.activeUser.name).trim() : '';
+          sel.value = 'Student';
+          if (custom) custom.value = '';
         }
         syncChatCustomExamInput();
         document.getElementById('chatRoomView').classList.add('hidden');
@@ -12544,7 +12576,7 @@
           ? chatState.profile.clientId
           : ('u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8));
         chatState.profile = { name: nm, tag: tg, clientId: existingId };
-        safeSet(STORAGE_KEY_CHAT_PROFILE, chatState.profile);
+        safeSet(STORAGE_KEY_CHAT_PROFILE_STUDENT, chatState.profile);
         updateChatProfileUI();
         renderChatMessages(true, true);
         fetchChatMessages(true, true);
@@ -26070,7 +26102,7 @@
         examTracker: 'r_edu_exam_tracker_v1',
         readingProgress: 'r_edu_reading_progress_v1',
         myTestAttempts: 'r_edu_my_test_attempts_v1',
-        chatProfile: 'r_edu_chat_profile_v1'
+        chatProfile: 'r_edu_chat_profile_student_v2'
       };
       const SYNC_KEY_SET = new Set(Object.values(SYNC_KEYS));
       const SYNC_META_PREFIX = 'r_edu_acct_sync_ts_v1_';
