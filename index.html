@@ -3180,7 +3180,7 @@
           <span id="usersReportTotalBadge" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Total Students: 0</span>
           <button id="btnDownloadUsersReportPdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-sm transition">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-            <span id="btnDownloadUsersReportLabel">Download Student PDF</span>
+            <span id="btnDownloadUsersReportLabel">Generate Student Report PDF</span>
           </button>
         </div>
         <div class="relative">
@@ -3612,7 +3612,8 @@
           <p class="text-[11px] text-slate-500">Approve or reject student PDF download requests with Admin record</p>
         </div>
         <div class="flex items-center gap-1.5">
-          <button id="btnRefreshAdminDlReqs" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Refresh</button>
+          <button id="btnDownloadDlRequestsReportPdf" type="button" title="Generate Download Requests Report PDF" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold shadow-xs whitespace-nowrap shrink-0 transition"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg><span>Report PDF</span></button>
+          <button id="btnRefreshAdminDlReqs" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold whitespace-nowrap shrink-0 transition">Refresh</button>
           <button id="closeAdminDlReqModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
           </button>
@@ -15776,7 +15777,7 @@
           theadEl.className = 'sticky top-0 text-white ' + (isAdminTab ? 'bg-indigo-700' : 'bg-emerald-700');
         }
         if (dlLbl) {
-          dlLbl.textContent = isAdminTab ? 'Download Admin PDF' : 'Download Student PDF';
+          dlLbl.textContent = isAdminTab ? 'Generate Admin Report PDF' : 'Generate Student Report PDF';
         }
 
         syncUsersReportFilterButtons();
@@ -16721,50 +16722,267 @@
       document.getElementById('btnDownloadUsersReportPdf').addEventListener('click', async function () {
         const isAdminTab = activeUsersReportTab === 'Admin';
         const rows = getFilteredUsersReportRows();
-        const cleanStr = function (v) { return String(v || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim() || '-'; };
+        const tabAll = registeredUsersList.filter(function (u) { return (u.role || 'Student') === activeUsersReportTab; });
+        const fKey = activeUsersReportFilter || 'all';
+        const filterLabelMap = {
+          all: 'All Users',
+          today: 'Today Active',
+          inactive: 'Inactive (7d+)',
+          streak: 'Top Streak Ranking',
+          usage: 'Most Usage Time',
+          activity: 'Most Active',
+          logins: 'Most Logins'
+        };
+        const filterTitle = filterLabelMap[fKey] || 'All Users';
+        const isRankMode = (fKey === 'streak' || fKey === 'usage' || fKey === 'activity' || fKey === 'logins');
+        const cleanStr = function (v) { return String(v || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim(); };
         const dateStamp = getTodayFileDateStamp();
-        const fileName = (isAdminTab ? 'Admin Users Report' : 'Student Users Report') + ' (' + dateStamp + ').pdf';
+        const fSuffix = fKey === 'all' ? '' : (' - ' + filterTitle.replace(/[^a-zA-Z0-9 +()-]/g, ''));
+        const fileName = (isAdminTab ? 'DR_Education - Admin Report' : 'DR_Education - Student Report') + fSuffix + ' (' + dateStamp + ').pdf';
+
         if (window.jspdf && window.jspdf.jsPDF) {
           try {
             const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
-            if (isAdminTab) doc.setFillColor(67, 56, 202);
-            else doc.setFillColor(5, 150, 105);
-            doc.rect(0, 0, 595, 68, 'F');
+            const pageW = 595.28;
+            const pageH = 841.89;
+            const nowMs = Date.now();
+            const todayKey = getLocalDateKey(nowMs);
+            const activeTodayCnt = tabAll.filter(function (u) { return isUserActiveToday(u, todayKey); }).length;
+            const inactiveCnt = tabAll.filter(function (u) { return isUserInactive7Days(u, nowMs); }).length;
+            const topStreakVal = tabAll.reduce(function (mx, u) { return Math.max(mx, getUserCurrentStreakNum(u)); }, 0);
+
+            // Accent theme matching app (Emerald for Student, Indigo for Admin)
+            const hdrRgb = isAdminTab ? [67, 56, 202] : [5, 150, 105];
+            const hdrDarkRgb = isAdminTab ? [49, 46, 129] : [4, 120, 87];
+            const subTblHead = isAdminTab ? [55, 48, 163] : [3, 105, 161];
+
+            // Top Banner Header
+            doc.setFillColor(hdrRgb[0], hdrRgb[1], hdrRgb[2]);
+            doc.rect(0, 0, pageW, 74, 'F');
+            doc.setFillColor(hdrDarkRgb[0], hdrDarkRgb[1], hdrDarkRgb[2]);
+            doc.rect(0, 64, pageW, 10, 'F');
+
             doc.setTextColor(255, 255, 255);
             doc.setFontSize(17);
             doc.setFont(undefined, 'bold');
-            doc.text(isAdminTab ? 'DR.Education - Admin Users Report' : 'DR.Education - Student Users Report', 32, 32);
-            doc.setFontSize(10);
+            doc.text(isAdminTab ? 'DR.Education - Admin Users Report' : 'DR.Education - Student Users Report', 28, 30);
+
+            doc.setFontSize(9.5);
             doc.setFont(undefined, 'normal');
-            doc.text((isAdminTab ? 'Total Admins: ' : 'Total Students: ') + rows.length + '  |  Generated: ' + formatDateTime(Date.now()), 32, 52);
+            doc.text('Generated: ' + formatDateTime(nowMs) + '   |   Filter: ' + filterTitle, 28, 49);
+
+            // Filter Pill Badge on top-right of header
+            const pillTxt = filterTitle.toUpperCase();
+            doc.setFontSize(7.5);
+            doc.setFont(undefined, 'bold');
+            const pillW = Math.min(160, Math.max(72, doc.getTextWidth(pillTxt) + 18));
+            const pillColor = fKey === 'inactive' ? [225, 29, 72] : (fKey === 'streak' ? [217, 119, 6] : (fKey === 'today' ? [2, 132, 199] : [255, 255, 255]));
+            const pillTxtColor = (fKey === 'inactive' || fKey === 'streak' || fKey === 'today') ? [255, 255, 255] : hdrRgb;
+            doc.setFillColor(pillColor[0], pillColor[1], pillColor[2]);
+            doc.roundedRect(pageW - 28 - pillW, 18, pillW, 19, 9, 9, 'F');
+            doc.setTextColor(pillTxtColor[0], pillTxtColor[1], pillTxtColor[2]);
+            doc.text(pillTxt, pageW - 28 - pillW / 2, 30.2, { align: 'center' });
+
+            // 4-Card App-Style KPI Summary Strip
+            const kpis = [
+              { label: fKey === 'all' ? (isAdminTab ? 'TOTAL ADMINS' : 'TOTAL STUDENTS') : 'SHOWING USERS', val: String(rows.length) + (fKey === 'all' ? '' : (' / ' + tabAll.length)), bg: [241, 245, 249], bd: [203, 213, 225], tc: [15, 23, 42] },
+              { label: 'ACTIVE TODAY', val: String(activeTodayCnt), bg: [236, 253, 245], bd: [167, 243, 208], tc: [4, 120, 87] },
+              { label: 'INACTIVE (7D+)', val: String(inactiveCnt), bg: [255, 241, 242], bd: [254, 205, 211], tc: [190, 18, 60] },
+              { label: 'TOP STREAK', val: topStreakVal + (topStreakVal === 1 ? ' Day' : ' Days'), bg: [255, 251, 235], bd: [253, 230, 138], tc: [180, 83, 9] }
+            ];
+            const cardGap = 8;
+            const cardW = (pageW - 56 - cardGap * 3) / 4;
+            kpis.forEach(function (k, ki) {
+              const cx = 28 + ki * (cardW + cardGap);
+              doc.setFillColor(k.bg[0], k.bg[1], k.bg[2]);
+              doc.setDrawColor(k.bd[0], k.bd[1], k.bd[2]);
+              doc.setLineWidth(0.7);
+              doc.roundedRect(cx, 84, cardW, 38, 6, 6, 'FD');
+              doc.setTextColor(100, 116, 139);
+              doc.setFontSize(6.8);
+              doc.setFont(undefined, 'bold');
+              doc.text(k.label, cx + 9, 97);
+              doc.setTextColor(k.tc[0], k.tc[1], k.tc[2]);
+              doc.setFontSize(13);
+              doc.setFont(undefined, 'bold');
+              doc.text(k.val, cx + 9, 114);
+            });
+
+            // Build clean line-by-line structured rows
+            const rowMeta = [];
             const bodyData = rows.map(function (u, idx) {
+              const daily = buildDailyUsageSummary(u);
+              const totalSec = Math.max(computeTotalUsageSec(u), daily.reduce(function (a, d) { return a + (Number(d.totalSec) || 0); }, 0));
+              const todayObj = daily.find(function (d) { return d.dateKey === todayKey; });
+              const todaySec = todayObj ? (Number(todayObj.totalSec) || 0) : 0;
+              const streakNum = getUserCurrentStreakNum(u);
+              const isInactive = isUserInactive7Days(u, nowMs);
+              const isTodayAct = isUserActiveToday(u, todayKey);
+              rowMeta.push({ idx: idx, streak: streakNum, isInactive: isInactive, isToday: isTodayAct });
+
+              // Col 1: Rank / # (top 3 medals drawn cleanly via didDrawCell)
+              const rankCell = (isRankMode && idx < 3) ? '' : String(idx + 1);
+
+              // Col 2: Name + Address + space reserved at bottom for crisp badge pill
+              const nm = cleanStr(u.name) || 'User';
+              const addrStr = cleanStr([u.city, u.district, u.state].filter(Boolean).join(', '));
+              const userCell = nm + (addrStr ? ('\n' + addrStr) : '') + '\n ';
+
+              // Col 3: Usage & Logins (clean stacked lines)
+              const lastStr = u.lastActiveAt ? formatDateTime(u.lastActiveAt) : '-';
+              const usageCell = 'Total: ' + formatDurationShort(totalSec) +
+                '\nToday: ' + formatDurationShort(todaySec) +
+                '\nLogins: ' + (u.loginCount || 1) +
+                '\nLast: ' + cleanStr(lastStr);
+
+              // Col 4: Daily Breakdown (max 5 recent days, ONE PER LINE!)
+              const dailyLines = daily.length
+                ? daily.slice(0, 5).map(function (d) {
+                    const lbl = formatDateKeyLabel(d.dateKey).replace(/\s+20\d\d$/, '');
+                    return lbl + (d.dateKey === todayKey ? ' (Today)' : '') + ': ' + formatDurationShort(d.totalSec);
+                  })
+                : ['-'];
+              if (daily.length > 5) dailyLines.push('+' + (daily.length - 5) + ' older days');
+              const dailyCell = dailyLines.join('\n');
+
+              // Col 5: Deduplicated Activity Summary (clean bullets, NO repeated PDF names)
               const logs = dedupePdfLogs(u.pdfLogs);
               const tLogs = dedupeCompactLogs(u.testLogs, 20);
               const vLogs = dedupeCompactLogs(u.videoLogs, 20);
-              const parts = [];
-              if (Number(u.aiTutorCount || 0) > 0) parts.push('AI Tutor: ' + Number(u.aiTutorCount) + 'x');
-              if (logs.length) parts.push('PDFs(' + logs.length + '): ' + logs.slice(0, 4).map(function (l) { return cleanStr(l.title); }).join(', '));
-              if (tLogs.length) parts.push('Tests(' + tLogs.length + '): ' + tLogs.slice(0, 4).map(function (l) { return cleanStr(l.t) + (l.s ? '(' + l.s + ')' : ''); }).join(', '));
-              if (vLogs.length) parts.push('Videos(' + vLogs.length + '): ' + vLogs.slice(0, 4).map(function (l) { return cleanStr(l.t); }).join(', '));
-              const pdfSummary = parts.length ? parts.join(' | ') : 'No activity yet';
-              const daily = buildDailyUsageSummary(u);
-              const dailyText = daily.length
-                ? daily.slice(0, 10).map(function (d) { return formatDateKeyLabel(d.dateKey) + ': ' + formatDurationShort(d.totalSec); }).join('; ')
-                : (u.lastActiveAt ? formatDateTime(u.lastActiveAt) : '-');
-              const totalSec = Math.max(computeTotalUsageSec(u), daily.reduce(function (a, d) { return a + (Number(d.totalSec) || 0); }, 0));
-              const timeCol = 'Total: ' + formatDurationShort(totalSec) + ' | Logins: ' + (u.loginCount || 1) + ' | ' + dailyText;
-              return [String(idx + 1), cleanStr(u.name), cleanStr(timeCol), cleanStr(pdfSummary)];
+              const actLines = [];
+              if (Number(u.aiTutorCount || 0) > 0) actLines.push('AI Tutor: ' + Number(u.aiTutorCount) + 'x');
+              if (logs.length) {
+                const uniqTitles = [];
+                logs.forEach(function (l) {
+                  const t = cleanStr(l.title);
+                  if (t && uniqTitles.indexOf(t) === -1) uniqTitles.push(t);
+                });
+                const preview = uniqTitles.slice(0, 3).map(function (t) { return t.length > 34 ? t.slice(0, 33) + '..' : t; }).join(', ');
+                actLines.push('PDFs (' + logs.length + '): ' + preview + (uniqTitles.length > 3 ? ' +' + (uniqTitles.length - 3) + ' more' : ''));
+              }
+              if (tLogs.length) {
+                const tPrev = tLogs.slice(0, 2).map(function (l) { return cleanStr(l.t) + (l.s ? ' (' + l.s + ')' : ''); }).join(', ');
+                actLines.push('Tests (' + tLogs.length + '): ' + tPrev);
+              }
+              if (vLogs.length) {
+                const vPrev = vLogs.slice(0, 2).map(function (l) { return cleanStr(l.t); }).join(', ');
+                actLines.push('Videos (' + vLogs.length + '): ' + vPrev);
+              }
+              const actCell = actLines.length ? actLines.join('\n') : 'No activity yet';
+
+              return [rankCell, userCell, usageCell, dailyCell, actCell];
             });
+
             if (typeof doc.autoTable === 'function') {
               doc.autoTable({
-                startY: 84,
-                head: [['#', 'Name', 'Login & Daily Usage Time', 'Activity (PDF / Test / Video)']],
-                body: bodyData.length ? bodyData : [['-', 'No users recorded yet', '-', '-']],
+                startY: 132,
+                head: [['#', 'User & Status', 'Usage & Logins', 'Recent Days', 'Activity Summary']],
+                body: bodyData.length ? bodyData : [['-', 'No matching users found', '-', '-', '-']],
                 theme: 'grid',
-                headStyles: { fillColor: [3, 105, 161], textColor: 255, fontStyle: 'bold', fontSize: 10 },
-                bodyStyles: { fontSize: 9.5, textColor: [30, 41, 59] },
-                margin: { left: 32, right: 32 }
+                headStyles: {
+                  fillColor: subTblHead,
+                  textColor: 255,
+                  fontStyle: 'bold',
+                  fontSize: 8.2,
+                  cellPadding: { top: 6, right: 5, bottom: 6, left: 5 }
+                },
+                bodyStyles: {
+                  fontSize: 7.4,
+                  textColor: [30, 41, 59],
+                  cellPadding: { top: 5.5, right: 5, bottom: 6.5, left: 5 },
+                  valign: 'top',
+                  lineColor: [226, 232, 240],
+                  lineWidth: 0.6
+                },
+                alternateRowStyles: { fillColor: [248, 250, 252] },
+                columnStyles: {
+                  0: { cellWidth: 32, halign: 'center', fontStyle: 'bold' },
+                  1: { cellWidth: 108 },
+                  2: { cellWidth: 96 },
+                  3: { cellWidth: 94 },
+                  4: { cellWidth: 'auto' }
+                },
+                margin: { left: 28, right: 28, bottom: 34 },
+                didDrawCell: function (data) {
+                  if (data.section !== 'body') return;
+                  const meta = rowMeta[data.row.index];
+                  if (!meta) return;
+
+                  // Draw crisp vector Gold/Silver/Bronze rank badge for top 3 in ranking modes
+                  if (data.column.index === 0 && isRankMode && meta.idx < 3) {
+                    const colors = [
+                      { bg: [245, 158, 11], tc: [255, 255, 255], lbl: '1ST' },
+                      { bg: [100, 116, 139], tc: [255, 255, 255], lbl: '2ND' },
+                      { bg: [180, 83, 9], tc: [255, 255, 255], lbl: '3RD' }
+                    ];
+                    const c = colors[meta.idx];
+                    const bw = 24, bh = 13;
+                    const bx = data.cell.x + (data.cell.width - bw) / 2;
+                    const by = data.cell.y + 6;
+                    doc.setFillColor(c.bg[0], c.bg[1], c.bg[2]);
+                    doc.roundedRect(bx, by, bw, bh, 4, 4, 'F');
+                    doc.setTextColor(c.tc[0], c.tc[1], c.tc[2]);
+                    doc.setFontSize(6.5);
+                    doc.setFont(undefined, 'bold');
+                    doc.text(c.lbl, bx + bw / 2, by + 9, { align: 'center' });
+                  }
+
+                  // Draw crisp Streak / Inactive / Active badge pill inside User column
+                  if (data.column.index === 1) {
+                    const bx = data.cell.x + 5;
+                    const by = data.cell.y + data.cell.height - 16.5;
+                    if (meta.isInactive) {
+                      doc.setFillColor(255, 228, 230);
+                      doc.setDrawColor(253, 164, 175);
+                      doc.setLineWidth(0.5);
+                      doc.roundedRect(bx, by, 48, 11.5, 4, 4, 'FD');
+                      doc.setTextColor(190, 18, 60);
+                      doc.setFontSize(6.1);
+                      doc.setFont(undefined, 'bold');
+                      doc.text('INACTIVE 7d+', bx + 24, by + 7.9, { align: 'center' });
+                    } else if (meta.streak > 0) {
+                      const sLbl = meta.streak + (meta.streak === 1 ? 'd Streak' : 'd Streak');
+                      const sw = Math.max(42, doc.getTextWidth(sLbl) + 12);
+                      doc.setFillColor(254, 243, 199);
+                      doc.setDrawColor(252, 211, 77);
+                      doc.setLineWidth(0.5);
+                      doc.roundedRect(bx, by, sw, 11.5, 4, 4, 'FD');
+                      doc.setTextColor(180, 83, 9);
+                      doc.setFontSize(6.2);
+                      doc.setFont(undefined, 'bold');
+                      doc.text(sLbl, bx + sw / 2, by + 7.9, { align: 'center' });
+                    } else if (meta.isToday) {
+                      doc.setFillColor(209, 250, 229);
+                      doc.setDrawColor(110, 231, 183);
+                      doc.setLineWidth(0.5);
+                      doc.roundedRect(bx, by, 42, 11.5, 4, 4, 'FD');
+                      doc.setTextColor(4, 120, 87);
+                      doc.setFontSize(6.1);
+                      doc.setFont(undefined, 'bold');
+                      doc.text('ACTIVE', bx + 21, by + 7.9, { align: 'center' });
+                    }
+                  }
+                },
+                didDrawPage: function () {
+                  doc.setFontSize(7.5);
+                  doc.setFont(undefined, 'normal');
+                  doc.setTextColor(148, 163, 184);
+                  doc.setDrawColor(226, 232, 240);
+                  doc.setLineWidth(0.6);
+                  doc.line(28, pageH - 26, pageW - 28, pageH - 26);
+                  doc.text('DR.Education  •  ' + (isAdminTab ? 'Admin Users Report' : 'Student Users Report') + '  (' + filterTitle + ')', 28, pageH - 15);
+                }
               });
+
+              // Stamp "Page X of Y" on all pages
+              const pageCount = doc.internal.getNumberOfPages();
+              for (let p = 1; p <= pageCount; p++) {
+                doc.setPage(p);
+                doc.setFontSize(7.5);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor(148, 163, 184);
+                doc.text('Page ' + p + ' of ' + pageCount, pageW - 28, pageH - 16, { align: 'right' });
+              }
             }
             const pdfArrBuf = doc.output('arraybuffer');
             await saveGeneratedPdfToDevice(pdfArrBuf, fileName);
@@ -22621,6 +22839,156 @@
       if (btnCloseAdmDlReq) btnCloseAdmDlReq.addEventListener('click', function () {
         document.getElementById('adminDownloadRequestsModal').classList.add('hidden');
       });
+      const btnDlReqReportPdf = document.getElementById('btnDownloadDlRequestsReportPdf');
+      if (btnDlReqReportPdf) {
+        btnDlReqReportPdf.addEventListener('click', async function () {
+          if (!state.isAdmin) return;
+          if (!(window.jspdf && window.jspdf.jsPDF)) { showToast('Unable to generate PDF'); return; }
+          try {
+            const allReqs = await fetchAllDlRequestsForAdmin(false);
+            const cleanStr = function (v) { return String(v || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim(); };
+            const tabKey = adminDlActiveTab || 'pending';
+            const tabLabel = tabKey === 'approved' ? 'Approved' : (tabKey === 'rejected' ? 'Rejected' : 'Pending');
+            const pendList = allReqs.filter(function (r) { return r && r.status === 'pending'; });
+            const apprList = allReqs.filter(function (r) { return r && (r.status === 'approved' || r.status === 'used'); });
+            const dlDoneCnt = apprList.filter(function (r) { return r.status === 'used'; }).length;
+            const rejList = allReqs.filter(function (r) { return r && r.status === 'rejected'; });
+            const activeList = tabKey === 'approved' ? apprList : (tabKey === 'rejected' ? rejList : pendList);
+
+            const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+            const pageW = 595.28, pageH = 841.89, nowMs = Date.now();
+            const hdrRgb = tabKey === 'approved' ? [5, 150, 105] : (tabKey === 'rejected' ? [225, 29, 72] : [29, 78, 216]);
+            const hdrDark = tabKey === 'approved' ? [4, 120, 87] : (tabKey === 'rejected' ? [190, 18, 60] : [30, 64, 175]);
+
+            doc.setFillColor(hdrRgb[0], hdrRgb[1], hdrRgb[2]);
+            doc.rect(0, 0, pageW, 74, 'F');
+            doc.setFillColor(hdrDark[0], hdrDark[1], hdrDark[2]);
+            doc.rect(0, 64, pageW, 10, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(16.5);
+            doc.setFont(undefined, 'bold');
+            doc.text('DR.Education - PDF Download Requests Report', 28, 30);
+            doc.setFontSize(9.5);
+            doc.setFont(undefined, 'normal');
+            doc.text('Generated: ' + formatDateTime(nowMs) + '   |   Tab: ' + tabLabel, 28, 49);
+
+            const pillTxt = tabLabel.toUpperCase();
+            doc.setFontSize(7.5);
+            doc.setFont(undefined, 'bold');
+            const pillW = Math.max(66, doc.getTextWidth(pillTxt) + 18);
+            doc.setFillColor(255, 255, 255);
+            doc.roundedRect(pageW - 28 - pillW, 18, pillW, 19, 9, 9, 'F');
+            doc.setTextColor(hdrRgb[0], hdrRgb[1], hdrRgb[2]);
+            doc.text(pillTxt, pageW - 28 - pillW / 2, 30.2, { align: 'center' });
+
+            const kpis = [
+              { label: 'PENDING', val: String(pendList.length), bg: [255, 251, 235], bd: [253, 230, 138], tc: [180, 83, 9] },
+              { label: 'APPROVED', val: String(apprList.length), bg: [236, 253, 245], bd: [167, 243, 208], tc: [4, 120, 87] },
+              { label: 'DL COMPLETED', val: String(dlDoneCnt), bg: [224, 242, 254], bd: [125, 211, 252], tc: [3, 105, 161] },
+              { label: 'REJECTED', val: String(rejList.length), bg: [255, 241, 242], bd: [254, 205, 211], tc: [190, 18, 60] }
+            ];
+            const cardGap = 8, cardW = (pageW - 56 - cardGap * 3) / 4;
+            kpis.forEach(function (k, ki) {
+              const cx = 28 + ki * (cardW + cardGap);
+              doc.setFillColor(k.bg[0], k.bg[1], k.bg[2]);
+              doc.setDrawColor(k.bd[0], k.bd[1], k.bd[2]);
+              doc.setLineWidth(0.7);
+              doc.roundedRect(cx, 84, cardW, 38, 6, 6, 'FD');
+              doc.setTextColor(100, 116, 139);
+              doc.setFontSize(6.8);
+              doc.setFont(undefined, 'bold');
+              doc.text(k.label, cx + 9, 97);
+              doc.setTextColor(k.tc[0], k.tc[1], k.tc[2]);
+              doc.setFontSize(13);
+              doc.setFont(undefined, 'bold');
+              doc.text(k.val, cx + 9, 114);
+            });
+
+            const dlMeta = [];
+            const bodyRows = activeList.map(function (r, idx) {
+              dlMeta.push({ status: r.status || 'pending' });
+              const stu = cleanStr(r.userName || 'Student') + (r.userAddress ? ('\n' + cleanStr(r.userAddress)) : '');
+              const pdfInfo = (r.examName || r.subjectName ? (cleanStr([r.examName, r.subjectName].filter(Boolean).join(' • ')) + '\n') : '') +
+                cleanStr(r.pdfTitle || 'PDF') +
+                (r.reason ? ('\n"' + cleanStr(r.reason) + '"') : '') +
+                (r.createdAt ? ('\nReq: ' + cleanStr(formatTinyDateTime(r.createdAt))) : '');
+              const adminLine = r.approvedBy
+                ? ('By ' + cleanStr(r.approvedBy) + (r.approvedAt ? ('\n' + cleanStr(formatTinyDateTime(r.approvedAt))) : ''))
+                : (r.rejectedBy ? ('By ' + cleanStr(r.rejectedBy) + (r.rejectedAt ? ('\n' + cleanStr(formatTinyDateTime(r.rejectedAt))) : '')) : 'Awaiting Admin action');
+              const rejNote = (r.status === 'rejected' && r.rejectReason) ? ('\nReason: ' + cleanStr(r.rejectReason)) : '';
+              return [String(idx + 1), stu, pdfInfo, ' \n' + adminLine + rejNote];
+            });
+
+            if (typeof doc.autoTable === 'function') {
+              doc.autoTable({
+                startY: 132,
+                head: [['#', 'Student & Address', 'Exam / Subject / PDF', 'Status & Admin Record']],
+                body: bodyRows.length ? bodyRows : [['-', 'No ' + tabLabel.toLowerCase() + ' requests found', '-', '-']],
+                theme: 'grid',
+                headStyles: { fillColor: hdrDark, textColor: 255, fontStyle: 'bold', fontSize: 8.5, cellPadding: 6 },
+                bodyStyles: { fontSize: 7.7, textColor: [30, 41, 59], cellPadding: 5.5, valign: 'top', lineColor: [226, 232, 240], lineWidth: 0.6 },
+                alternateRowStyles: { fillColor: [248, 250, 252] },
+                columnStyles: { 0: { cellWidth: 28, halign: 'center', fontStyle: 'bold' }, 1: { cellWidth: 120 }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 125 } },
+                margin: { left: 28, right: 28, bottom: 36 },
+                didDrawCell: function (data) {
+                  if (data.section !== 'body' || data.column.index !== 3) return;
+                  const m = dlMeta[data.row.index];
+                  if (!m) return;
+                  const bx = data.cell.x + 5, by = data.cell.y + 4.5;
+                  if (m.status === 'used' || m.status === 'approved') {
+                    doc.setFillColor(209, 250, 229);
+                    doc.roundedRect(bx, by, 44, 11.5, 4, 4, 'F');
+                    doc.setTextColor(4, 120, 87);
+                    doc.setFontSize(6.1);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('APPROVED', bx + 22, by + 7.8, { align: 'center' });
+                    if (m.status === 'used') {
+                      doc.setFillColor(2, 132, 199);
+                      doc.roundedRect(bx + 47, by, 38, 11.5, 4, 4, 'F');
+                      doc.setTextColor(255, 255, 255);
+                      doc.text('DL DONE', bx + 66, by + 7.8, { align: 'center' });
+                    }
+                  } else if (m.status === 'rejected') {
+                    doc.setFillColor(255, 228, 230);
+                    doc.roundedRect(bx, by, 44, 11.5, 4, 4, 'F');
+                    doc.setTextColor(190, 18, 60);
+                    doc.setFontSize(6.1);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('REJECTED', bx + 22, by + 7.8, { align: 'center' });
+                  } else {
+                    doc.setFillColor(254, 243, 199);
+                    doc.roundedRect(bx, by, 42, 11.5, 4, 4, 'F');
+                    doc.setTextColor(180, 83, 9);
+                    doc.setFontSize(6.1);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('PENDING', bx + 21, by + 7.8, { align: 'center' });
+                  }
+                },
+                didDrawPage: function () {
+                  doc.setDrawColor(226, 232, 240);
+                  doc.setLineWidth(0.6);
+                  doc.line(28, pageH - 26, pageW - 28, pageH - 26);
+                  doc.setFontSize(7.5);
+                  doc.setTextColor(148, 163, 184);
+                  doc.text('DR.Education  •  PDF Download Requests Report (' + tabLabel + ')', 28, pageH - 15);
+                }
+              });
+              const pc = doc.internal.getNumberOfPages();
+              for (let p = 1; p <= pc; p++) {
+                doc.setPage(p);
+                doc.setFontSize(7.5);
+                doc.setTextColor(148, 163, 184);
+                doc.text('Page ' + p + ' of ' + pc, pageW - 28, pageH - 16, { align: 'right' });
+              }
+            }
+            const fileName = 'DR_Education - Download Requests - ' + tabLabel + ' (' + getTodayFileDateStamp() + ').pdf';
+            await saveGeneratedPdfToDevice(doc.output('arraybuffer'), fileName);
+          } catch (e) {
+            showToast('Unable to generate PDF');
+          }
+        });
+      }
+
       const btnRefAdmDlReq = document.getElementById('btnRefreshAdminDlReqs');
       if (btnRefAdmDlReq) btnRefAdmDlReq.addEventListener('click', loadAdminDownloadRequestsList);
 
@@ -26039,6 +26407,153 @@
 
           // Wire Admin Feedback Report Modal
           const repClose = document.getElementById('btnCloseFeedbackReportModal');
+          const repPdfBtn = document.getElementById('btnDownloadFeedbackReportPdf');
+          if (repPdfBtn) {
+            repPdfBtn.addEventListener('click', async function () {
+              if (!state.isAdmin) return;
+              if (!(window.jspdf && window.jspdf.jsPDF)) { showToast('Unable to generate PDF'); return; }
+              try {
+                const cleanStr = function (v) { return String(v || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim(); };
+                const fKey = fbReportFilter || 'all';
+                const fLabelMap = { all: 'All', feedback: 'Feedback', help: 'Questions', pending: 'Pending', replied: 'Replied' };
+                const fLabel = fLabelMap[fKey] || 'All';
+                const total = fbList.length;
+                const rated = fbList.filter(function (x) { return Number(x.rating || 0) > 0; });
+                const avg = rated.length ? (rated.reduce(function (s, x) { return s + Number(x.rating || 0); }, 0) / rated.length).toFixed(1) : '0.0';
+                const qCnt = fbList.filter(function (x) { return x && x.type === 'help'; }).length;
+                const repliedCnt = fbList.filter(function (x) { return String(x.reply || '').trim().length > 0; }).length;
+                const pendingCnt = total - repliedCnt;
+                const activeRows = fbList.filter(function (x) {
+                  if (!x) return false;
+                  const hasRep = String(x.reply || '').trim().length > 0;
+                  const isHelp = (x.type === 'help');
+                  if (fKey === 'feedback' && isHelp) return false;
+                  if (fKey === 'help' && !isHelp) return false;
+                  if (fKey === 'pending' && hasRep) return false;
+                  if (fKey === 'replied' && !hasRep) return false;
+                  return true;
+                });
+
+                const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+                const pageW = 595.28, pageH = 841.89, nowMs = Date.now();
+                doc.setFillColor(109, 40, 217);
+                doc.rect(0, 0, pageW, 74, 'F');
+                doc.setFillColor(91, 33, 182);
+                doc.rect(0, 64, pageW, 10, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(16.5);
+                doc.setFont(undefined, 'bold');
+                doc.text('DR.Education - Feedback & Help Report', 28, 30);
+                doc.setFontSize(9.5);
+                doc.setFont(undefined, 'normal');
+                doc.text('Generated: ' + formatDateTime(nowMs) + '   |   Filter: ' + fLabel, 28, 49);
+
+                const pillTxt = fLabel.toUpperCase();
+                doc.setFontSize(7.5);
+                doc.setFont(undefined, 'bold');
+                const pillW = Math.max(62, doc.getTextWidth(pillTxt) + 18);
+                doc.setFillColor(255, 255, 255);
+                doc.roundedRect(pageW - 28 - pillW, 18, pillW, 19, 9, 9, 'F');
+                doc.setTextColor(109, 40, 217);
+                doc.text(pillTxt, pageW - 28 - pillW / 2, 30.2, { align: 'center' });
+
+                const kpis = [
+                  { label: 'TOTAL', val: String(total), bg: [245, 243, 255], bd: [221, 214, 254], tc: [91, 33, 182] },
+                  { label: 'AVG RATING', val: avg + '/5', bg: [255, 251, 235], bd: [253, 230, 138], tc: [180, 83, 9] },
+                  { label: 'QUESTIONS', val: String(qCnt), bg: [224, 242, 254], bd: [125, 211, 252], tc: [3, 105, 161] },
+                  { label: 'PENDING', val: String(pendingCnt), bg: [255, 241, 242], bd: [254, 205, 211], tc: [190, 18, 60] },
+                  { label: 'REPLIED', val: String(repliedCnt), bg: [236, 253, 245], bd: [167, 243, 208], tc: [4, 120, 87] }
+                ];
+                const cardGap = 6, cardW = (pageW - 56 - cardGap * 4) / 5;
+                kpis.forEach(function (k, ki) {
+                  const cx = 28 + ki * (cardW + cardGap);
+                  doc.setFillColor(k.bg[0], k.bg[1], k.bg[2]);
+                  doc.setDrawColor(k.bd[0], k.bd[1], k.bd[2]);
+                  doc.setLineWidth(0.7);
+                  doc.roundedRect(cx, 84, cardW, 38, 6, 6, 'FD');
+                  doc.setTextColor(100, 116, 139);
+                  doc.setFontSize(6.5);
+                  doc.setFont(undefined, 'bold');
+                  doc.text(k.label, cx + 8, 97);
+                  doc.setTextColor(k.tc[0], k.tc[1], k.tc[2]);
+                  doc.setFontSize(12.5);
+                  doc.setFont(undefined, 'bold');
+                  doc.text(k.val, cx + 8, 114);
+                });
+
+                const fbMeta = [];
+                const bodyRows = activeRows.map(function (it, idx) {
+                  const repTxt = String(it.reply || '').trim();
+                  fbMeta.push({ replied: !!repTxt, isHelp: it.type === 'help' });
+                  const uInfo = cleanStr(it.name || 'User') + ' [' + (it.role === 'Admin' ? 'Admin' : 'Student') + ']' +
+                    (it.addr ? ('\n' + cleanStr(it.addr)) : '') +
+                    (it.createdAt ? ('\n' + cleanStr(formatFbDate(it.createdAt))) : '');
+                  const typeLine = it.type === 'help' ? 'Help Question' : ('Feedback' + (it.rating ? ('  •  ' + it.rating + '/5 Stars') : ''));
+                  const tagLine = (Array.isArray(it.tags) && it.tags.length) ? ('\nTags: ' + it.tags.map(cleanStr).join(', ')) : '';
+                  const msgLine = it.message ? ('\n' + cleanStr(it.message) + (it.editedAt ? ' (Edited)' : '')) : '';
+                  const repCell = repTxt
+                    ? (' \n' + cleanStr(repTxt) + (it.replyBy ? ('\nBy: ' + cleanStr(it.replyBy)) : '') + (it.repliedAt ? ('\n' + cleanStr(formatFbDate(it.repliedAt))) : ''))
+                    : ' \nAwaiting Admin reply';
+                  return [String(idx + 1), uInfo, typeLine + tagLine + msgLine, repCell];
+                });
+
+                if (typeof doc.autoTable === 'function') {
+                  doc.autoTable({
+                    startY: 132,
+                    head: [['#', 'User & Role', 'Feedback / Question', 'Admin Reply']],
+                    body: bodyRows.length ? bodyRows : [['-', 'No feedback entries found', '-', '-']],
+                    theme: 'grid',
+                    headStyles: { fillColor: [91, 33, 182], textColor: 255, fontStyle: 'bold', fontSize: 8.5, cellPadding: 6 },
+                    bodyStyles: { fontSize: 7.7, textColor: [30, 41, 59], cellPadding: 5.5, valign: 'top', lineColor: [226, 232, 240], lineWidth: 0.6 },
+                    alternateRowStyles: { fillColor: [248, 250, 252] },
+                    columnStyles: { 0: { cellWidth: 28, halign: 'center', fontStyle: 'bold' }, 1: { cellWidth: 118 }, 2: { cellWidth: 'auto' }, 3: { cellWidth: 138 } },
+                    margin: { left: 28, right: 28, bottom: 36 },
+                    didDrawCell: function (data) {
+                      if (data.section !== 'body' || data.column.index !== 3) return;
+                      const m = fbMeta[data.row.index];
+                      if (!m) return;
+                      const bx = data.cell.x + 5, by = data.cell.y + 4.5;
+                      if (m.replied) {
+                        doc.setFillColor(209, 250, 229);
+                        doc.roundedRect(bx, by, 40, 11.5, 4, 4, 'F');
+                        doc.setTextColor(4, 120, 87);
+                        doc.setFontSize(6.1);
+                        doc.setFont(undefined, 'bold');
+                        doc.text('REPLIED', bx + 20, by + 7.8, { align: 'center' });
+                      } else {
+                        doc.setFillColor(255, 228, 230);
+                        doc.roundedRect(bx, by, 42, 11.5, 4, 4, 'F');
+                        doc.setTextColor(190, 18, 60);
+                        doc.setFontSize(6.1);
+                        doc.setFont(undefined, 'bold');
+                        doc.text('PENDING', bx + 21, by + 7.8, { align: 'center' });
+                      }
+                    },
+                    didDrawPage: function () {
+                      doc.setDrawColor(226, 232, 240);
+                      doc.setLineWidth(0.6);
+                      doc.line(28, pageH - 26, pageW - 28, pageH - 26);
+                      doc.setFontSize(7.5);
+                      doc.setTextColor(148, 163, 184);
+                      doc.text('DR.Education  •  Feedback & Help Report (' + fLabel + ')', 28, pageH - 15);
+                    }
+                  });
+                  const pc = doc.internal.getNumberOfPages();
+                  for (let p = 1; p <= pc; p++) {
+                    doc.setPage(p);
+                    doc.setFontSize(7.5);
+                    doc.setTextColor(148, 163, 184);
+                    doc.text('Page ' + p + ' of ' + pc, pageW - 28, pageH - 16, { align: 'right' });
+                  }
+                }
+                const fileName = 'DR_Education - Feedback & Help Report - ' + fLabel + ' (' + getTodayFileDateStamp() + ').pdf';
+                await saveGeneratedPdfToDevice(doc.output('arraybuffer'), fileName);
+              } catch (e) {
+                showToast('Unable to generate PDF');
+              }
+            });
+          }
+
           const repRef = document.getElementById('btnRefreshFeedbackReport');
           const repSearch = document.getElementById('fbReportSearchInput');
           const repFilterBar = document.getElementById('fbReportFilterBar');
@@ -26365,7 +26880,8 @@
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnRefreshFeedbackReport" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[11px] font-bold transition">Refresh</button>
+          <button id="btnDownloadFeedbackReportPdf" type="button" title="Generate Feedback & Help Report PDF" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[11px] font-bold shadow-xs whitespace-nowrap shrink-0 transition"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg><span>Report PDF</span></button>
+          <button id="btnRefreshFeedbackReport" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[11px] font-bold whitespace-nowrap shrink-0 transition">Refresh</button>
           <button id="btnCloseFeedbackReportModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-base font-bold leading-none">&#10005;</button>
         </div>
       </div>
