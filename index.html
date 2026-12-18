@@ -973,7 +973,7 @@
         <div class="min-w-0 flex-1 space-y-0.5">
           <div class="flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
-            <span class="text-[9.5px] font-black uppercase tracking-wider text-indigo-700">Continue Reading</span>
+            <span class="text-[9.5px] font-black uppercase tracking-wider text-indigo-700">Continue Reading &middot; Last Opened</span>
           </div>
           <div id="lastReadPdfTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 break-words">PDF Title</div>
           <div id="lastReadPdfMeta" class="text-[10px] font-semibold text-slate-500 truncate">Exam &bull; Subject</div>
@@ -25313,6 +25313,49 @@
         }
         setTimeout(checkLiveRoleTransfer, 4000);
         setInterval(checkLiveRoleTransfer, 10000);
+
+        window.__drEduLastReadBridge = {
+          getUserKeyAndRole: function () {
+            const hasUser = !!(state && state.activeUser && state.activeUser.name);
+            const roleTag = (state && state.isAdmin) ? 'admin' : 'student';
+            const uKey = hasUser ? (normalizeUserKey(state.activeUser.name) || 'guest') : 'guest';
+            return { uKey: uKey, roleTag: roleTag, hasUser: hasUser };
+          },
+          findPdf: function (id, isPersonal) {
+            let pool = [];
+            try {
+              if (isPersonal && typeof personalState !== 'undefined' && Array.isArray(personalState.pdfs)) pool = personalState.pdfs;
+              else if (typeof state !== 'undefined' && Array.isArray(state.pdfs)) pool = state.pdfs;
+            } catch (e) {}
+            let found = pool.find(function (p) { return p && p.id === id; });
+            if (!found) {
+              try {
+                if (typeof state !== 'undefined' && Array.isArray(state.pdfs)) {
+                  found = state.pdfs.find(function (p) { return p && p.id === id; });
+                }
+                if (!found && typeof personalState !== 'undefined' && Array.isArray(personalState.pdfs)) {
+                  found = personalState.pdfs.find(function (p) { return p && p.id === id; });
+                }
+              } catch (e) {}
+            }
+            return found || null;
+          },
+          getSavedPage: function (pdfId) {
+            try {
+              return (state && state.readingProgress && state.readingProgress[pdfId])
+                ? parseInt(state.readingProgress[pdfId], 10)
+                : 1;
+            } catch (e) { return 1; }
+          },
+          openPdfDirect: function (pdf) {
+            if (!pdf || typeof openPdfReader !== 'function') return false;
+            openPdfReader(pdf);
+            return true;
+          },
+          toast: function (msg) {
+            if (typeof showToast === 'function') showToast(msg);
+          }
+        };
       })();
 
       // === FEEDBACK SYSTEM (Student + Admin Box, Auto-Popup Until First Submit, Admin 3-Col Report & Direct Reply) ===
@@ -25481,10 +25524,24 @@
               ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 text-[9.5px] font-extrabold">Help Question</span>'
               : '<span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 text-[9.5px] font-extrabold">Feedback</span>';
             const leftMeta = isHelp ? typeBadge : (typeBadge + ' ' + renderStarsHtml(it.rating));
+            const isEditing = (window.__fbActiveEditId === it.id);
+            const editedBadge = it.editedAt ? '<span class="text-[9px] font-bold text-amber-600 ml-1">(Edited)</span>' : '';
+            const msgBlock = isEditing
+              ? '<div class="mt-1.5 space-y-1.5">' +
+                  '<textarea data-fb-edit-input="' + escapeHtml(it.id) + '" rows="2" placeholder="Update your message..." class="w-full px-2.5 py-1.5 rounded-lg border border-violet-300 text-xs text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-violet-500 resize-none">' + escapeHtml(it.message || '') + '</textarea>' +
+                  '<div class="flex items-center justify-end gap-1.5">' +
+                    '<button type="button" data-fb-edit-cancel="1" class="px-2 py-1 rounded-lg bg-slate-200 text-slate-700 text-[10px] font-bold whitespace-nowrap">Cancel</button>' +
+                    '<button type="button" data-fb-edit-save="' + escapeHtml(it.id) + '" class="px-2.5 py-1 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-[10px] font-extrabold whitespace-nowrap">Save Changes</button>' +
+                  '</div>' +
+                '</div>'
+              : (it.message ? '<p class="text-[11px] text-slate-700 mt-1 whitespace-pre-wrap">' + escapeHtml(it.message) + '</p>' : '<p class="text-[10.5px] text-slate-400 italic mt-1">No message added</p>');
+            const editBtn = isEditing
+              ? ''
+              : '<button type="button" data-fb-edit-open="' + escapeHtml(it.id) + '" class="px-2 py-0.5 rounded-md bg-violet-50 hover:bg-violet-100 text-violet-700 border border-violet-200 text-[10px] font-bold whitespace-nowrap shrink-0 transition">Edit</button>';
             return '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-0.5">' +
-              '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5">' + leftMeta + '</div><span class="text-[9.5px] text-slate-400">' + escapeHtml(formatFbDate(it.createdAt)) + '</span></div>' +
+              '<div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 min-w-0">' + leftMeta + '</div><div class="flex items-center gap-1.5 shrink-0"><span class="text-[9.5px] text-slate-400">' + escapeHtml(formatFbDate(it.createdAt)) + editedBadge + '</span>' + editBtn + '</div></div>' +
               tagsH +
-              (it.message ? '<p class="text-[11px] text-slate-700 mt-1">' + escapeHtml(it.message) + '</p>' : '') +
+              msgBlock +
               repH +
             '</div>';
           }).join('');
@@ -25524,6 +25581,7 @@
           fbSelectedStars = 0;
           fbSelectedTags = [];
           fbSelectedHelpTags = [];
+          window.__fbActiveEditId = '';
           const msgEl = document.getElementById('fbMessageInput');
           const hMsgEl = document.getElementById('fbHelpMessageInput');
           const errEl = document.getElementById('fbFormError');
@@ -25636,7 +25694,7 @@
                 (it.message ? '<div class="text-xs text-slate-800 leading-relaxed whitespace-pre-wrap">' + escapeHtml(it.message) + '</div>' : (!tagsHtml ? '<div class="text-[11px] text-slate-400 italic">' + (it.type === 'help' ? 'Question submitted' : 'Rating submitted') + '</div>' : '')) +
                 repCard +
                 '<div class="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">' +
-                  '<span class="text-[10px] font-semibold text-slate-500">' + escapeHtml(formatFbDate(it.createdAt)) + '</span>' +
+                  '<span class="text-[10px] font-semibold text-slate-500">' + escapeHtml(formatFbDate(it.createdAt)) + (it.editedAt ? ' <span class="text-[9px] font-bold text-amber-600">(Edited)</span>' : '') + '</span>' +
                   '<button type="button" data-fb-reply-open="' + escapeHtml(it.id) + '" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition ' + (repText ? 'bg-emerald-50 border-emerald-300 text-emerald-700 hover:bg-emerald-100' : 'bg-violet-600 border-violet-600 text-white hover:bg-violet-700') + '">' + (repText ? 'Edit Reply' : 'Reply') + '</button>' +
                 '</div>' +
                 repEditor +
@@ -25792,6 +25850,61 @@
               syncFbTabUI();
             }
           });
+
+          // Wire Student Feedback / Question Edit (NO Delete allowed)
+          const myHistEl = document.getElementById('fbMyHistoryList');
+          if (myHistEl) {
+            myHistEl.addEventListener('click', async function (ev) {
+              const editOpenBtn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-edit-open]') : null;
+              if (editOpenBtn) {
+                window.__fbActiveEditId = editOpenBtn.getAttribute('data-fb-edit-open') || '';
+                renderMyFeedbackHistory();
+                const ta = myHistEl.querySelector('[data-fb-edit-input="' + window.__fbActiveEditId + '"]');
+                if (ta) { try { ta.focus(); } catch (e) {} }
+                return;
+              }
+              const editCancelBtn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-edit-cancel]') : null;
+              if (editCancelBtn) {
+                window.__fbActiveEditId = '';
+                renderMyFeedbackHistory();
+                return;
+              }
+              const editSaveBtn = ev.target && ev.target.closest ? ev.target.closest('[data-fb-edit-save]') : null;
+              if (editSaveBtn) {
+                const targetId = editSaveBtn.getAttribute('data-fb-edit-save') || '';
+                const ta = myHistEl.querySelector('[data-fb-edit-input="' + targetId + '"]');
+                const newMsg = ta ? ta.value.trim() : '';
+                const found = fbList.find(function (x) { return x && x.id === targetId; });
+                if (!found) return;
+                if (!newMsg && (!Array.isArray(found.tags) || !found.tags.length) && !Number(found.rating || 0)) {
+                  if (typeof showToast === 'function') showToast('Please enter a message before saving.');
+                  return;
+                }
+                const patch = { message: newMsg, editedAt: Date.now() };
+                editSaveBtn.disabled = true;
+                editSaveBtn.textContent = 'Saving...';
+                try {
+                  const url = getFeedbackApiBase() + '/' + encodeURIComponent(targetId) + '.json?print=silent';
+                  const r = await fetch(url, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(patch)
+                  }).catch(function () { return null; });
+                  if (!r || !r.ok) {
+                    if (typeof queueOfflineSyncWrite === 'function') queueOfflineSyncWrite(url, 'PATCH', patch);
+                  }
+                  found.message = patch.message;
+                  found.editedAt = patch.editedAt;
+                  safeSet(FB_LOCAL_CACHE, fbList);
+                  window.__fbActiveEditId = '';
+                  renderMyFeedbackHistory();
+                  if (typeof showToast === 'function') showToast('Updated successfully!');
+                } finally {
+                  editSaveBtn.disabled = false;
+                }
+              }
+            });
+          }
 
           // Wire Admin Feedback Report Modal
           const repClose = document.getElementById('btnCloseFeedbackReportModal');
@@ -26444,12 +26557,10 @@
 
       function getPersonalLrKey() {
         try {
-          if (typeof state !== 'undefined' && state && state.activeUser && state.activeUser.name) {
-            const roleTag = state.isAdmin ? 'admin' : 'student';
-            const uKey = (typeof normalizeUserKey === 'function')
-              ? normalizeUserKey(state.activeUser.name)
-              : String(state.activeUser.name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
-            return LR_PREFIX + uKey + '_' + roleTag;
+          const br = window.__drEduLastReadBridge;
+          if (br && typeof br.getUserKeyAndRole === 'function') {
+            const info = br.getUserKeyAndRole();
+            if (info && info.hasUser) return LR_PREFIX + info.uKey + '_' + info.roleTag;
           }
         } catch (e) {}
         return LR_PREFIX + 'guest';
@@ -26518,7 +26629,13 @@
         const tmEl = document.getElementById('lastReadPdfTime');
         if (tEl) tEl.textContent = rec.title || 'PDF Notes';
         if (mEl) mEl.textContent = (rec.exam || 'General') + ' • ' + (rec.subject || 'Study Material');
-        if (tmEl) tmEl.textContent = (rec.closed ? 'Last closed: ' : 'Last opened: ') + formatLrDateTime(rec.savedAt);
+        let pgTxt = '';
+        try {
+          const br = window.__drEduLastReadBridge;
+          const pg = (br && typeof br.getSavedPage === 'function') ? br.getSavedPage(rec.id) : 1;
+          if (pg > 1) pgTxt = ' • Page ' + pg;
+        } catch (e) {}
+        if (tmEl) tmEl.textContent = (rec.closed ? 'Last closed: ' : 'Last opened: ') + formatLrDateTime(rec.savedAt) + pgTxt;
         card.classList.remove('hidden');
       }
       window.renderLastReadPdfCard = renderLastReadPdfCard;
@@ -26526,22 +26643,20 @@
       function wireLastReadCard() {
         const btnResume = document.getElementById('btnResumeLastReadPdf');
         if (btnResume) {
-          btnResume.addEventListener('click', function () {
+          btnResume.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
             const rec = readPersonalLr();
             if (!rec || !rec.id) return;
-            let pool = [];
-            try {
-              if (rec.isPersonal && typeof personalState !== 'undefined' && Array.isArray(personalState.pdfs)) pool = personalState.pdfs;
-              else if (typeof state !== 'undefined' && Array.isArray(state.pdfs)) pool = state.pdfs;
-            } catch (e) {}
-            const found = pool.find(function (p) { return p && p.id === rec.id; });
-            if (found && typeof openPdfReader === 'function') {
-              openPdfReader(found);
+            const br = window.__drEduLastReadBridge;
+            if (!br || typeof br.findPdf !== 'function' || typeof br.openPdfDirect !== 'function') {
+              return;
+            }
+            const found = br.findPdf(rec.id, !!rec.isPersonal);
+            if (found) {
+              br.openPdfDirect(found);
             } else {
-              if (typeof showToast === 'function') showToast('PDF not found — it may have been removed.');
-              rec.dismissed = true;
-              savePersonalLr(rec);
-              renderLastReadPdfCard();
+              if (typeof br.toast === 'function') br.toast('PDF is still loading or may have been removed.');
             }
           });
         }
