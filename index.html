@@ -184,6 +184,24 @@
       }
     }
   </style>
+
+  <style id="drEduPerfBoostCss">
+    /* Smooth 60fps scrolling on Android WebView & tablets: disable heavy software backdrop blur */
+    @media (max-width: 1024px) {
+      .backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg, .backdrop-blur-xl {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
+    }
+    #usersReportTableBody > tr,
+    #adminDlRequestsList > tr,
+    #fbReportTableBody > tr {
+      contain: layout style;
+    }
+    #pdfGrid > div {
+      contain: layout style;
+    }
+  </style>
 </head>
 <body class="min-h-screen flex flex-col">
   <!-- Instant Branded DR.Education Logo Splash Screen (Pure Inline CSS for 0ms Paint) -->
@@ -937,13 +955,14 @@
       <div id="folderHeaderRow" class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 flex-wrap">
           <h3 id="folderSectionHeading" class="text-sm sm:text-base font-bold text-slate-800">Exams &mdash; Select Exam Folder</h3>
+          <button id="btnToggleFolderReorderLock" type="button" class="hidden inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer bg-amber-50 text-amber-800 border-amber-300" title="Tap to Unlock / Lock Reordering">&#128272; Reorder Locked</button>
           <span id="adminSubjectHint" class="hidden text-[11px] font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">Tap pencil / Long press to Edit or Delete</span>
         </div>
         <button id="btnShowAllSubjects" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition">View All PDFs</button>
       </div>
 
       <!-- Level 1: Main Exam Folder Cards (SSC, HSSC, RAILWAY, etc.) -->
-      <div id="examsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <div id="examsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 
       <!-- Level 2: Subject Folder Cards inside Selected Exam -->
       <div id="subjectsGrid" class="hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
@@ -998,7 +1017,7 @@
       <div class="flex items-center justify-between gap-2 flex-wrap">
         <h3 id="libraryHeading" class="text-sm sm:text-base font-bold text-slate-800">All Study PDFs</h3>
         <div class="flex items-center gap-2">
-          <span id="pdfDragHint" class="hidden text-[11px] font-semibold text-indigo-600 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">Drag &#8942;&#8942; to reorder PDFs</span>
+          <button id="pdfDragHint" type="button" class="hidden inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer bg-amber-50 text-amber-800 border-amber-300" title="Tap to Unlock / Lock PDF Reordering">&#128272; Reorder Locked</button>
           <span id="pdfCountLabel" class="text-xs font-medium text-slate-500">0 PDFs</span>
         </div>
       </div>
@@ -6222,10 +6241,11 @@
               const card = document.createElement('div');
               card.className = 'bg-white hover:border-indigo-400 border border-slate-200 text-slate-800 shadow-sm hover:shadow-md rounded-2xl p-3.5 transition flex flex-col justify-between gap-2.5 cursor-pointer' + (state.isAdmin ? ' select-none' : '');
               card.setAttribute('data-subj-id', subj.id);
-              if (state.isAdmin) {
+              const subjReorderUnlocked = !!(state.isAdmin && window.__drEduReorderLock && window.__drEduReorderLock.subjects);
+              if (subjReorderUnlocked) {
                 card.setAttribute('draggable', 'true');
               }
-              const subjReorderBarHtml = state.isAdmin
+              const subjReorderBarHtml = subjReorderUnlocked
                 ? '<div class="flex items-center justify-between gap-1 pb-1.5 border-b border-slate-100">' +
                     '<div class="flex items-center gap-1">' +
                       '<button type="button" data-subj-drag-handle="1" title="Drag to reorder Subject" class="cursor-grab active:cursor-grabbing px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 touch-none text-[11px] font-bold" aria-label="Drag to reorder Subject">&#8942;&#8942;</button>' +
@@ -6425,6 +6445,24 @@
           if (headerRow) headerRow.classList.remove('hidden');
           if (breadcrumbBar) breadcrumbBar.classList.add('hidden');
           if (headingEl) headingEl.textContent = 'Exams — Tap Folder to Open Subjects';
+          const _flb1 = document.getElementById('btnToggleFolderReorderLock');
+          if (_flb1) {
+            if (!window.__drEduReorderLock) window.__drEduReorderLock = { exams: false, subjects: false, pdfs: false };
+            _flb1.classList.toggle('hidden', !state.isAdmin);
+            _flb1.innerHTML = window.__drEduReorderLock.exams ? '&#128275; Drag &#8942;&#8942; (Tap to Lock)' : '&#128272; Reorder Locked';
+            _flb1.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer ' + (window.__drEduReorderLock.exams ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-amber-50 text-amber-800 border-amber-300');
+            if (!_flb1.dataset.lockWired) {
+              _flb1.dataset.lockWired = '1';
+              _flb1.addEventListener('click', function () {
+                if (!window.__drEduReorderLock) window.__drEduReorderLock = { exams: false, subjects: false, pdfs: false };
+                const inSubj = !!(state.selectedExam && state.selectedExam !== 'ALL');
+                if (inSubj) window.__drEduReorderLock.subjects = !window.__drEduReorderLock.subjects;
+                else window.__drEduReorderLock.exams = !window.__drEduReorderLock.exams;
+                if (typeof showToast === 'function') showToast((inSubj ? window.__drEduReorderLock.subjects : window.__drEduReorderLock.exams) ? 'Reorder Unlocked — drag ⋮⋮ or use arrows' : 'Reorder Locked');
+                renderAll();
+              });
+            }
+          }
 
           examsGrid.innerHTML = '';
           state.exams.forEach(function (ex, exIdx) {
@@ -6435,10 +6473,11 @@
             const card = document.createElement('div');
             card.className = 'bg-white hover:border-indigo-400 border border-slate-200 rounded-2xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3 cursor-pointer' + (state.isAdmin ? ' select-none' : '');
             card.setAttribute('data-exam-id', ex.id);
-            if (state.isAdmin) {
+            const examReorderUnlocked = !!(state.isAdmin && window.__drEduReorderLock && window.__drEduReorderLock.exams);
+            if (examReorderUnlocked) {
               card.setAttribute('draggable', 'true');
             }
-            const examReorderBarHtml = state.isAdmin
+            const examReorderBarHtml = examReorderUnlocked
               ? '<div class="flex items-center justify-between gap-1.5 pb-2 border-b border-slate-100">' +
                   '<div class="flex items-center gap-1.5">' +
                     '<button type="button" data-exam-drag-handle="1" title="Drag to reorder Exam" class="cursor-grab active:cursor-grabbing px-2 py-0.5 rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 touch-none text-xs font-bold" aria-label="Drag to reorder Exam">&#8942;&#8942;</button>' +
@@ -6453,21 +6492,19 @@
               : '';
             card.innerHTML =
               examReorderBarHtml +
-              '<div class="flex items-start justify-between gap-2">' +
-                '<div class="flex items-center gap-3 min-w-0">' +
-                  '<div class="w-11 h-11 rounded-2xl border flex items-center justify-center shrink-0 ' + badgeCls + '">' +
-                    '<svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>' +
-                  '</div>' +
-                  '<div class="min-w-0">' +
-                    '<h4 class="text-base font-extrabold text-slate-900 leading-snug break-words">' + escapeHtml(ex.name) + '</h4>' +
-                    '<p class="text-xs text-slate-500 truncate">' + escapeHtml(ex.tagline || 'Exam Study Material') + '</p>' +
-                  '</div>' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ' + badgeCls + '">' +
+                  '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>' +
                 '</div>' +
                 (state.isAdmin
                   ? '<button type="button" data-edit-exam="' + escapeHtml(ex.id) + '" title="Edit / Delete Exam" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition shrink-0">' +
                       '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>' +
                     '</button>'
                   : '') +
+              '</div>' +
+              '<div class="space-y-0.5">' +
+                '<h4 class="text-base font-extrabold text-slate-900 leading-snug">' + escapeHtml(ex.name) + '</h4>' +
+                '<p class="text-xs text-slate-500 leading-snug">' + escapeHtml(ex.tagline || 'Exam Study Material') + '</p>' +
               '</div>' +
               '<div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">' +
                 '<div class="flex items-center gap-2">' +
@@ -6695,9 +6732,56 @@
         else if (qFilter === 'SAVED') heading.textContent = '🔖 My Saved PDFs';
         else heading.textContent = activeSubjObj ? activeSubjObj.name + ' — Study PDFs' : 'All Study PDFs';
         countLabel.textContent = filtered.length + (filtered.length === 1 ? ' PDF' : ' PDFs');
+        if (!window.__drEduReorderLock) window.__drEduReorderLock = { exams: false, subjects: false, pdfs: false };
+        const pdfReorderUnlocked = !!(state.isAdmin && window.__drEduReorderLock.pdfs);
         const dragHintEl = document.getElementById('pdfDragHint');
         if (dragHintEl) {
           dragHintEl.classList.toggle('hidden', !(state.isAdmin && filtered.length > 1));
+          if (pdfReorderUnlocked) {
+            dragHintEl.innerHTML = '&#128275; Drag &#8942;&#8942; to Reorder (Tap to Lock)';
+            dragHintEl.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-300';
+          } else {
+            dragHintEl.innerHTML = '&#128272; Reorder Locked';
+            dragHintEl.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer bg-amber-50 text-amber-800 border-amber-300';
+          }
+          if (!dragHintEl.dataset.lockWired) {
+            dragHintEl.dataset.lockWired = '1';
+            dragHintEl.addEventListener('click', function () {
+              if (!window.__drEduReorderLock) window.__drEduReorderLock = { exams: false, subjects: false, pdfs: false };
+              window.__drEduReorderLock.pdfs = !window.__drEduReorderLock.pdfs;
+              if (typeof showToast === 'function') showToast(window.__drEduReorderLock.pdfs ? 'PDF Reorder Unlocked — drag ⋮⋮ or use arrows' : 'PDF Reorder Locked');
+              renderPdfs();
+            });
+          }
+        }
+        const folderLockBtn = document.getElementById('btnToggleFolderReorderLock');
+        if (folderLockBtn) {
+          const isSubjView = !!(state.selectedExam && state.selectedExam !== 'ALL');
+          folderLockBtn.classList.toggle('hidden', !state.isAdmin);
+          const fUnlocked = isSubjView ? !!window.__drEduReorderLock.subjects : !!window.__drEduReorderLock.exams;
+          if (fUnlocked) {
+            folderLockBtn.innerHTML = '&#128275; Drag &#8942;&#8942; (Tap to Lock)';
+            folderLockBtn.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-300';
+          } else {
+            folderLockBtn.innerHTML = '&#128272; Reorder Locked';
+            folderLockBtn.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer bg-amber-50 text-amber-800 border-amber-300';
+          }
+          if (!folderLockBtn.dataset.lockWired) {
+            folderLockBtn.dataset.lockWired = '1';
+            folderLockBtn.addEventListener('click', function () {
+              if (!window.__drEduReorderLock) window.__drEduReorderLock = { exams: false, subjects: false, pdfs: false };
+              const inSubj = !!(state.selectedExam && state.selectedExam !== 'ALL');
+              if (inSubj) {
+                window.__drEduReorderLock.subjects = !window.__drEduReorderLock.subjects;
+                if (typeof showToast === 'function') showToast(window.__drEduReorderLock.subjects ? 'Subject Reorder Unlocked' : 'Subject Reorder Locked');
+              } else {
+                window.__drEduReorderLock.exams = !window.__drEduReorderLock.exams;
+                if (typeof showToast === 'function') showToast(window.__drEduReorderLock.exams ? 'Exam Reorder Unlocked' : 'Exam Reorder Locked');
+              }
+              if (typeof renderSubjectFolders === 'function') renderSubjectFolders();
+              else if (typeof renderPdfs === 'function') renderPdfs();
+            });
+          }
         }
 
         grid.innerHTML = '';
@@ -6721,7 +6805,7 @@
           const card = document.createElement('div');
           card.className = 'bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-4' + (state.isAdmin ? ' select-none' : '');
           card.setAttribute('data-pdf-id', pdf.id);
-          if (state.isAdmin) {
+          if (pdfReorderUnlocked) {
             card.setAttribute('draggable', 'true');
           }
 
@@ -6747,7 +6831,7 @@
             '<div class="space-y-2.5">' +
               '<div class="flex items-center justify-between gap-2">' +
                 '<div class="flex items-center gap-1.5 min-w-0">' +
-                  (state.isAdmin
+                  (pdfReorderUnlocked
                     ? '<button type="button" data-drag-handle="1" title="Drag to reorder PDF" class="cursor-grab active:cursor-grabbing px-2 py-1 -ml-1 rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-600 hover:bg-indigo-50 touch-none shrink-0 text-xs font-bold" aria-label="Drag to reorder">&#8942;&#8942;</button>' +
                       '<button type="button" data-move-pos="' + pdfIdx + '" title="Tap to set exact position" class="px-1.5 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-extrabold shrink-0">#' + (pdfIdx + 1) + '</button>' +
                       '<button type="button" data-move-up="' + pdfIdx + '" title="Move Up" class="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-100 text-slate-700 text-[11px] font-bold shrink-0 ' + (pdfIdx === 0 ? 'opacity-30 pointer-events-none' : '') + '">&uarr;</button>' +
@@ -13903,6 +13987,19 @@
       }
 
       function triggerREduNotification(title, body, type) {
+        try {
+          if (!window.__drEduNotifDedup) window.__drEduNotifDedup = {};
+          const _nk = String(title || '').replace(/^Doubt Chat\s*[•:]\s*/i, '').trim().toLowerCase() + '|' + String(body || '').trim().toLowerCase().slice(0, 80);
+          const _nowN = Date.now();
+          if (window.__drEduNotifDedup[_nk] && (_nowN - window.__drEduNotifDedup[_nk]) < 60000) {
+            return; // Deduplicate identical notification within 60s
+          }
+          window.__drEduNotifDedup[_nk] = _nowN;
+          const _dKeys = Object.keys(window.__drEduNotifDedup);
+          if (_dKeys.length > 40) {
+            _dKeys.forEach(function (k) { if ((_nowN - window.__drEduNotifDedup[k]) > 120000) delete window.__drEduNotifDedup[k]; });
+          }
+        } catch (e) {}
         currentInAppNotifType = type || 'pdf';
         // 1. Fire native Android Heads-Up Notification Bar (APK) OR Web Notification (Browser / PC / Laptop)
         let firedNative = false;
@@ -15699,6 +15796,7 @@
           tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400 font-medium">No matching ' + (isAdminTab ? 'admins' : 'students') + ' found.</td></tr>';
           return;
         }
+        const _urFrag = document.createDocumentFragment();
         rows.forEach(function (u, idx) {
           const tr = document.createElement('tr');
           tr.className = idx % 2 === 0 ? 'bg-white align-top' : 'bg-slate-50 align-top';
@@ -16094,8 +16192,9 @@
               if (dBox) dBox.classList.toggle('hidden');
             });
           });
-          tbody.appendChild(tr);
+          _urFrag.appendChild(tr);
         });
+        tbody.appendChild(_urFrag);
       }
 
       const DAILY_MOTIVATION_QUOTES = [
@@ -16593,7 +16692,13 @@
         activeUsersReportTab = 'Admin';
         renderUsersReportTable();
       });
-      document.getElementById('usersReportSearchInput').addEventListener('input', renderUsersReportTable);
+      (function () {
+          let _urSearchTimer = null;
+          document.getElementById('usersReportSearchInput').addEventListener('input', function () {
+            clearTimeout(_urSearchTimer);
+            _urSearchTimer = setTimeout(renderUsersReportTable, 150);
+          });
+        })();
       (function wireUsersReportFilterBar() {
         const sel = document.getElementById('usersReportFilterSelect');
         if (!sel) return;
@@ -20565,7 +20670,7 @@
         }
 
         // Push to /r_edu_chat/messages (also acts as Tier 4 guaranteed storage if all above failed!)
-        if (pushToClosedPhones || !saved) {
+        if (!saved) { // Only use Doubt Chat as Tier-4 fallback when broadcast endpoints fail (prevents duplicate 'Doubt Chat:' notification)
           try {
             const rChat = await fetchWithTimeout(getChatApiBase() + '.json', {
               method: 'POST',
@@ -26682,7 +26787,7 @@
 
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireLastReadCard);
       else wireLastReadCard();
-      setInterval(renderLastReadPdfCard, 4000);
+      setInterval(renderLastReadPdfCard, 20000);
     })();
   </script>
 </body>
