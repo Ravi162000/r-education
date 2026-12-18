@@ -13996,7 +13996,7 @@
         } catch (e) {}
       }
 
-      function triggerREduNotification(title, body, type) {
+      function triggerREduNotification(title, body, type, skipNativeTray) {
         try {
           if (!window.__drEduNotifDedup) window.__drEduNotifDedup = {};
           const _nk = String(title || '').replace(/^Doubt Chat\s*[•:]\s*/i, '').trim().toLowerCase() + '|' + String(body || '').trim().toLowerCase().slice(0, 80);
@@ -14013,13 +14013,13 @@
         currentInAppNotifType = type || 'pdf';
         // 1. Fire native Android Heads-Up Notification Bar (APK) OR Web Notification (Browser / PC / Laptop)
         let firedNative = false;
-        try {
+        if (!skipNativeTray) try {
           if (window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function') {
             window.REducationAndroid.showNotification(String(title || 'DR.Education'), String(body || ''), String(currentInAppNotifType));
             firedNative = true;
           }
         } catch (e) {}
-        if (!firedNative) {
+        if (!firedNative && !skipNativeTray) {
           try {
             if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
               new Notification(String(title || 'DR.Education'), { body: String(body || ''), tag: 'dr_edu_' + String(currentInAppNotifType) });
@@ -20493,18 +20493,31 @@
       }
 
       const AUTO_DAILY_REMINDERS = [
-        { hint: 'Midnight quick 5-min Daily Current Affairs headlines recap & PDF Notes GK revision before sleep', title: '🌙 Night Headlines & PDF Recap', body: 'Sone se pehle Daily Current Affairs ki 10 headlines aur PDF Notes se 5 minute ka Static GK revision zaroor karein — SSC/HSSC me direct sawal aate hain!' },
-        { hint: 'Late night reminder about Daily 2 AM Current Affairs Quiz & PDF Notes planning', title: '⚡ 2 AM Daily Quiz Taiyari Ready?', body: 'Kal subah 2 AM naya 10Q Daily Quiz aayega! Aaj ki headlines padh lein aur kal ke liye PDF Notes se 1 Maths/GK topic fix kar lein.' },
-        { hint: 'Early dawn 4 AM - 6 AM Fresh Daily Current Affairs & 10Q Quiz + PDF Notes study boost', title: '🌅 Fresh Daily Quiz & PDF Boost', body: 'Subah ki fresh Current Affairs headlines aur naya 10Q Daily Quiz live hai! Abhi Quiz dein aur PDF Notes se Haryana GK revise karein.' },
-        { hint: 'Morning 6 AM - 8 AM Daily Current Affairs headlines & 10Q Daily Quiz live rank check', title: '📰 Aaj Ka Current Affairs & Quiz', body: 'Aaj ki Top Headlines padhein aur sirf 2 minute me 10Q Daily Quiz dekar apne Marks aur Live Rank check karein!' },
-        { hint: 'Morning 8 AM - 10 AM Maths & Reasoning PDF Notes + AI Tutor photo scan doubt solving', title: '🧮 PDF Notes & AI Tutor Practice', body: 'PDF Notes se Maths & Reasoning padhein — kisi bhi sawal me atkein to AI Tutor me photo scan ya text bhej kar turant solution paayein!' },
-        { hint: 'Mid-morning 10 AM - 12 PM Daily Quiz live rank alert & Haryana/India GK PDF Notes booster', title: '🏆 Daily Quiz Rank Dekha Kya?', body: 'Baaki students 10Q Daily Quiz me apni rank bana rahe hain! Aap bhi abhi quiz attempt karein aur GK PDF Notes revise karein.' },
-        { hint: 'Noon 12 PM - 2 PM 10Q Daily Quiz attempt & live leaderboard challenge', title: '⚡ Sirf 2 Min: 10Q Daily Quiz!', body: 'Dopahar ke break me Daily Current Affairs ka 10Q Daily Quiz zaroor lagayein — marks aur Live Rank turant dekhein!' },
-        { hint: 'Afternoon 2 PM - 4 PM PDF Notes deep study & 24x7 AI Tutor concept clarity', title: '📖 PDF Notes + AI Tutor Session', body: 'Kisi ek weak topic ke PDF Notes open karein aur agar koi concept samajh na aaye to turant AI Tutor se pooch kar pakka kar lein!' },
-        { hint: 'Evening 4 PM - 6 PM Daily Current Affairs & 10Q Daily Quiz Leaderboard Rank challenge', title: '🔥 Evening Daily Quiz Challenge', body: 'Shaam ko Daily Current Affairs & 10Q Daily Quiz dekar Live Rank leaderboard me Top par aane ki koshish karein!' },
-        { hint: 'Evening 6 PM - 8 PM 24x7 AI Tutor doubt solving & Daily Quiz quick check', title: '✨ AI Tutor se Doubts Clear Karein', body: 'Maths, Reasoning ya GK ka koi doubt atka ho to AI Tutor me photo scan ya type karein — aur aaj ka 10Q Daily Quiz miss mat karein!' },
-        { hint: 'Night 8 PM - 10 PM Daily Quiz completion, PDF Notes revision & Study Streak saver', title: '🎯 Daily Quiz & Streak Bachayein!', body: 'Din khatam hone se pehle aaj ka 10Q Daily Quiz aur 1 PDF Notes padh kar apni Daily Study Streak save rakhein!' },
-        { hint: 'Late evening 10 PM - 12 AM Current Affairs headlines & PDF Notes calm recap', title: '🌙 Aaj Ki Mehnat Kal Ka Selection', body: 'Aaj ki Daily Current Affairs headlines aur PDF Notes ka 5-minute quick recap karein — roz ki consistency hi selection dilati hai!' }
+        // Active features ONLY: PDF Notes, PYQs, Daily CA & 10Q Quiz, Exam Tracker, My Revision, AI Tutor, Doubt Chat, Study Streak & Subjects. (NO Tests / NO Video Classes!)
+        { hint: 'Midnight calm 5-min Current Affairs headlines & Static GK PDF recap before sleep', title: '🌙 Night Headlines & GK Recap', body: 'Sone se pehle Daily Current Affairs ki headlines aur PDF Notes se 5 minute ka Static GK revision kar lein — SSC/HSSC me direct sawal aate hain!' },
+        { hint: 'Plan tomorrow using Exam Countdown & Syllabus Tracker checklist', title: '🎯 Kal Ka Target Fix Kiya Kya?', body: 'Exam Tracker me apna Target Exam open karein aur kal ke liye 2 syllabus topics tick karne ka chhota target set karein — roz thoda, pakka selection!' },
+        { hint: 'Fresh morning Daily Current Affairs & 10Q Daily Quiz live rank boost', title: '🌅 Fresh Daily Quiz & CA Live!', body: 'Subah ki fresh Current Affairs headlines aur naya 10Q Daily Quiz live hai! Sirf 2 minute me quiz dekar apni Live Rank check karein.' },
+        { hint: 'Morning motivation + Study Streak consistency reminder', title: '🔥 Nayi Subah, Nayi Consistency', body: 'Aapki roz ki chhoti mehnat hi aapko bheed se alag banati hai — aaj PDF Notes kholein aur apni Study Streak aage badhayein!' },
+        { hint: 'Maths concept & shortcuts revision using PDF Notes + AI Tutor photo scan', title: '🧮 Maths Formulas & Shortcuts Time', body: 'PDF Notes se aaj ek Maths topic ke formulas revise karein — kisi bhi tricky sawal me atkein to AI Tutor me photo scan karke step-by-step trick samjhein!' },
+        { hint: 'Mid-morning Daily Quiz leaderboard challenge', title: '🏆 Daily Quiz Rank Dekha Kya?', body: 'Baaki students 10Q Daily Quiz me apni rank bana rahe hain! Abhi 2 minute nikal kar attempt karein aur apna score check karein.' },
+        { hint: 'Resume last opened PDF right where you stopped', title: '📖 Adhoori PDF Poori Karein!', body: 'PDF Notes me upar Continue Reading card se apni last opened PDF exact usi page se start karein — beech me chhoda topic aaj khatam karein!' },
+        { hint: 'Haryana GK / SSC / Railway Previous Year Papers (PYQ) focus', title: '📜 PYQ Se Paper Pattern Pakdein', body: 'PDF Notes ke PYQ section se pichhle saal ke paper dekhein — exam me repeat hone wale questions pehle se pakke ho jayenge!' },
+        { hint: 'Noon quick 10Q Daily Quiz attempt', title: '⚡ Sirf 2 Min: 10Q Daily Quiz!', body: 'Dopahar ke break me Daily Current Affairs ka 10Q Daily Quiz zaroor lagayein — marks aur Live Rank turant screen par dekhein!' },
+        { hint: 'Reasoning speed & accuracy practice with AI Tutor', title: '🧩 Reasoning Trick Pakki Karein', body: 'Coding-Decoding, Series ya Syllogism ka koi sawal confused kar raha ho to AI Tutor se shortcut trick pooch kar 10 second me solve karna seekhein!' },
+        { hint: 'Use My Revision folder for bookmarked PDFs & saved AI answers', title: '🔖 My Revision Folder Check Karein', body: 'Exam se pehle sabse zaroori cheez hai smart revision! My Revision me saved PDFs aur AI answers ko aaj 10 minute zaroor dohra lein.' },
+        { hint: 'Science (Physics/Chemistry/Bio) quick PDF notes revision', title: '🔬 General Science Quick Booster', body: 'Railway, SSC aur HSSC exams me Science ke direct one-liner aate hain — aaj PDF Notes se ek chhota Science chapter revise kar lein!' },
+        { hint: 'Ask & solve doubts together in Study Doubt Chat group', title: '💬 Doubt Chat Me Poochho Ya Sikhao', body: 'Kisi subject me doubt hai ya koi achha short note mila? Study Doubt Chat me share karein — doosron ki madad karne se apni taiyari aur strong hoti hai!' },
+        { hint: 'Polity & Constitution key Articles revision reminder', title: '⚖️ Polity Articles Quick Revision', body: 'Fundamental Rights, Amendments aur Articles se har exam me sawal pakke hote hain — GK PDF Notes se aaj 10 important points yaad kar lein!' },
+        { hint: 'Evening Daily Quiz leaderboard push', title: '🔥 Evening Quiz Rank Challenge', body: 'Shaam ho gayi — kya aaj ka 10Q Daily Quiz attempt kiya? Abhi lagayein aur Live Rank leaderboard me Top positions par aayein!' },
+        { hint: 'English Vocabulary & Hindi Grammar daily 10-minute habit', title: '📝 10 Min Vocab / Hindi Practice', body: 'Roz sirf 10 idioms, synonyms ya Hindi samas/sandhi PDF Notes se padhein — exam tak hundreds of marks-saving words yaad ho jayenge!' },
+        { hint: '24x7 AI Tutor concept clarity reminder', title: '✨ AI Tutor: Aapka 24x7 Study Dost', body: 'Maths, Reasoning, GK ya English — koi bhi topic aasan bhasha me samajhna ho to bas AI Tutor me pooch lein aur apna doubt turant clear karein!' },
+        { hint: 'Exam Countdown urgency & syllabus progress check', title: '⏳ Exam Countdown Check Kiya?', body: 'Har guzarta din exam ko qareeb la raha hai! Exam Tracker me apni progress check karein aur bache hue topics ko aaram se complete karein.' },
+        { hint: 'Haryana GK districts, history & static facts boost', title: '🌾 Haryana GK Master Notes', body: 'HSSC aur CET ke liye Haryana GK sabse scoring part hai — PDF Notes se aaj 1 district ya static topic bilkul pakka kar lein!' },
+        { hint: 'History & Geography timeline revision reminder', title: '🗺️ History & Geography Smart Notes', body: 'Dates, rivers, national parks aur battles ek hi baar ratne ke bajay PDF Notes se 5–5 minute me chunk karke yaad karein — lambe time tak yaad rahega!' },
+        { hint: 'Night Study Streak saver reminder', title: '🎯 Aaj Ki Study Streak Bachayein!', body: 'Din khatam hone se pehle bas 10Q Daily Quiz ya 1 PDF page padh kar apni Daily Study Streak safe rakhein — Top Rankers kabhi chain nahi todte!' },
+        { hint: 'Peer motivation & disciplined study routine', title: '💪 Aaj Ki Mehnat, Kal Ka Selection', body: 'Jis din mann na kare, us din 15 minute padh lena bhi badi jeet hai! Aaj apne sapne ke liye ek chhota sa kadam zaroor badhayein.' },
+        { hint: 'Bookmark important PDFs & AI solutions for quick exam-day recall', title: '⭐ Smart Study Tip: Save Zaroor Karein', body: 'Jo PDF ya AI Tutor explanation kaam ka lage, usse turant My Revision me Save kar lein — exam ke aakhiri hafte me ye sabse bada hathiyar banega!' },
+        { hint: 'Late night calm wrap-up & tomorrow readiness', title: '🌙 Calm Recap & Good Night Prep', body: 'Aaj jo bhi padha uska 3-minute mental recap karein aur aaram se so jayein — fresh mind ke saath kal ki padhai double effective hoti hai!' }
       ];
 
       function getBroadcastApiBase() {
@@ -20576,7 +20589,8 @@
         if (lastSeenId !== String(bc.id)) {
           try { localStorage.setItem(STORAGE_KEY_SEEN_BC, String(bc.id)); } catch (e) {}
           if (typeof triggerREduNotification === 'function') {
-            triggerREduNotification(bc.title || 'DR.Education Alert', displayBody, 'alert');
+            const _isAndroidApk = !!(window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function');
+            triggerREduNotification(bc.title || 'DR.Education Alert', displayBody, 'alert', _isAndroidApk);
           } else {
             showToast((bc.title || 'DR.Education') + ': ' + displayBody.slice(0, 75));
             try {
@@ -20680,7 +20694,7 @@
         }
 
         // Push to /r_edu_chat/messages (also acts as Tier 4 guaranteed storage if all above failed!)
-        if (!saved) { // Only use Doubt Chat as Tier-4 fallback when broadcast endpoints fail (prevents duplicate 'Doubt Chat:' notification)
+        if (pushToClosedPhones || !saved) { // Required so closed Android APK background service delivers broadcast notifications
           try {
             const rChat = await fetchWithTimeout(getChatApiBase() + '.json', {
               method: 'POST',
@@ -20706,6 +20720,7 @@
 
         if (!saved) return { ok: false, error: lastErr || 'Internet ya Firebase error' };
 
+        if (pushedToChat) bcObj.pushedToChat = true;
         try { renderBroadcastBanner(bcObj); } catch (e) {}
         return { ok: true, pushedToChat: pushedToChat };
       }
@@ -20796,12 +20811,13 @@
                   body: JSON.stringify(slotKey)
                 });
               } catch (eSlot) {}
-              const fallbackPick = AUTO_DAILY_REMINDERS[slotIdx % AUTO_DAILY_REMINDERS.length];
+              const _dayOfYear = Math.floor((nowDt - new Date(nowDt.getFullYear(), 0, 0)) / 86400000);
+              const fallbackPick = AUTO_DAILY_REMINDERS[(slotIdx + (_dayOfYear * 5)) % AUTO_DAILY_REMINDERS.length];
               let alertTitle = fallbackPick.title;
               let alertBody = fallbackPick.body;
               if (nowDt.getHours() >= 6 && nowDt.getHours() <= 22 && drAiConfig && drAiConfig.workerUrl && typeof callDrEducationAi === 'function') {
                 try {
-                  const aiHint = fallbackPick.hint + ' | Prioritize promoting Daily Current Affairs & 10Q Daily Quiz (Marks & Live Rank) along with PDF Notes and AI Tutor (photo scan/doubt solving). STRICTLY NEVER mention Video Classes or Mock Tests (they are currently closed). Slot ' + (slotIdx + 1) + '/12';
+                  const aiHint = fallbackPick.hint + ' | Write fresh, natural, motivating Hinglish reminder rotating across: Daily Current Affairs & 10Q Quiz, PDF Notes/PYQs/Continue Reading, Exam Countdown & Syllabus Tracker, My Revision folder, AI Tutor, Study Doubt Chat, Study Streak, and subject tips (Maths/Reasoning/GK/Science/Haryana GK/English/Hindi). STRICTLY NEVER mention Tests, Mock Tests, Test Series, Video Classes, or Lectures (they are closed).';
                   const aiResp = await callDrEducationAi({ mode: 'broadcast_draft', hint: aiHint });
                   if (aiResp && aiResp.ok && aiResp.title && aiResp.body) {
                     alertTitle = aiResp.title;
