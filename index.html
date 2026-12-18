@@ -165,6 +165,38 @@
       50% { transform: scale(1.012); box-shadow: 0 8px 22px -2px rgba(124, 58, 237, 0.36); }
     }
     .animate-soft-breath { animation: softBreathCard 2.8s ease-in-out infinite; }
+    @keyframes lrFloatHover {
+      0%, 100% {
+        transform: translateY(0px) scale(1);
+        box-shadow: 0 12px 28px -6px rgba(79, 70, 229, 0.36), 0 4px 12px -2px rgba(124, 58, 237, 0.24);
+      }
+      50% {
+        transform: translateY(-8px) scale(1.018);
+        box-shadow: 0 24px 44px -8px rgba(124, 58, 237, 0.52), 0 8px 18px -4px rgba(79, 70, 229, 0.34);
+      }
+    }
+    @keyframes lrBorderFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    @keyframes lrBtnGlow {
+      0%, 100% { box-shadow: 0 4px 14px -2px rgba(99, 102, 241, 0.55); transform: scale(1); }
+      50% { box-shadow: 0 6px 22px 0px rgba(139, 92, 246, 0.85); transform: scale(1.04); }
+    }
+    @keyframes lrSlideIn {
+      from { opacity: 0; transform: translateY(-18px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0px) scale(1); }
+    }
+    .lr-floating-layer {
+      background: linear-gradient(120deg, #4f46e5, #9333ea, #ec4899, #0ea5e9, #4f46e5);
+      background-size: 320% 320%;
+      animation: lrSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) 1, lrFloatHover 2.5s ease-in-out 0.38s infinite, lrBorderFlow 4s ease infinite;
+      will-change: transform, box-shadow, background-position;
+    }
+    .lr-btn-pulse {
+      animation: lrBtnGlow 2.2s ease-in-out infinite;
+    }
   </style>
   <style id="drEduPerfStyle">
     /* Low-end Android GPU & smooth-scroll optimizations (zero visual/functional loss) */
@@ -847,25 +879,6 @@
           <span>Back to Home</span>
         </button>
         <span class="text-xs font-bold text-slate-500">PDF Notes</span>
-      </div>
-
-      <!-- Personal Animated Last-Read PDF Card (Top of PDF Section, above Hero Box) -->
-      <div id="lastReadPdfCard" class="hidden w-full overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 p-[1.5px] animate-soft-breath shadow-md">
-        <div class="bg-white rounded-[14.5px] px-3 py-2.5 flex items-center justify-between gap-2.5 w-full min-w-0">
-          <div class="min-w-0 flex-1 space-y-0.5">
-            <div class="flex items-center gap-1.5">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
-              <span class="text-[9px] sm:text-[9.5px] font-black uppercase tracking-wide text-indigo-700 whitespace-nowrap">Continue Reading &middot; Last Opened</span>
-            </div>
-            <div id="lastReadPdfTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 break-words">PDF Title</div>
-            <div id="lastReadPdfMeta" class="text-[10px] font-semibold text-slate-500 truncate">Exam &bull; Subject</div>
-            <div id="lastReadPdfTime" class="text-[9.5px] font-medium text-slate-400 truncate">Last closed: -</div>
-          </div>
-          <div class="flex items-center gap-1 shrink-0">
-            <button id="btnResumeLastReadPdf" type="button" class="px-2.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-[11px] font-extrabold shadow-sm whitespace-nowrap shrink-0 transition">Read Now</button>
-            <button id="btnDismissLastReadPdf" type="button" title="Hide" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-sm font-bold leading-none">&times;</button>
-          </div>
-        </div>
       </div>
 
       <!-- Greeting + Blue Hero Box (Shown ONLY on Exams Root Page, hidden inside Subjects & PDFs) -->
@@ -27279,6 +27292,12 @@
           card.classList.add('hidden');
           return;
         }
+        // Show ONLY when user is inside the PDF Notes workspace (not Home/Video pages)
+        const pdfWs = document.getElementById('pdfNotesWorkspace');
+        if (!pdfWs || pdfWs.classList.contains('hidden')) {
+          card.classList.add('hidden');
+          return;
+        }
         const rec = readPersonalLr();
         if (!rec || !rec.id || rec.dismissed) {
           card.classList.add('hidden');
@@ -27363,10 +27382,37 @@
         }
       });
 
+      // Watch PDF Notes Workspace open/close so floating layer toggles instantaneously
+      try {
+        const wsEl = document.getElementById('pdfNotesWorkspace');
+        if (wsEl && typeof MutationObserver !== 'undefined') {
+          const wsObs = new MutationObserver(function () { renderLastReadPdfCard(); });
+          wsObs.observe(wsEl, { attributes: true, attributeFilter: ['class'] });
+        }
+      } catch (e) {}
+
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireLastReadCard);
       else wireLastReadCard();
       setInterval(renderLastReadPdfCard, 20000);
     })();
   </script>
+  <!-- True Floating Overlay Layer: Personal Animated Last-Read PDF Card (Floats OVER PDF Notes Section) -->
+  <div id="lastReadPdfCard" class="hidden fixed top-[118px] sm:top-[104px] left-3 right-3 sm:left-auto sm:right-5 sm:w-[370px] z-[45] overflow-hidden rounded-2xl p-[2px] lr-floating-layer">
+    <div class="bg-white/95 backdrop-blur-md rounded-[14px] px-3.5 py-2.5 flex items-center justify-between gap-2.5 w-full min-w-0">
+      <div class="min-w-0 flex-1 space-y-0.5">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
+          <span class="text-[9px] sm:text-[9.5px] font-black uppercase tracking-wide text-indigo-700 whitespace-nowrap">Continue Reading &middot; Last Opened</span>
+        </div>
+        <div id="lastReadPdfTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 break-words">PDF Title</div>
+        <div id="lastReadPdfMeta" class="text-[10px] font-semibold text-slate-500 truncate">Exam &bull; Subject</div>
+        <div id="lastReadPdfTime" class="text-[9.5px] font-medium text-slate-400 truncate">Last closed: -</div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btnResumeLastReadPdf" type="button" class="px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 transition lr-btn-pulse">Read Now</button>
+        <button id="btnDismissLastReadPdf" type="button" title="Hide" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm font-bold leading-none">&times;</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
