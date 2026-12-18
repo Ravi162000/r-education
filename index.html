@@ -6448,9 +6448,12 @@
           const _flb1 = document.getElementById('btnToggleFolderReorderLock');
           if (_flb1) {
             if (!window.__drEduReorderLock) window.__drEduReorderLock = { exams: false, subjects: false, pdfs: false };
-            _flb1.classList.toggle('hidden', !state.isAdmin);
-            _flb1.innerHTML = window.__drEduReorderLock.exams ? '&#128275; Drag &#8942;&#8942; (Tap to Lock)' : '&#128272; Reorder Locked';
-            _flb1.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer ' + (window.__drEduReorderLock.exams ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-amber-50 text-amber-800 border-amber-300');
+            if (!state.isAdmin) {
+              _flb1.className = 'hidden';
+            } else {
+              _flb1.innerHTML = window.__drEduReorderLock.exams ? '&#128275; Drag &#8942;&#8942; (Tap to Lock)' : '&#128272; Reorder Locked';
+              _flb1.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer ' + (window.__drEduReorderLock.exams ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-amber-50 text-amber-800 border-amber-300');
+            }
             if (!_flb1.dataset.lockWired) {
               _flb1.dataset.lockWired = '1';
               _flb1.addEventListener('click', function () {
@@ -6736,8 +6739,10 @@
         const pdfReorderUnlocked = !!(state.isAdmin && window.__drEduReorderLock.pdfs);
         const dragHintEl = document.getElementById('pdfDragHint');
         if (dragHintEl) {
-          dragHintEl.classList.toggle('hidden', !(state.isAdmin && filtered.length > 1));
-          if (pdfReorderUnlocked) {
+          const _showPdfLock = !!(state.isAdmin && filtered.length > 1);
+          if (!_showPdfLock) {
+            dragHintEl.className = 'hidden';
+          } else if (pdfReorderUnlocked) {
             dragHintEl.innerHTML = '&#128275; Drag &#8942;&#8942; to Reorder (Tap to Lock)';
             dragHintEl.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-300';
           } else {
@@ -6757,9 +6762,10 @@
         const folderLockBtn = document.getElementById('btnToggleFolderReorderLock');
         if (folderLockBtn) {
           const isSubjView = !!(state.selectedExam && state.selectedExam !== 'ALL');
-          folderLockBtn.classList.toggle('hidden', !state.isAdmin);
           const fUnlocked = isSubjView ? !!window.__drEduReorderLock.subjects : !!window.__drEduReorderLock.exams;
-          if (fUnlocked) {
+          if (!state.isAdmin) {
+            folderLockBtn.className = 'hidden';
+          } else if (fUnlocked) {
             folderLockBtn.innerHTML = '&#128275; Drag &#8942;&#8942; (Tap to Lock)';
             folderLockBtn.className = 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap shrink-0 transition cursor-pointer bg-emerald-50 text-emerald-700 border-emerald-300';
           } else {
