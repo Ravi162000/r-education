@@ -160,6 +160,11 @@
       contain-intrinsic-size: 150px;
     }
       #adminHomeControls.hidden, #studentHomeControls.hidden { display: none !important; }
+    @keyframes softBreathCard {
+      0%, 100% { transform: scale(1); box-shadow: 0 4px 14px -2px rgba(79, 70, 229, 0.22); }
+      50% { transform: scale(1.012); box-shadow: 0 8px 22px -2px rgba(124, 58, 237, 0.36); }
+    }
+    .animate-soft-breath { animation: softBreathCard 2.8s ease-in-out infinite; }
   </style>
   <style id="drEduPerfStyle">
     /* Low-end Android GPU & smooth-scroll optimizations (zero visual/functional loss) */
@@ -961,6 +966,25 @@
         </select>
       </div>
     </section>
+
+    <!-- Personal Animated Last-Read PDF Card (100% per-user, mobile-fit, zero horizontal scroll) -->
+    <div id="lastReadPdfCard" class="hidden w-full overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 p-[1.5px] animate-soft-breath">
+      <div class="bg-white rounded-[14.5px] px-3 py-2.5 flex items-center justify-between gap-2.5 w-full min-w-0">
+        <div class="min-w-0 flex-1 space-y-0.5">
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
+            <span class="text-[9.5px] font-black uppercase tracking-wider text-indigo-700">Continue Reading</span>
+          </div>
+          <div id="lastReadPdfTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 break-words">PDF Title</div>
+          <div id="lastReadPdfMeta" class="text-[10px] font-semibold text-slate-500 truncate">Exam &bull; Subject</div>
+          <div id="lastReadPdfTime" class="text-[9.5px] font-medium text-slate-400 truncate">Last closed: -</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="btnResumeLastReadPdf" type="button" class="px-2.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-[11px] font-extrabold shadow-sm whitespace-nowrap shrink-0 transition">Read Now</button>
+          <button id="btnDismissLastReadPdf" type="button" title="Hide" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-sm font-bold leading-none">&times;</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Quick Filter Pills: All Notes | Previous Year Papers (PYQ) | Saved PDFs -->
     <div id="pdfQuickFilterBar" class="flex items-center gap-2 overflow-x-auto pb-0.5">
@@ -3140,10 +3164,17 @@
           <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           <input id="usersReportSearchInput" type="search" placeholder="Search by name, PDF, Test or Video title..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
-        <div id="usersReportFilterBar" class="flex flex-wrap items-center gap-1.5">
-          <button type="button" data-ur-filter="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-slate-800 text-white border-slate-800">All</button>
-          <button type="button" data-ur-filter="today" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-white text-slate-600 border-slate-300 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-300">Today Active</button>
-          <button type="button" data-ur-filter="inactive" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-white text-slate-600 border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300">Inactive (7d+)</button>
+        <div id="usersReportFilterBar" class="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
+          <label for="usersReportFilterSelect" class="sr-only">Filter Users</label>
+          <select id="usersReportFilterSelect" class="w-full sm:w-auto min-w-[175px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-xs">
+            <option value="all">All Users</option>
+            <option value="today">Today Active</option>
+            <option value="inactive">Inactive (7d+)</option>
+            <option value="streak">&#127942; Top Streak Ranking</option>
+            <option value="usage">&#9201; Most Usage Time</option>
+            <option value="activity">&#128202; Most Active (PDF/Test/Video)</option>
+            <option value="logins">&#128273; Most Logins</option>
+          </select>
         </div>
       </div>
 
@@ -6788,9 +6819,9 @@
                 '<button data-action="download" title="' + (pdf.downloadPassword ? 'Save to Phone / Gallery (Password Protected)' : 'Direct Download PDF') + '" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 hover:border-emerald-200 transition">' +
                   '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>' +
                 '</button>' +
-                '<button data-action="read" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">' +
-                  '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>' +
-                  'Read' +
+                '<button data-action="read" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold whitespace-nowrap shrink-0 transition">' +
+                  '<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>' +
+                  'Read Now' +
                 '</button>' +
               '</div>' +
             '</div>';
@@ -7823,6 +7854,11 @@
 
         document.getElementById('readerSubjectBadge').textContent = subj.name;
         document.getElementById('readerTitle').textContent = pdf.title;
+        try {
+          if (typeof window.recordPersonalLastReadPdf === 'function') {
+            window.recordPersonalLastReadPdf(pdf, subj.name || 'Study Material', false);
+          }
+        } catch (e) {}
         document.getElementById('readerMeta').textContent = pdf.isPersonal
           ? 'Personal Offline PDF • Saved on Phone • DR.Education'
           : ((pdf.exam || 'General') + ' • Read-Only Mode • DR.Education');
@@ -15559,21 +15595,32 @@
         return (nowMs - lastMs) >= (7 * 24 * 60 * 60 * 1000);
       }
 
-      function syncUsersReportFilterButtons() {
-        const bar = document.getElementById('usersReportFilterBar');
-        if (!bar) return;
-        const isAdm = activeUsersReportTab === 'Admin';
-        bar.querySelectorAll('[data-ur-filter]').forEach(function (btn) {
-          const f = btn.getAttribute('data-ur-filter');
-          const active = (f === activeUsersReportFilter);
-          if (active) {
-            if (f === 'today') btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-emerald-600 text-white border-emerald-600 shadow-sm';
-            else if (f === 'inactive') btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-rose-600 text-white border-rose-600 shadow-sm';
-            else btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition text-white shadow-sm ' + (isAdm ? 'bg-indigo-600 border-indigo-600' : 'bg-slate-800 border-slate-800');
-          } else {
-            btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border transition bg-white text-slate-600 border-slate-300 hover:bg-slate-50';
+      function getUserCurrentStreakNum(u) {
+        if (u && u.streak && typeof u.streak === 'object') {
+          const todayStr = getLocalDateKey(Date.now());
+          const p1 = String(u.streak.lastDate || '').split('-').map(Number);
+          const p2 = String(todayStr).split('-').map(Number);
+          if (p1.length === 3 && p2.length === 3) {
+            const diff = Math.round((Date.UTC(p2[0], p2[1] - 1, p2[2]) - Date.UTC(p1[0], p1[1] - 1, p1[2])) / 86400000);
+            if (diff <= 1) return Math.max(0, Number(u.streak.count) || 0);
+            return 0;
           }
-        });
+          return Math.max(0, Number(u.streak.count) || 0);
+        }
+        return 0;
+      }
+
+      function getUserTotalActivityNum(u) {
+        const pLen = Array.isArray(u && u.pdfLogs) ? u.pdfLogs.length : 0;
+        const tLen = Array.isArray(u && u.testLogs) ? u.testLogs.length : 0;
+        const vLen = Array.isArray(u && u.videoLogs) ? u.videoLogs.length : 0;
+        const dqLen = (u && u.dailyQuizScores && typeof u.dailyQuizScores === 'object') ? Object.keys(u.dailyQuizScores).length : 0;
+        return pLen + tLen + vLen + dqLen;
+      }
+
+      function syncUsersReportFilterButtons() {
+        const sel = document.getElementById('usersReportFilterSelect');
+        if (sel) sel.value = activeUsersReportFilter || 'all';
       }
 
       function getFilteredUsersReportRows() {
@@ -15581,7 +15628,7 @@
         const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
         const nowMs = Date.now();
         const todayKey = getLocalDateKey(nowMs);
-        return registeredUsersList.filter(function (u) {
+        const list = registeredUsersList.filter(function (u) {
           if ((u.role || 'Student') !== activeUsersReportTab) return false;
           if (activeUsersReportFilter === 'today' && !isUserActiveToday(u, todayKey)) return false;
           if (activeUsersReportFilter === 'inactive' && !isUserInactive7Days(u, nowMs)) return false;
@@ -15592,6 +15639,16 @@
           const hay = (String(u.name || '') + ' ' + String(u.role || '') + ' ' + pdfTitles + ' ' + vidTitles + ' ' + tstTitles).toLowerCase();
           return hay.indexOf(q) !== -1;
         });
+        if (activeUsersReportFilter === 'streak') {
+          list.sort(function (a, b) { return getUserCurrentStreakNum(b) - getUserCurrentStreakNum(a) || (Number(b.totalUsageSec || 0) - Number(a.totalUsageSec || 0)); });
+        } else if (activeUsersReportFilter === 'usage') {
+          list.sort(function (a, b) { return Number(b.totalUsageSec || 0) - Number(a.totalUsageSec || 0); });
+        } else if (activeUsersReportFilter === 'activity') {
+          list.sort(function (a, b) { return getUserTotalActivityNum(b) - getUserTotalActivityNum(a); });
+        } else if (activeUsersReportFilter === 'logins') {
+          list.sort(function (a, b) { return Number(b.loginCount || 0) - Number(a.loginCount || 0); });
+        }
+        return list;
       }
 
       function renderUsersReportTable() {
@@ -15621,14 +15678,14 @@
         const todayForCnt = getLocalDateKey(nowForCnt);
         const todayCnt = tabAllRows.filter(function (u) { return isUserActiveToday(u, todayForCnt); }).length;
         const inactiveCnt = tabAllRows.filter(function (u) { return isUserInactive7Days(u, nowForCnt); }).length;
-        const filterBarEl = document.getElementById('usersReportFilterBar');
-        if (filterBarEl) {
-          const bAll = filterBarEl.querySelector('[data-ur-filter="all"]');
-          const bTod = filterBarEl.querySelector('[data-ur-filter="today"]');
-          const bIna = filterBarEl.querySelector('[data-ur-filter="inactive"]');
-          if (bAll) bAll.textContent = 'All (' + tabAllRows.length + ')';
-          if (bTod) bTod.textContent = 'Today Active (' + todayCnt + ')';
-          if (bIna) bIna.textContent = 'Inactive 7d+ (' + inactiveCnt + ')';
+        const fSelEl = document.getElementById('usersReportFilterSelect');
+        if (fSelEl) {
+          const oAll = fSelEl.querySelector('option[value="all"]');
+          const oTod = fSelEl.querySelector('option[value="today"]');
+          const oIna = fSelEl.querySelector('option[value="inactive"]');
+          if (oAll) oAll.textContent = 'All Users (' + tabAllRows.length + ')';
+          if (oTod) oTod.textContent = 'Today Active (' + todayCnt + ')';
+          if (oIna) oIna.textContent = 'Inactive 7d+ (' + inactiveCnt + ')';
         }
         const rows = getFilteredUsersReportRows();
 
@@ -15874,8 +15931,19 @@
             ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-slate-900 text-amber-300 border border-amber-400/70 text-[10px] font-black ml-1.5 align-middle">&#128293;' + streakInfo.current + '</span>'
             : '<span class="inline-flex items-center px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-600 text-[10px] font-bold ml-1.5 align-middle">&#128293;0</span>';
 
+          const isRankedMode = (activeUsersReportFilter === 'streak' || activeUsersReportFilter === 'usage' || activeUsersReportFilter === 'activity' || activeUsersReportFilter === 'logins');
+          const rankCellHtml = isRankedMode
+            ? (idx === 0
+              ? '<span class="inline-flex flex-col items-center leading-tight"><span class="text-sm">&#129351;</span><span class="text-[9px] font-black text-amber-600">1st</span></span>'
+              : (idx === 1
+                ? '<span class="inline-flex flex-col items-center leading-tight"><span class="text-sm">&#129352;</span><span class="text-[9px] font-black text-slate-500">2nd</span></span>'
+                : (idx === 2
+                  ? '<span class="inline-flex flex-col items-center leading-tight"><span class="text-sm">&#129353;</span><span class="text-[9px] font-black text-amber-800">3rd</span></span>'
+                  : ('<span class="font-mono text-slate-500">#' + (idx + 1) + '</span>'))))
+            : ('<span class="font-mono text-slate-500">' + (idx + 1) + '</span>');
+
           tr.innerHTML =
-            '<td class="px-3 py-2.5 text-center font-mono text-slate-500">' + (idx + 1) + '</td>' +
+            '<td class="px-2 py-2.5 text-center">' + rankCellHtml + '</td>' +
             '<td class="px-3 py-2.5 font-bold text-slate-900">' +
               '<div class="flex items-center gap-1.5 whitespace-nowrap">' +
                 '<span>' + escapeHtml(u.name) + streakBadgeHtml + '</span>' +
@@ -16527,12 +16595,10 @@
       });
       document.getElementById('usersReportSearchInput').addEventListener('input', renderUsersReportTable);
       (function wireUsersReportFilterBar() {
-        const bar = document.getElementById('usersReportFilterBar');
-        if (!bar) return;
-        bar.addEventListener('click', function (ev) {
-          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-ur-filter]') : null;
-          if (!btn) return;
-          activeUsersReportFilter = btn.getAttribute('data-ur-filter') || 'all';
+        const sel = document.getElementById('usersReportFilterSelect');
+        if (!sel) return;
+        sel.addEventListener('change', function () {
+          activeUsersReportFilter = sel.value || 'all';
           renderUsersReportTable();
         });
       })();
@@ -23064,7 +23130,7 @@
               return '<div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">' +
                 '<div class="min-w-0"><div class="text-xs font-extrabold text-slate-900 truncate">' + escapeHtml(p.title) + '</div><div class="text-[10px] text-slate-500">' + escapeHtml(p.exam || 'Notes') + '</div></div>' +
                 '<div class="flex items-center gap-1.5 shrink-0">' +
-                  '<button type="button" data-rev-open-pdf="' + escapeHtml(p.id) + '" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">Read</button>' +
+                  '<button type="button" data-rev-open-pdf="' + escapeHtml(p.id) + '" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold whitespace-nowrap shrink-0 transition">Read Now</button>' +
                   '<button type="button" data-rev-rm-pdf="' + escapeHtml(p.id) + '" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-bold">&times;</button>' +
                 '</div></div>';
             }).join('');
@@ -25378,13 +25444,17 @@
           const myKey = getCurrentFbUserKey();
           if (stuBadge) {
             const seenAt = Number(safeGet('r_edu_fb_reply_seen_at_v1_' + myKey, 0) || 0);
-            const hasUnreadReply = myKey && fbList.some(function (x) {
+            const unreadCnt = myKey ? fbList.filter(function (x) {
               if (!x || x.uKey !== myKey || !String(x.reply || '').trim()) return false;
-              const repTs = Number(x.replyAt || x.updatedAt || x.createdAt || 0);
+              const repTs = Number(x.repliedAt || x.replyAt || x.updatedAt || x.createdAt || 0);
               return repTs > seenAt;
-            });
-            if (hasUnreadReply) stuBadge.classList.remove('hidden');
-            else stuBadge.classList.add('hidden');
+            }).length : 0;
+            if (unreadCnt > 0) {
+              stuBadge.textContent = String(unreadCnt);
+              stuBadge.classList.remove('hidden');
+            } else {
+              stuBadge.classList.add('hidden');
+            }
           }
         }
         function renderMyFeedbackHistory() {
@@ -25468,7 +25538,7 @@
           if (_fbMyKey) {
             const _maxRepTs = fbList.reduce(function (mx, x) {
               if (x && x.uKey === _fbMyKey && String(x.reply || '').trim()) {
-                return Math.max(mx, Number(x.replyAt || x.updatedAt || x.createdAt || 0));
+                return Math.max(mx, Number(x.repliedAt || x.replyAt || x.updatedAt || x.createdAt || 0));
               }
               return mx;
             }, Date.now());
@@ -25821,7 +25891,7 @@
               seenStuReplies = {};
               fresh.forEach(function (x) {
                 if (x && x.id && x.uKey === myKey && String(x.reply || '').trim()) {
-                  seenStuReplies[x.id] = Number(x.replyAt || x.createdAt || 1);
+                  seenStuReplies[x.id] = Number(x.repliedAt || x.replyAt || x.createdAt || 1);
                 }
               });
               safeSet(seenIdsKey, seenAdminIds);
@@ -25855,7 +25925,7 @@
                 if (!x || !x.id || x.uKey !== myKey) return;
                 const repTxt = String(x.reply || '').trim();
                 if (!repTxt) return;
-                const repTs = Number(x.replyAt || x.createdAt || 1);
+                const repTs = Number(x.repliedAt || x.replyAt || x.createdAt || 1);
                 const lastTs = Number(seenStuReplies[x.id] || 0);
                 if (repTs > lastTs) {
                   seenStuReplies[x.id] = repTs;
@@ -25873,10 +25943,10 @@
             }
           } catch (e) {}
         }
-        setTimeout(pollFeedbackNotifications, 6000);
+        setTimeout(pollFeedbackNotifications, 3000);
         setInterval(function () {
           if (document.visibilityState === 'visible') pollFeedbackNotifications();
-        }, 15000);
+        }, 10000);
 
         // Polite Auto-Popup Reminder (stops PERMANENTLY once user submits feedback even once!)
         function anyMajorOverlayOpen() {
@@ -26041,22 +26111,22 @@
 
   <!-- Admin Feedback & Help Report Modal (3 Columns: User | Feedback / Question | Date & Reply) -->
   <div id="adminFeedbackReportModal" class="hidden fixed inset-0 z-[155] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2.5 sm:p-4">
-    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-fade-in">
-      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-gradient-to-r from-violet-50 to-sky-50">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center text-base shrink-0">&#128172;</div>
+    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[88dvh] max-h-[90vh] animate-fade-in">
+      <div class="px-3 py-2.5 sm:px-4 sm:py-3 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-gradient-to-r from-violet-50 to-sky-50">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-violet-600 text-white flex items-center justify-center text-sm shrink-0">&#128172;</div>
           <div class="min-w-0">
-            <h3 class="text-base sm:text-lg font-extrabold text-slate-900 truncate">Feedback &amp; Help Report</h3>
-            <p class="text-[11px] text-slate-500 truncate">User feedback, ratings &amp; help questions — reply directly</p>
+            <h3 class="text-sm sm:text-lg font-extrabold text-slate-900 truncate">Feedback &amp; Help</h3>
+            <p class="text-[10.5px] sm:text-[11px] text-slate-500 truncate">Ratings, feedback &amp; direct replies</p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnRefreshFeedbackReport" type="button" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition">Refresh</button>
-          <button id="btnCloseFeedbackReportModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-base font-bold leading-none">&#10005;</button>
+          <button id="btnRefreshFeedbackReport" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-[11px] font-bold transition">Refresh</button>
+          <button id="btnCloseFeedbackReportModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-base font-bold leading-none">&#10005;</button>
         </div>
       </div>
 
-      <div class="p-3 sm:p-4 space-y-2.5 shrink-0 border-b border-slate-100">
+      <div class="p-2.5 sm:p-3 space-y-2 shrink-0 border-b border-slate-100">
         <div class="flex flex-wrap items-center gap-1.5" id="fbReportStatsBar">
           <span id="fbStatTotal" class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200 text-xs font-bold">Total: 0</span>
           <span id="fbStatAvg" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold">Avg: 0.0 &#9733;</span>
@@ -26076,10 +26146,10 @@
         </div>
       </div>
 
-      <div class="flex-1 overflow-auto p-3 sm:p-4">
-        <div class="overflow-x-auto border border-slate-200 rounded-xl">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead class="sticky top-0 bg-violet-700 text-white">
+      <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-2.5 sm:p-4" style="-webkit-overflow-scrolling: touch; touch-action: pan-y;">
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <table class="w-full table-fixed text-left border-collapse text-xs sm:text-sm">
+            <thead class="sticky top-0 z-10 bg-violet-700 text-white">
               <tr>
                 <th class="px-3 py-2.5 font-bold whitespace-nowrap">User</th>
                 <th class="px-3 py-2.5 font-bold">Feedback / Question</th>
@@ -26363,6 +26433,141 @@
       setInterval(function () {
         if (document.visibilityState === 'visible') fastCheckSyncTimestamp();
       }, 5000);
+    })();
+  </script>
+
+  <!-- Personal Per-User Last-Read PDF Card Logic (Student & Admin Separate, Device-Private) -->
+  <script>
+    (function () {
+      const LR_PREFIX = 'r_edu_last_read_pdf_v1_';
+      let _activeOpenPdfMeta = null;
+
+      function getPersonalLrKey() {
+        try {
+          if (typeof state !== 'undefined' && state && state.activeUser && state.activeUser.name) {
+            const roleTag = state.isAdmin ? 'admin' : 'student';
+            const uKey = (typeof normalizeUserKey === 'function')
+              ? normalizeUserKey(state.activeUser.name)
+              : String(state.activeUser.name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
+            return LR_PREFIX + uKey + '_' + roleTag;
+          }
+        } catch (e) {}
+        return LR_PREFIX + 'guest';
+      }
+
+      function formatLrDateTime(ms) {
+        if (!ms) return '-';
+        try {
+          return new Date(Number(ms)).toLocaleString('en-IN', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', hour12: true
+          });
+        } catch (e) {
+          return '-';
+        }
+      }
+
+      function readPersonalLr() {
+        try {
+          const raw = localStorage.getItem(getPersonalLrKey());
+          return raw ? JSON.parse(raw) : null;
+        } catch (e) { return null; }
+      }
+
+      function savePersonalLr(obj) {
+        try {
+          localStorage.setItem(getPersonalLrKey(), JSON.stringify(obj));
+        } catch (e) {}
+      }
+
+      window.recordPersonalLastReadPdf = function (pdf, subjectName) {
+        if (!pdf || !pdf.id) return;
+        const entry = {
+          id: pdf.id,
+          title: String(pdf.title || 'PDF Notes').trim(),
+          exam: String(pdf.exam || 'General').trim(),
+          subject: String(subjectName || 'Study Material').trim(),
+          isPersonal: !!pdf.isPersonal,
+          savedAt: Date.now(),
+          dismissed: false
+        };
+        _activeOpenPdfMeta = entry;
+        savePersonalLr(entry);
+        renderLastReadPdfCard();
+      };
+
+      function markLastReadClosedNow() {
+        const cur = readPersonalLr() || _activeOpenPdfMeta;
+        if (!cur || !cur.id) return;
+        cur.savedAt = Date.now();
+        cur.closed = true;
+        savePersonalLr(cur);
+        renderLastReadPdfCard();
+      }
+
+      function renderLastReadPdfCard() {
+        const card = document.getElementById('lastReadPdfCard');
+        if (!card) return;
+        const rec = readPersonalLr();
+        if (!rec || !rec.id || rec.dismissed) {
+          card.classList.add('hidden');
+          return;
+        }
+        const tEl = document.getElementById('lastReadPdfTitle');
+        const mEl = document.getElementById('lastReadPdfMeta');
+        const tmEl = document.getElementById('lastReadPdfTime');
+        if (tEl) tEl.textContent = rec.title || 'PDF Notes';
+        if (mEl) mEl.textContent = (rec.exam || 'General') + ' • ' + (rec.subject || 'Study Material');
+        if (tmEl) tmEl.textContent = (rec.closed ? 'Last closed: ' : 'Last opened: ') + formatLrDateTime(rec.savedAt);
+        card.classList.remove('hidden');
+      }
+      window.renderLastReadPdfCard = renderLastReadPdfCard;
+
+      function wireLastReadCard() {
+        const btnResume = document.getElementById('btnResumeLastReadPdf');
+        if (btnResume) {
+          btnResume.addEventListener('click', function () {
+            const rec = readPersonalLr();
+            if (!rec || !rec.id) return;
+            let pool = [];
+            try {
+              if (rec.isPersonal && typeof personalState !== 'undefined' && Array.isArray(personalState.pdfs)) pool = personalState.pdfs;
+              else if (typeof state !== 'undefined' && Array.isArray(state.pdfs)) pool = state.pdfs;
+            } catch (e) {}
+            const found = pool.find(function (p) { return p && p.id === rec.id; });
+            if (found && typeof openPdfReader === 'function') {
+              openPdfReader(found);
+            } else {
+              if (typeof showToast === 'function') showToast('PDF not found — it may have been removed.');
+              rec.dismissed = true;
+              savePersonalLr(rec);
+              renderLastReadPdfCard();
+            }
+          });
+        }
+        const btnDis = document.getElementById('btnDismissLastReadPdf');
+        if (btnDis) {
+          btnDis.addEventListener('click', function () {
+            const rec = readPersonalLr();
+            if (rec) {
+              rec.dismissed = true;
+              savePersonalLr(rec);
+            }
+            renderLastReadPdfCard();
+          });
+        }
+        const closeBtn = document.getElementById('closeReaderModal');
+        if (closeBtn) {
+          closeBtn.addEventListener('click', function () {
+            setTimeout(markLastReadClosedNow, 50);
+          });
+        }
+        renderLastReadPdfCard();
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireLastReadCard);
+      else wireLastReadCard();
+      setInterval(renderLastReadPdfCard, 4000);
     })();
   </script>
 </body>
