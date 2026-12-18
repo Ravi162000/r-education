@@ -849,6 +849,25 @@
         <span class="text-xs font-bold text-slate-500">PDF Notes</span>
       </div>
 
+      <!-- Personal Animated Last-Read PDF Card (Top of PDF Section, above Hero Box) -->
+      <div id="lastReadPdfCard" class="hidden w-full overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 p-[1.5px] animate-soft-breath shadow-md">
+        <div class="bg-white rounded-[14.5px] px-3 py-2.5 flex items-center justify-between gap-2.5 w-full min-w-0">
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
+              <span class="text-[9px] sm:text-[9.5px] font-black uppercase tracking-wide text-indigo-700 whitespace-nowrap">Continue Reading &middot; Last Opened</span>
+            </div>
+            <div id="lastReadPdfTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 break-words">PDF Title</div>
+            <div id="lastReadPdfMeta" class="text-[10px] font-semibold text-slate-500 truncate">Exam &bull; Subject</div>
+            <div id="lastReadPdfTime" class="text-[9.5px] font-medium text-slate-400 truncate">Last closed: -</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button id="btnResumeLastReadPdf" type="button" class="px-2.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-[11px] font-extrabold shadow-sm whitespace-nowrap shrink-0 transition">Read Now</button>
+            <button id="btnDismissLastReadPdf" type="button" title="Hide" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-sm font-bold leading-none">&times;</button>
+          </div>
+        </div>
+      </div>
+
       <!-- Greeting + Blue Hero Box (Shown ONLY on Exams Root Page, hidden inside Subjects & PDFs) -->
       <div id="notesHeroBannerSection" class="space-y-4">
         <div class="text-left px-1">
@@ -985,25 +1004,6 @@
         </select>
       </div>
     </section>
-
-    <!-- Personal Animated Last-Read PDF Card (100% per-user, mobile-fit, zero horizontal scroll) -->
-    <div id="lastReadPdfCard" class="hidden w-full overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 p-[1.5px] animate-soft-breath">
-      <div class="bg-white rounded-[14.5px] px-3 py-2.5 flex items-center justify-between gap-2.5 w-full min-w-0">
-        <div class="min-w-0 flex-1 space-y-0.5">
-          <div class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
-            <span class="text-[9.5px] font-black uppercase tracking-wider text-indigo-700">Continue Reading &middot; Last Opened</span>
-          </div>
-          <div id="lastReadPdfTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 break-words">PDF Title</div>
-          <div id="lastReadPdfMeta" class="text-[10px] font-semibold text-slate-500 truncate">Exam &bull; Subject</div>
-          <div id="lastReadPdfTime" class="text-[9.5px] font-medium text-slate-400 truncate">Last closed: -</div>
-        </div>
-        <div class="flex items-center gap-1 shrink-0">
-          <button id="btnResumeLastReadPdf" type="button" class="px-2.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white text-[11px] font-extrabold shadow-sm whitespace-nowrap shrink-0 transition">Read Now</button>
-          <button id="btnDismissLastReadPdf" type="button" title="Hide" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 text-sm font-bold leading-none">&times;</button>
-        </div>
-      </div>
-    </div>
 
     <!-- Quick Filter Pills: All Notes | Previous Year Papers (PYQ) | Saved PDFs -->
     <div id="pdfQuickFilterBar" class="flex items-center gap-2 overflow-x-auto pb-0.5">
