@@ -27205,6 +27205,8 @@
     (function () {
       const LR_PREFIX = 'r_edu_last_read_pdf_v1_';
       let _activeOpenPdfMeta = null;
+      let _lrSessionHasFreshActivity = false; // Hide while app stays open after open/close; show only on next reopen
+      let _lrWentBackground = false;
 
       function getPersonalLrKey() {
         try {
@@ -27254,6 +27256,7 @@
           dismissed: false
         };
         _activeOpenPdfMeta = entry;
+        _lrSessionHasFreshActivity = true; // Do not pop card in the same active session
         savePersonalLr(entry);
         renderLastReadPdfCard();
       };
@@ -27264,12 +27267,18 @@
         cur.savedAt = Date.now();
         cur.closed = true;
         savePersonalLr(cur);
+        _lrSessionHasFreshActivity = true; // Stay hidden until user closes & reopens app
         renderLastReadPdfCard();
       }
 
       function renderLastReadPdfCard() {
         const card = document.getElementById('lastReadPdfCard');
         if (!card) return;
+        // Show ONLY from a previous app session / after app reopen
+        if (_lrSessionHasFreshActivity) {
+          card.classList.add('hidden');
+          return;
+        }
         const rec = readPersonalLr();
         if (!rec || !rec.id || rec.dismissed) {
           card.classList.add('hidden');
@@ -27330,6 +27339,29 @@
         }
         renderLastReadPdfCard();
       }
+
+      // Detect app close/background -> reopen so floating card appears on next open
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') {
+          _lrWentBackground = true;
+          if (_activeOpenPdfMeta && _activeOpenPdfMeta.id) {
+            const cur = readPersonalLr() || _activeOpenPdfMeta;
+            cur.savedAt = Date.now();
+            savePersonalLr(cur);
+          }
+        } else if (document.visibilityState === 'visible' && _lrWentBackground) {
+          _lrWentBackground = false;
+          _lrSessionHasFreshActivity = false;
+          renderLastReadPdfCard();
+        }
+      });
+      window.addEventListener('pagehide', function () {
+        if (_activeOpenPdfMeta && _activeOpenPdfMeta.id) {
+          const cur = readPersonalLr() || _activeOpenPdfMeta;
+          cur.savedAt = Date.now();
+          savePersonalLr(cur);
+        }
+      });
 
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireLastReadCard);
       else wireLastReadCard();
