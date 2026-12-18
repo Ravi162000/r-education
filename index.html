@@ -26712,7 +26712,8 @@
 
         // Polite Auto-Popup Reminder (stops PERMANENTLY once user submits feedback even once!)
         function anyMajorOverlayOpen() {
-          const ids = ['authGatewayModal', 'pdfReaderModal', 'mockTestRunnerModal', 'feedbackSubmitModal', 'adminFeedbackReportModal', 'adminUsersReportModal', 'dailyCaModal', 'aiTutorModal', 'doubtChatModal'];
+          // Only block on Login screen or when Feedback popup itself is already open
+          const ids = ['authGatewayModal', 'feedbackSubmitModal'];
           return ids.some(function (id) {
             const el = document.getElementById(id);
             return el && !el.classList.contains('hidden');
