@@ -921,20 +921,22 @@
           </div>
 
           <!-- Floating Animated Overlay Layer: Sits directly over stats & scrolls up with the page -->
-          <div id="lastReadPdfCard" class="hidden absolute -inset-x-1 -top-1 sm:left-auto sm:-right-1 sm:w-[360px] z-20 overflow-hidden rounded-2xl p-[2px] lr-floating-layer text-left">
-            <div class="bg-white/95 backdrop-blur-md rounded-[14px] px-3 py-2.5 flex items-center justify-between gap-2 w-full min-w-0">
-              <div class="min-w-0 flex-1 space-y-0.5">
-                <div class="flex items-center gap-1.5">
+          <div id="lastReadPdfCard" class="hidden absolute -inset-x-1 -top-1 sm:left-auto sm:-right-1 sm:w-[370px] z-20 overflow-hidden rounded-2xl p-[2px] lr-floating-layer text-left">
+            <div class="relative bg-white/95 backdrop-blur-md rounded-[14px] px-3.5 py-2.5 space-y-1.5 w-full min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
                   <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0"></span>
                   <span class="text-[9px] sm:text-[9.5px] font-black uppercase tracking-wide text-indigo-700 whitespace-nowrap">Continue Reading &middot; Last Opened</span>
                 </div>
-                <div id="lastReadPdfTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 break-words">PDF Title</div>
-                <div id="lastReadPdfMeta" class="text-[10px] font-semibold text-slate-500 truncate">Exam &bull; Subject</div>
-                <div id="lastReadPdfTime" class="text-[9.5px] font-medium text-slate-400 truncate">Last closed: -</div>
+                <button id="btnDismissLastReadPdf" type="button" title="Close" aria-label="Close" class="w-7 h-7 sm:w-8 sm:h-8 -mt-0.5 -mr-1 rounded-full bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-600 border border-slate-200 flex items-center justify-center text-base font-bold leading-none shrink-0 shadow-sm transition">&times;</button>
               </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button id="btnResumeLastReadPdf" type="button" class="px-2.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 transition lr-btn-pulse">Read Now</button>
-                <button id="btnDismissLastReadPdf" type="button" title="Hide" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 text-sm font-bold leading-none">&times;</button>
+              <div class="flex items-end justify-between gap-2.5 w-full min-w-0">
+                <div class="min-w-0 flex-1 space-y-0.5">
+                  <div id="lastReadPdfTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug line-clamp-2 break-words">PDF Title</div>
+                  <div id="lastReadPdfMeta" class="text-[10px] font-semibold text-slate-500 truncate">Exam &bull; Subject</div>
+                  <div id="lastReadPdfTime" class="text-[9.5px] font-medium text-slate-400 truncate">Last closed: -</div>
+                </div>
+                <button id="btnResumeLastReadPdf" type="button" class="px-3 py-2 rounded-xl bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white text-[11px] font-extrabold whitespace-nowrap shrink-0 transition lr-btn-pulse">Read Now</button>
               </div>
             </div>
           </div>
