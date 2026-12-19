@@ -5272,6 +5272,22 @@
 
       const FIREBASE_PRIMARY_PDF_CAP_BYTES = 700 * 1024 * 1024;   // 700 MB cap on Primary DB (300 MB permanently reserved for App Core)
       const FIREBASE_SECONDARY_PDF_CAP_BYTES = 850 * 1024 * 1024; // 850 MB cap on Secondary/Extra DBs (150 MB safety buffer)
+      const GITHUB_SAFE_PDF_CAP_BYTES = 600 * 1024 * 1024;        // 600 MB safe lock on GitHub repo for smooth Pages deploys
+
+      function getGitHubPdfUsedBytes() {
+        const seen = {};
+        let used = 0;
+        (state.pdfs || []).forEach(function (p) {
+          if (!p || !p.remoteUrl) return;
+          const u = String(p.remoteUrl);
+          if (!/cdn\.jsdelivr\.net\/gh\/|raw\.githubusercontent\.com\/|github\.com\/.+\/pdfs\//i.test(u)) return;
+          const canon = u.split('?')[0];
+          if (seen[canon]) return;
+          seen[canon] = true;
+          used += parseSizeLabelToBytes(p.sizeLabel) || 0;
+        });
+        return used;
+      }
 
       function getFirebasePdfStorageStats() {
         const cfg = getCloudConfig();
@@ -5390,25 +5406,26 @@
       }
 
       async function deleteExternalPdfIfNeeded(remoteUrl) {
-        if (!remoteUrl) return;
+        if (!remoteUrl) return false;
         const u = String(remoteUrl);
         let fid = '';
         let st = '';
-        const r2m = u.match(/\/pdf\/(file_[^/?#]+)/);
-        const ghm = u.match(/cdn\.jsdelivr\.net\/gh\/.+\/pdfs\/(file_[^/?#]+)\.pdf/i);
+        const r2m = u.match(/\/pdf\/((?:file_|pdf_)[^/?#]+)/i);
+        const ghm = u.match(/(?:cdn\.jsdelivr\.net\/gh\/|raw\.githubusercontent\.com\/)[^?#]+\/pdfs\/([^/?#]+)\.pdf/i);
         if (r2m && r2m[1]) { fid = decodeURIComponent(r2m[1]); st = 'r2'; }
         else if (ghm && ghm[1]) { fid = decodeURIComponent(ghm[1]); st = 'github'; }
-        if (!fid) return;
+        if (!fid) return false;
         try {
           if (!drAiConfig || !drAiConfig.workerUrl) await loadAiConfigFromCloud();
           const wUrl = (drAiConfig && drAiConfig.workerUrl) ? drAiConfig.workerUrl.trim().replace(/\/+$/, '') : '';
-          if (!wUrl) return;
-          await fetch(wUrl, {
+          if (!wUrl) return false;
+          const r = await fetch(wUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ mode: 'delete_pdf', fileId: fid, storage: st })
           });
-        } catch (e) {}
+          return !!(r && r.ok);
+        } catch (e) { return false; }
       }
 
       // Upload PDF file: Unlimited Free Cloud (Cloudflare R2 / GitHub CDN) first, then Multi-Firebase Auto-Storage Pool fallback
@@ -5430,8 +5447,10 @@
           }
         }
 
-        // Priority 1: Unlimited Free PDF Cloud (Cloudflare R2 or GitHub + jsDelivr CDN via Worker)
-        if (bytes && bytes.byteLength > 0 && bytes.byteLength <= 24 * 1024 * 1024) {
+        // Priority 1: Unlimited Free PDF Cloud (Cloudflare R2 or GitHub + jsDelivr CDN via Worker — with 600 MB GitHub Safe Lock)
+        const ghUsedNow = getGitHubPdfUsedBytes();
+        const ghWithinSafeCap = (ghUsedNow + (bytes ? bytes.byteLength : 0)) <= GITHUB_SAFE_PDF_CAP_BYTES;
+        if (ghWithinSafeCap && bytes && bytes.byteLength > 0 && bytes.byteLength <= 24 * 1024 * 1024) {
           try {
             if (!drAiConfig || !drAiConfig.workerUrl) await loadAiConfigFromCloud();
             const wUrl = (drAiConfig && drAiConfig.workerUrl) ? drAiConfig.workerUrl.trim().replace(/\/+$/, '') : '';
@@ -7707,10 +7726,33 @@
               }
             } catch (e) {}
           }));
+          // Also scan GitHub pdfs/ folder for already-deleted orphan PDFs
+          try {
+            const liveGhNames = {};
+            (state.pdfs || []).forEach(function (p) {
+              const u = String((p && p.remoteUrl) || '');
+              const gm = u.match(/\/pdfs\/([^/?#]+\.pdf)/i);
+              if (gm && gm[1]) liveGhNames[decodeURIComponent(gm[1]).toLowerCase()] = true;
+            });
+            const ghListRes = await fetch('https://api.github.com/repos/Ravi162000/r-education/contents/pdfs?t=' + Date.now(), { cache: 'no-store' });
+            if (ghListRes.ok) {
+              const ghFiles = await ghListRes.json();
+              if (Array.isArray(ghFiles)) {
+                ghFiles.forEach(function (gf) {
+                  if (!gf || !gf.name || !/\.pdf$/i.test(gf.name)) return;
+                  if (!liveGhNames[String(gf.name).toLowerCase()]) {
+                    totalOrphans++;
+                    _orphanFirebaseNodesCache.push({ type: 'github', fileName: gf.name });
+                  }
+                });
+              }
+            }
+          } catch (e) {}
+
           if (orphanEl) {
             orphanEl.textContent = totalOrphans > 0
-              ? (totalOrphans + ' orphan/unused file(s) found on Firebase servers.')
-              : 'Firebase storage is clean (0 orphan files).';
+              ? (totalOrphans + ' orphan/unused file(s) found (Firebase / GitHub).')
+              : 'Cloud storage is clean (0 orphan files).';
           }
           if (cleanBtn && totalOrphans > 0 && state.isAdmin) {
             cleanBtn.classList.remove('hidden');
@@ -7733,15 +7775,18 @@
             if (c && poolUrls.indexOf(c) === -1) poolUrls.push(c);
           });
           const fbPerNode = poolUrls.map(function (u, i) {
-            return { serverNum: i + 1, url: u, pdfs: 0, uploadBytes: 0, readBytes: 0, opens: 0, dls: 0, storageCap: 1 * 1024 * 1024 * 1024, readCap: 10 * 1024 * 1024 * 1024 };
+            const safeCap = (i === 0) ? FIREBASE_PRIMARY_PDF_CAP_BYTES : FIREBASE_SECONDARY_PDF_CAP_BYTES;
+            return { serverNum: i + 1, url: u, pdfs: 0, uploadBytes: 0, readBytes: 0, opens: 0, dls: 0, storageCap: safeCap, readCap: 10 * 1024 * 1024 * 1024 };
           });
           let ghPdfs = 0, ghUploadBytes = 0, ghReadBytes = 0, ghOpens = 0, ghDls = 0;
           let r2Pdfs = 0, r2UploadBytes = 0, r2ReadBytes = 0, r2Opens = 0, r2Dls = 0;
-          const ghSafeCap = 1 * 1024 * 1024 * 1024;
+          let extDrivePdfs = 0, extDriveOpens = 0, extDriveDls = 0, totalCatalogPdfs = 0;
+          const ghSafeCap = GITHUB_SAFE_PDF_CAP_BYTES; // 600 MB safe lock
           const r2FreeCap = 10 * 1024 * 1024 * 1024;
 
           (state.pdfs || []).forEach(function (p) {
             if (!p || !p.id) return;
+            totalCatalogPdfs++;
             const url = String(p.remoteUrl || '');
             const estBytes = parseSizeLabelToBytes(p.sizeLabel) || (p.inlineBase64 ? Math.round(p.inlineBase64.length * 0.75) : 0);
             const st = (state.pdfStats && state.pdfStats[p.id]) ? state.pdfStats[p.id] : {};
@@ -7751,7 +7796,7 @@
 
             if (/cdn\.jsdelivr\.net\/gh\/|raw\.githubusercontent\.com\/|github\.com\/.+\/pdfs\//i.test(url)) {
               ghPdfs++; ghUploadBytes += estBytes; ghOpens += opens; ghDls += dls; ghReadBytes += trafficBytes;
-            } else if (/\/pdf\/file_/i.test(url)) {
+            } else if (/\/pdf\/(?:file_|pdf_)/i.test(url)) {
               r2Pdfs++; r2UploadBytes += estBytes; r2Opens += opens; r2Dls += dls; r2ReadBytes += trafficBytes;
             } else {
               let matched = -1;
@@ -7765,6 +7810,10 @@
                 fbPerNode[matched].opens += opens;
                 fbPerNode[matched].dls += dls;
                 fbPerNode[matched].readBytes += trafficBytes;
+              } else {
+                extDrivePdfs++;
+                extDriveOpens += opens;
+                extDriveDls += dls;
               }
             }
           });
@@ -7776,28 +7825,31 @@
           const sumLine = document.getElementById('stTotalSummaryLine');
           if (sumLine) {
             sumLine.textContent =
-              'Storage: ' + formatBytesNice(totalUsedBytes) + ' / ' + formatBytesNice(totalCapBytes) + ' (' + formatBytesNice(totalLeftBytes) + ' left)' +
-              '  •  Firebase Read Left: ' + formatBytesNice(totalFbReadLeft) + '  •  GitHub CDN Reads: Unlimited';
+              'Total PDFs: ' + totalCatalogPdfs + '  •  Storage: ' + formatBytesNice(totalUsedBytes) + ' / ' + formatBytesNice(totalCapBytes) + ' (' + formatBytesNice(totalLeftBytes) + ' left)' +
+              '  •  Firebase Read Left: ' + formatBytesNice(totalFbReadLeft);
           }
 
           const wrap = document.getElementById('stDynamicBackendsWrap');
           if (wrap) {
             const fbCards = fbPerNode.map(function (n) {
               const upLeft = Math.max(0, n.storageCap - n.uploadBytes);
+              const isLocked = n.uploadBytes >= n.storageCap;
+              const safeLabel = n.serverNum === 1 ? '700 MB safe lock' : '850 MB safe lock';
+              const reserveNote = n.serverNum === 1 ? '300 MB app reserve' : '150 MB safety buffer';
               const upPct = Math.min(100, Math.max(n.uploadBytes > 0 ? 1 : 0, Math.round((n.uploadBytes / n.storageCap) * 100)));
               const rdLeft = Math.max(0, n.readCap - n.readBytes);
               const rdPct = Math.min(100, Math.max(n.readBytes > 0 ? 1 : 0, Math.round((n.readBytes / n.readCap) * 100)));
-              return '<div class="rounded-xl border border-amber-200 bg-white p-3 space-y-2">' +
+              return '<div class="rounded-xl border ' + (isLocked ? 'border-rose-300' : 'border-amber-200') + ' bg-white p-3 space-y-2">' +
                 '<div class="flex items-center justify-between gap-2">' +
-                  '<span class="font-extrabold text-amber-900 text-xs">Firebase Server ' + n.serverNum + (n.serverNum === 1 ? ' (Primary)' : ' (Storage)') + '</span>' +
-                  '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">' + n.pdfs + ' PDFs</span>' +
+                  '<span class="font-extrabold text-amber-900 text-xs">Firebase Server ' + n.serverNum + (n.serverNum === 1 ? ' (Primary • 700 MB Safe Lock)' : ' (Storage • 850 MB Safe Lock)') + '</span>' +
+                  '<span class="px-2 py-0.5 rounded-full ' + (isLocked ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200') + ' border text-[10px] font-bold">' + n.pdfs + ' PDFs' + (isLocked ? ' • LOCKED' : '') + '</span>' +
                 '</div>' +
                 '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                   '<div class="p-2 rounded-lg bg-amber-50/60 border border-amber-100">' +
-                    '<div class="text-[10px] text-slate-500 font-semibold">Upload Storage (Permanent)</div>' +
-                    '<div class="text-xs font-extrabold text-amber-800 mt-0.5">' + formatBytesNice(n.uploadBytes) + ' / 1 GB</div>' +
-                    '<div class="text-[9.5px] text-slate-500">Left: <strong>' + formatBytesNice(upLeft) + '</strong> &bull; Does not reset</div>' +
-                    '<div class="w-full h-1.5 rounded-full bg-amber-100 overflow-hidden mt-1"><div class="h-full bg-amber-500 rounded-full" style="width:' + upPct + '%"></div></div>' +
+                    '<div class="text-[10px] text-slate-500 font-semibold">Upload Storage (' + safeLabel + ')</div>' +
+                    '<div class="text-xs font-extrabold ' + (isLocked ? 'text-rose-700' : 'text-amber-800') + ' mt-0.5">' + formatBytesNice(n.uploadBytes) + ' / ' + formatBytesNice(n.storageCap) + '</div>' +
+                    '<div class="text-[9.5px] text-slate-500">' + (isLocked ? '<strong>Locked!</strong> Safe cap reached' : ('Left: <strong>' + formatBytesNice(upLeft) + '</strong> &bull; ' + reserveNote)) + '</div>' +
+                    '<div class="w-full h-1.5 rounded-full bg-amber-100 overflow-hidden mt-1"><div class="h-full ' + (isLocked ? 'bg-rose-500' : 'bg-amber-500') + ' rounded-full" style="width:' + upPct + '%"></div></div>' +
                   '</div>' +
                   '<div class="p-2 rounded-lg bg-sky-50/60 border border-sky-100">' +
                     '<div class="text-[10px] text-slate-500 font-semibold">Monthly Read / Download</div>' +
@@ -7810,18 +7862,19 @@
             }).join('');
 
             const ghLeft = Math.max(0, ghSafeCap - ghUploadBytes);
+            const ghLocked = ghUploadBytes >= ghSafeCap;
             const ghPct = Math.min(100, Math.max(ghUploadBytes > 0 ? 1 : 0, Math.round((ghUploadBytes / ghSafeCap) * 100)));
-            const ghCard = '<div class="rounded-xl border border-emerald-200 bg-white p-3 space-y-2">' +
+            const ghCard = '<div class="rounded-xl border ' + (ghLocked ? 'border-rose-300' : 'border-emerald-200') + ' bg-white p-3 space-y-2">' +
               '<div class="flex items-center justify-between gap-2">' +
-                '<span class="font-extrabold text-emerald-900 text-xs">GitHub + jsDelivr CDN (Active Primary PDFs)</span>' +
-                '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">' + ghPdfs + ' PDFs</span>' +
+                '<span class="font-extrabold text-emerald-900 text-xs">GitHub + jsDelivr CDN (Primary • 600 MB Safe Lock)</span>' +
+                '<span class="px-2 py-0.5 rounded-full ' + (ghLocked ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200') + ' border text-[10px] font-bold">' + ghPdfs + ' PDFs' + (ghLocked ? ' • LOCKED' : '') + '</span>' +
               '</div>' +
               '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                 '<div class="p-2 rounded-lg bg-emerald-50/60 border border-emerald-100">' +
-                  '<div class="text-[10px] text-slate-500 font-semibold">Upload Storage (Permanent)</div>' +
-                  '<div class="text-xs font-extrabold text-emerald-800 mt-0.5">' + formatBytesNice(ghUploadBytes) + ' / 1 GB safe</div>' +
-                  '<div class="text-[9.5px] text-slate-500">Left: <strong>' + formatBytesNice(ghLeft) + '</strong> &bull; Max 24 MB/PDF</div>' +
-                  '<div class="w-full h-1.5 rounded-full bg-emerald-100 overflow-hidden mt-1"><div class="h-full bg-emerald-500 rounded-full" style="width:' + ghPct + '%"></div></div>' +
+                  '<div class="text-[10px] text-slate-500 font-semibold">Upload Storage (600 MB Auto-Lock)</div>' +
+                  '<div class="text-xs font-extrabold ' + (ghLocked ? 'text-rose-700' : 'text-emerald-800') + ' mt-0.5">' + formatBytesNice(ghUploadBytes) + ' / 600 MB safe</div>' +
+                  '<div class="text-[9.5px] text-slate-500">' + (ghLocked ? '<strong>Locked!</strong> Auto-fallback to Firebase active' : ('Left: <strong>' + formatBytesNice(ghLeft) + '</strong> &bull; Auto-fallback to Firebase at 600 MB')) + '</div>' +
+                  '<div class="w-full h-1.5 rounded-full bg-emerald-100 overflow-hidden mt-1"><div class="h-full ' + (ghLocked ? 'bg-rose-500' : 'bg-emerald-500') + ' rounded-full" style="width:' + ghPct + '%"></div></div>' +
                 '</div>' +
                 '<div class="p-2 rounded-lg bg-indigo-50/60 border border-indigo-100">' +
                   '<div class="text-[10px] text-slate-500 font-semibold">Read / Download Traffic</div>' +
@@ -7829,6 +7882,14 @@
                   '<div class="text-[9.5px] text-slate-500">' + ghOpens + ' opens &bull; ' + ghDls + ' downloads &bull; No reset needed</div>' +
                 '</div>' +
               '</div>' +
+            '</div>';
+
+            const extDriveCard = '<div class="rounded-xl border border-sky-200 bg-white p-3 space-y-1">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="font-extrabold text-sky-900 text-xs">Google Drive &amp; External Links (Zero Storage)</span>' +
+                '<span class="px-2 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">' + extDrivePdfs + ' PDFs</span>' +
+              '</div>' +
+              '<div class="text-[10px] text-slate-500">0 MB App / Firebase / GitHub storage used &bull; ' + extDriveOpens + ' opens &bull; ' + extDriveDls + ' downloads</div>' +
             '</div>';
 
             const r2Card = '<div id="stR2BackendCard" class="rounded-xl border border-slate-200 bg-white p-3 space-y-1">' +
@@ -7840,7 +7901,7 @@
               (r2Pdfs > 0 ? ('<div class="text-[10px] font-bold text-slate-700 mt-1">Used: ' + formatBytesNice(r2UploadBytes) + ' / 10 GB (' + r2Pdfs + ' PDFs)</div>') : '') +
             '</div>';
 
-            wrap.innerHTML = fbCards + ghCard + r2Card;
+            wrap.innerHTML = fbCards + ghCard + extDriveCard + r2Card;
           }
 
           // Render All AI Models Daily Limits Panel + live Worker ping check
@@ -8161,13 +8222,18 @@
         for (let i = 0; i < _orphanFirebaseNodesCache.length; i++) {
           const item = _orphanFirebaseNodesCache[i];
           try {
-            const res = await fetch(item.baseUrl + '/r_edu_files/' + item.channelKey + '/' + encodeURIComponent(item.fileId) + '.json', { method: 'DELETE' });
-            if (res.ok) deleted++;
+            if (item.type === 'github' && item.fileName) {
+              const okGh = await deleteExternalPdfIfNeeded('https://cdn.jsdelivr.net/gh/Ravi162000/r-education@main/pdfs/' + encodeURIComponent(item.fileName));
+              if (okGh) deleted++;
+            } else {
+              const res = await fetch(item.baseUrl + '/r_edu_files/' + item.channelKey + '/' + encodeURIComponent(item.fileId) + '.json', { method: 'DELETE' });
+              if (res.ok) deleted++;
+            }
           } catch (e) {}
         }
         btn.disabled = false;
         btn.textContent = 'Clean Orphan Cloud Files';
-        showToast(deleted + ' orphan Firebase file(s) deleted!');
+        showToast(deleted + ' orphan cloud file(s) deleted!');
         computeStorageStats();
       });
 
