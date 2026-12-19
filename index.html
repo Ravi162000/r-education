@@ -3857,6 +3857,11 @@
         <button id="tabDailyCaQuiz" type="button" class="py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-white">&#9889; 10Q Daily Quiz</button>
       </div>
 
+      <div id="dailyCaRefreshBar" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-indigo-50/70 border border-indigo-100 shrink-0">
+        <span id="dailyCaRefreshHint" class="text-[10.5px] font-semibold text-slate-600 truncate">Headlines stuck? Refresh live news (1/day)</span>
+        <button id="btnPublicRefreshHeadlines" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-[10.5px] font-extrabold whitespace-nowrap shrink-0 shadow-sm transition">&#8635; Refresh Headlines (1/day)</button>
+      </div>
+
       <div id="dailyCaNewsPanel" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5"></div>
       <div id="dailyCaQuizPanel" class="hidden flex-1 overflow-y-auto space-y-3 pr-0.5"></div>
 
@@ -21050,13 +21055,14 @@
             renderBroadcastBanner(null);
           }
 
-          // Auto 2-Hourly AI Smart Reminder (Exactly 12 equal slots in 24 Hours = once every 2 hours)
+          // Auto 96-Min AI Smart Reminder (Exactly 15 equal slots in 24 Hours = once every 96 minutes)
           if (autoEnabled) {
             const nowDt = new Date();
-            const slotIdx = Math.floor(nowDt.getHours() / 2); // 0..11 (every 2 hours)
-            const slotKey = getLocalYmd(nowDt) + '_H2_' + slotIdx;
+            const _minsSinceMid = (nowDt.getHours() * 60) + nowDt.getMinutes();
+            const slotIdx = Math.floor(_minsSinceMid / 96); // 0..14 (15 equal slots in 24h)
+            const slotKey = getLocalYmd(nowDt) + '_S15_' + slotIdx;
             const localLastSlot = safeGet('r_edu_last_auto_slot', '');
-            const minGapOk = !latest || !latest.ts || (Date.now() - Number(latest.ts)) >= (110 * 60 * 1000);
+            const minGapOk = !latest || !latest.ts || (Date.now() - Number(latest.ts)) >= (88 * 60 * 1000);
             if ((!data || data.lastAutoSlot !== slotKey) && localLastSlot !== slotKey && minGapOk) {
               safeSet('r_edu_last_auto_slot', slotKey);
               try {
@@ -21067,12 +21073,56 @@
                 });
               } catch (eSlot) {}
               const _dayOfYear = Math.floor((nowDt - new Date(nowDt.getFullYear(), 0, 0)) / 86400000);
-              const fallbackPick = AUTO_DAILY_REMINDERS[(slotIdx + (_dayOfYear * 5)) % AUTO_DAILY_REMINDERS.length];
+              const _hr = nowDt.getHours();
+              const _timeBand = (_hr >= 5 && _hr < 12) ? 'morning'
+                : (_hr >= 12 && _hr < 17) ? 'afternoon'
+                : (_hr >= 17 && _hr < 21) ? 'evening'
+                : 'night';
+              const _bandLabel = _timeBand === 'morning' ? 'Subah (' + ((_hr % 12) || 12) + ' AM)'
+                : _timeBand === 'afternoon' ? 'Dopahar (' + ((_hr % 12) || 12) + ' PM)'
+                : _timeBand === 'evening' ? 'Shaam (' + ((_hr % 12) || 12) + ' PM)'
+                : 'Raat (' + ((_hr % 12) || 12) + ' ' + (_hr >= 12 ? 'PM' : 'AM') + ')';
+              const _timeBandPool = {
+                morning: [
+                  AUTO_DAILY_REMINDERS[2],  // Fresh Daily Quiz & CA Live
+                  AUTO_DAILY_REMINDERS[3],  // Nayi Subah, Nayi Consistency
+                  AUTO_DAILY_REMINDERS[4],  // Maths Formulas & Shortcuts
+                  AUTO_DAILY_REMINDERS[5],  // Daily Quiz Rank Dekha Kya
+                  AUTO_DAILY_REMINDERS[18], // Haryana GK Master Notes
+                  AUTO_DAILY_REMINDERS[15]  // 10 Min Vocab / Hindi Practice
+                ],
+                afternoon: [
+                  AUTO_DAILY_REMINDERS[8],  // Dopahar 10Q Daily Quiz
+                  AUTO_DAILY_REMINDERS[6],  // Adhoori PDF Poori Karein
+                  AUTO_DAILY_REMINDERS[7],  // PYQ Se Paper Pattern Pakdein
+                  AUTO_DAILY_REMINDERS[9],  // Reasoning Trick Pakki Karein
+                  AUTO_DAILY_REMINDERS[11], // General Science Quick Booster
+                  AUTO_DAILY_REMINDERS[19]  // History & Geography Smart Notes
+                ],
+                evening: [
+                  AUTO_DAILY_REMINDERS[14], // Evening Quiz Rank Challenge
+                  AUTO_DAILY_REMINDERS[12], // Doubt Chat Me Poochho Ya Sikhao
+                  AUTO_DAILY_REMINDERS[10], // My Revision Folder Check Karein
+                  AUTO_DAILY_REMINDERS[13], // Polity Articles Quick Revision
+                  AUTO_DAILY_REMINDERS[16], // AI Tutor: 24x7 Study Dost
+                  AUTO_DAILY_REMINDERS[17]  // Exam Countdown Check Kiya
+                ],
+                night: [
+                  AUTO_DAILY_REMINDERS[20], // Aaj Ki Study Streak Bachayein
+                  AUTO_DAILY_REMINDERS[0],  // Night Headlines & GK Recap
+                  AUTO_DAILY_REMINDERS[1],  // Kal Ka Target Fix Kiya Kya
+                  AUTO_DAILY_REMINDERS[22], // Smart Study Tip: Save Zaroor Karein
+                  AUTO_DAILY_REMINDERS[21], // Aaj Ki Mehnat, Kal Ka Selection
+                  AUTO_DAILY_REMINDERS[23]  // Calm Recap & Good Night Prep
+                ]
+              };
+              const _activePool = _timeBandPool[_timeBand].filter(Boolean);
+              const fallbackPick = _activePool[(slotIdx + _dayOfYear) % _activePool.length] || AUTO_DAILY_REMINDERS[(slotIdx + (_dayOfYear * 5)) % AUTO_DAILY_REMINDERS.length];
               let alertTitle = fallbackPick.title;
               let alertBody = fallbackPick.body;
-              if (nowDt.getHours() >= 6 && nowDt.getHours() <= 22 && drAiConfig && drAiConfig.workerUrl && typeof callDrEducationAi === 'function') {
+              if (_hr >= 6 && _hr <= 22 && drAiConfig && drAiConfig.workerUrl && typeof callDrEducationAi === 'function') {
                 try {
-                  const aiHint = fallbackPick.hint + ' | Write fresh, natural, motivating Hinglish reminder rotating across: Daily Current Affairs & 10Q Quiz, PDF Notes/PYQs/Continue Reading, Exam Countdown & Syllabus Tracker, My Revision folder, AI Tutor, Study Doubt Chat, Study Streak, and subject tips (Maths/Reasoning/GK/Science/Haryana GK/English/Hindi). STRICTLY NEVER mention Tests, Mock Tests, Test Series, Video Classes, or Lectures (they are closed).';
+                  const aiHint = 'Time right now: ' + _bandLabel + ' (' + _timeBand + '). Match greeting & tone naturally to ' + _timeBand + '. Topic: ' + fallbackPick.hint + ' | Write fresh, natural, motivating Hinglish reminder about active features only: Daily Current Affairs & 10Q Quiz, PDF Notes/PYQs/Continue Reading, Exam Countdown & Syllabus Tracker, My Revision folder, AI Tutor, Study Doubt Chat, Study Streak, and subject tips (Maths/Reasoning/GK/Science/Haryana GK/English/Hindi). STRICTLY NEVER mention Tests, Mock Tests, Test Series, Video Classes, or Lectures (they are closed).';
                   const aiResp = await callDrEducationAi({ mode: 'broadcast_draft', hint: aiHint });
                   if (aiResp && aiResp.ok && aiResp.title && aiResp.body) {
                     alertTitle = aiResp.title;
@@ -24983,6 +25033,27 @@
         syncAllExamLangButtons();
         const subEl = document.getElementById('dailyCaDateSubtitle');
         if (subEl) subEl.textContent = 'Updated: ' + (d.dateLabel || 'Today') + ' • Auto 2:00 AM IST • SSC / HSSC / Railway';
+        try {
+          const rBtn = document.getElementById('btnPublicRefreshHeadlines');
+          const rHint = document.getElementById('dailyCaRefreshHint');
+          const curCycle = getCaCycleInfo(Date.now());
+          const autoOkToday = !!(d && d.autoLiveOkKey === curCycle.key);
+          const usedToday = !!(d && (d.manualHeadlinesRefreshKey === curCycle.key || autoOkToday));
+          if (rBtn) {
+            if (usedToday) {
+              rBtn.disabled = true;
+              rBtn.innerHTML = autoOkToday ? '&#10003; Auto Updated' : '&#10003; Refreshed Today';
+            } else {
+              rBtn.disabled = false;
+              rBtn.innerHTML = '&#8635; Refresh Headlines (1/day)';
+            }
+          }
+          if (rHint) {
+            rHint.textContent = usedToday
+              ? (autoOkToday ? 'Auto live headlines updated today' : 'Today\'s 1/1 refresh used (resets 2:00 AM IST)')
+              : 'Auto update pending? Refresh live news (1/day)';
+          }
+        } catch (e) {}
         const btnN = document.getElementById('tabDailyCaNews');
         const btnQ = document.getElementById('tabDailyCaQuiz');
         if (btnN) btnN.innerHTML = '&#128240; Today\'s Headlines';
@@ -25245,6 +25316,50 @@
         });
       });
 
+      const _btnPubRefCa = document.getElementById('btnPublicRefreshHeadlines');
+      if (_btnPubRefCa && !_btnPubRefCa.dataset.wired) {
+        _btnPubRefCa.dataset.wired = '1';
+        _btnPubRefCa.addEventListener('click', async function () {
+          const cycleInfo = getCaCycleInfo(Date.now());
+          if (currentDailyCaData && (currentDailyCaData.manualHeadlinesRefreshKey === cycleInfo.key || currentDailyCaData.autoLiveOkKey === cycleInfo.key)) {
+            showToast('Aaj ka 1/1 headline refresh use ho chuka hai (kal 2:00 AM IST par milega).');
+            return;
+          }
+          _btnPubRefCa.disabled = true;
+          _btnPubRefCa.textContent = 'Refreshing...';
+          try {
+            const resp = await callDrEducationAi({
+              mode: 'daily_ca_live',
+              todayLabel: cycleInfo.label,
+              forceRefreshHeadlines: true
+            });
+            if (resp && resp.ok && Array.isArray(resp.headlines) && resp.headlines.length) {
+              const prev = currentDailyCaData || {};
+              const payload = Object.assign({}, prev, {
+                cycleKey: resp.cycleKey || cycleInfo.key,
+                dateLabel: resp.dateLabel || cycleInfo.label,
+                headlines: resp.headlines.slice(0, 10),
+                manualHeadlinesRefreshKey: resp.manualHeadlinesRefreshKey || cycleInfo.key,
+                manualHeadlinesRefreshAt: Date.now(),
+                updatedAt: Date.now()
+              });
+              if (Array.isArray(resp.quiz) && resp.quiz.length) payload.quiz = resp.quiz.slice(0, 10);
+              if (resp.quizSourceDateLabel) payload.quizSourceDateLabel = resp.quizSourceDateLabel;
+              currentDailyCaData = payload;
+              safeSet(STORAGE_KEY_DAILY_CA, payload);
+              renderDailyCaModal();
+              showToast('Fresh live headlines updated! (Quiz yesterday ke date se same raha)');
+            } else {
+              const msg = (resp && resp.error) ? resp.error : 'Live headlines abhi fetch nahi ho saki.';
+              showToast(msg);
+              renderDailyCaModal();
+            }
+          } catch (e) {
+            showToast('Refresh failed — internet check karein.');
+            renderDailyCaModal();
+          }
+        });
+      }
       const btnShareCa = document.getElementById('btnShareDailyCa');
       if (btnShareCa) btnShareCa.addEventListener('click', function () {
         const d = currentDailyCaData || FALLBACK_DAILY_CA;
