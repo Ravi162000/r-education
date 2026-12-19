@@ -27798,9 +27798,43 @@
       document.getElementById('remoteControlModal').classList.remove('hidden');
     }
 
+    function rcToast(msg) {
+      if (typeof window.showToast === 'function') { window.showToast(msg); return; }
+      const t = document.getElementById('toast');
+      if (t) {
+        t.textContent = msg;
+        t.classList.remove('opacity-0', 'pointer-events-none', 'hidden');
+        t.classList.add('opacity-100');
+        clearTimeout(window._rcToastTimer);
+        window._rcToastTimer = setTimeout(function () { t.classList.add('opacity-0', 'pointer-events-none'); t.classList.remove('opacity-100'); }, 2800);
+      } else {
+        alert(msg);
+      }
+    }
+
+    let _rcUnlocked = false;
+    function lockRemoteControls() {
+      _rcUnlocked = false;
+      _draftFeatures = [];
+      const mod = document.getElementById('remoteControlModal');
+      if (mod) mod.classList.add('hidden');
+      const pinMod = document.getElementById('remoteControlPinModal');
+      if (pinMod) pinMod.classList.add('hidden');
+      const inp = document.getElementById('remoteControlPinInput');
+      if (inp) inp.value = '';
+      const err = document.getElementById('remoteControlPinErr');
+      if (err) err.classList.add('hidden');
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) lockRemoteControls();
+    });
+    window.addEventListener('pagehide', lockRemoteControls);
+    window.addEventListener('beforeunload', lockRemoteControls);
+
     const btnOpen = document.getElementById('btnHomeOpenRemoteControl');
     if (btnOpen) btnOpen.addEventListener('click', function () {
-      if (!(typeof state !== 'undefined' && state && state.isAdmin)) return;
+      const admBar = document.getElementById('adminHomeControls');
+      if (admBar && admBar.classList.contains('hidden')) return;
       const inp = document.getElementById('remoteControlPinInput');
       const err = document.getElementById('remoteControlPinErr');
       if (inp) inp.value = '';
@@ -27814,7 +27848,9 @@
       const err = document.getElementById('remoteControlPinErr');
       const val = String(inp ? inp.value : '').trim();
       if (val === RC_PIN) {
+        _rcUnlocked = true;
         document.getElementById('remoteControlPinModal').classList.add('hidden');
+        if (inp) inp.value = '';
         openRemoteModal();
       } else {
         if (err) err.classList.remove('hidden');
@@ -27826,16 +27862,16 @@
     const pInp = document.getElementById('remoteControlPinInput');
     if (pInp) pInp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') checkPin(); });
     const bCPin = document.getElementById('btnCloseRemotePin');
-    if (bCPin) bCPin.addEventListener('click', function () { document.getElementById('remoteControlPinModal').classList.add('hidden'); });
+    if (bCPin) bCPin.addEventListener('click', lockRemoteControls);
     const bCMod = document.getElementById('btnCloseRemoteModal');
-    if (bCMod) bCMod.addEventListener('click', function () { document.getElementById('remoteControlModal').classList.add('hidden'); });
+    if (bCMod) bCMod.addEventListener('click', lockRemoteControls);
     const bCan = document.getElementById('btnRcCancel');
-    if (bCan) bCan.addEventListener('click', function () { document.getElementById('remoteControlModal').classList.add('hidden'); });
+    if (bCan) bCan.addEventListener('click', lockRemoteControls);
 
     const bAddF = document.getElementById('btnRcAddFeature');
     if (bAddF) bAddF.addEventListener('click', function () {
       if (_draftFeatures.length >= 12) {
-        if (typeof showToast === 'function') showToast('Max 12 cards allowed on front page.');
+        rcToast('Max 12 cards allowed on front page.');
         return;
       }
       _draftFeatures.push({ title: 'New App Feature', desc: 'Short feature description' });
@@ -27859,12 +27895,12 @@
           body: JSON.stringify({ manualHeadlinesRefreshKey: null, autoLiveOkKey: null })
         });
         if (res.ok) {
-          if (typeof showToast === 'function') showToast("Today's Daily CA Refresh unlocked!");
+          rcToast("Today's Daily CA Refresh unlocked!");
         } else {
-          if (typeof showToast === 'function') showToast('Unlock failed — try again.');
+          rcToast('Unlock failed — try again.');
         }
       } catch (e) {
-        if (typeof showToast === 'function') showToast('Network error while unlocking.');
+        rcToast('Network error while unlocking.');
       }
       bUnlockCa.disabled = false;
       bUnlockCa.innerHTML = "&#128275; Unlock Today's Refresh (1-Tap)";
@@ -27898,13 +27934,13 @@
           window.DR_REMOTE_CFG = nextCfg;
           try { localStorage.setItem(RC_STORAGE_KEY, JSON.stringify(nextCfg)); } catch (e) {}
           applyNoticeBar(nextCfg);
-          document.getElementById('remoteControlModal').classList.add('hidden');
-          if (typeof showToast === 'function') showToast('Saved & synced live to all devices!');
+          lockRemoteControls();
+          rcToast('Saved & synced live to all devices!');
         } else {
-          if (typeof showToast === 'function') showToast('Firebase save failed.');
+          rcToast('Firebase save failed.');
         }
       } catch (e) {
-        if (typeof showToast === 'function') showToast('Network error while saving.');
+        rcToast('Network error while saving.');
       }
       bSave.disabled = false;
       bSave.innerHTML = '&#10003; Save &amp; Sync Live';
