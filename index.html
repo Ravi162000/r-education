@@ -3857,7 +3857,7 @@
         <button id="tabDailyCaQuiz" type="button" class="py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:bg-white">&#9889; 10Q Daily Quiz</button>
       </div>
 
-      <div id="dailyCaRefreshBar" class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-indigo-50/70 border border-indigo-100 shrink-0">
+      <div id="dailyCaRefreshBar" class="hidden flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-indigo-50/70 border border-indigo-100 shrink-0">
         <span id="dailyCaRefreshHint" class="text-[10.5px] font-semibold text-slate-600 truncate">Headlines stuck? Refresh live news (1/day)</span>
         <button id="btnPublicRefreshHeadlines" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500 text-white text-[10.5px] font-extrabold whitespace-nowrap shrink-0 shadow-sm transition">&#8635; Refresh Headlines (1/day)</button>
       </div>
@@ -24985,7 +24985,10 @@
                   quizFromPrev: !!d.quizFromPrev,
                   quiz: cloudQs,
                   updatedAt: d.updatedAt || Date.now(),
-                  autoGenLockAt: cloudLockAt
+                  autoGenLockAt: cloudLockAt,
+                  autoLiveOkKey: d.autoLiveOkKey || '',
+                  manualHeadlinesRefreshKey: d.manualHeadlinesRefreshKey || '',
+                  manualHeadlinesRefreshAt: Number(d.manualHeadlinesRefreshAt || 0)
                 };
                 safeSet(STORAGE_KEY_DAILY_CA, currentDailyCaData);
                 renderDailyCaModal();
@@ -25034,11 +25037,14 @@
         const subEl = document.getElementById('dailyCaDateSubtitle');
         if (subEl) subEl.textContent = 'Updated: ' + (d.dateLabel || 'Today') + ' • Auto 2:00 AM IST • SSC / HSSC / Railway';
         try {
+          const rBar = document.getElementById('dailyCaRefreshBar');
           const rBtn = document.getElementById('btnPublicRefreshHeadlines');
           const rHint = document.getElementById('dailyCaRefreshHint');
           const curCycle = getCaCycleInfo(Date.now());
           const autoOkToday = !!(d && d.autoLiveOkKey === curCycle.key);
           const usedToday = !!(d && (d.manualHeadlinesRefreshKey === curCycle.key || autoOkToday));
+          const isAdm = !!(typeof state !== 'undefined' && state && state.isAdmin);
+          if (rBar) rBar.classList.toggle('hidden', !isAdm);
           if (rBtn) {
             if (usedToday) {
               rBtn.disabled = true;
@@ -25320,6 +25326,7 @@
       if (_btnPubRefCa && !_btnPubRefCa.dataset.wired) {
         _btnPubRefCa.dataset.wired = '1';
         _btnPubRefCa.addEventListener('click', async function () {
+          if (!(typeof state !== 'undefined' && state && state.isAdmin)) return;
           const cycleInfo = getCaCycleInfo(Date.now());
           if (currentDailyCaData && (currentDailyCaData.manualHeadlinesRefreshKey === cycleInfo.key || currentDailyCaData.autoLiveOkKey === cycleInfo.key)) {
             showToast('Aaj ka 1/1 headline refresh use ho chuka hai (kal 2:00 AM IST par milega).');
