@@ -1744,9 +1744,17 @@
           <label for="renamePdfDescInput" class="block text-xs font-bold text-slate-700 mb-1">Short Description (Optional)</label>
           <textarea id="renamePdfDescInput" rows="2" placeholder="Optional notes or subtitle..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
         </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="renamePdfPassInput" class="block text-xs font-bold text-slate-700">Download Password (Optional)</label>
+            <button id="btnClearRenamePdfPass" type="button" class="text-[11px] font-bold text-rose-600 hover:text-rose-700 hover:underline">Remove Password</button>
+          </div>
+          <input id="renamePdfPassInput" type="text" maxlength="30" placeholder="Leave blank for no password" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p class="text-[11px] text-slate-500 mt-1">Empty chhodne par password hat jayega (normal request/download chalega).</p>
+        </div>
         <div class="flex items-center gap-2.5 pt-1">
           <button id="cancelRenamePdfBtn" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition">Cancel</button>
-          <button id="btnConfirmRenamePdf" type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Save Name</button>
+          <button id="btnConfirmRenamePdf" type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Save Changes</button>
         </div>
       </form>
     </div>
@@ -7113,9 +7121,9 @@
               '</div>' +
             '</div>' +
             (state.isAdmin && pdf.downloadPassword
-              ? '<div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">' +
-                  '<span>Phone/Gallery Pass: <strong class="font-mono">' + escapeHtml(pdf.downloadPassword) + '</strong></span>' +
-                  '<span class="text-[10px] text-amber-700 font-semibold">Admin Only</span>' +
+              ? '<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900">' +
+                  '<span class="truncate">Phone/Gallery Pass: <strong class="font-mono">' + escapeHtml(pdf.downloadPassword) + '</strong></span>' +
+                  '<button type="button" data-action="clear-pass" class="shrink-0 px-2 py-0.5 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[10px] transition">Remove</button>' +
                 '</div>'
               : '') +
             '<div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">' +
@@ -7317,6 +7325,20 @@
           if (renameBtn) {
             renameBtn.addEventListener('click', function () {
               openRenamePdfModal(pdf);
+            });
+          }
+
+          const clearPassBtn = card.querySelector('[data-action="clear-pass"]');
+          if (clearPassBtn) {
+            clearPassBtn.addEventListener('click', async function () {
+              if (!state.isAdmin) return;
+              clearPassBtn.disabled = true;
+              clearPassBtn.textContent = '...';
+              pdf.downloadPassword = '';
+              safeSet(STORAGE_KEY_META, state.pdfs);
+              const synced = await pushCatalogToCloud();
+              renderAll();
+              showToast(synced ? 'Password removed from PDF!' : 'Password removed locally (check internet)');
             });
           }
 
@@ -10820,8 +10842,10 @@
         renamingPdfId = pdf.id;
         const titleInp = document.getElementById('renamePdfTitleInput');
         const descInp = document.getElementById('renamePdfDescInput');
+        const passInp = document.getElementById('renamePdfPassInput');
         if (titleInp) titleInp.value = pdf.title || '';
         if (descInp) descInp.value = pdf.description || '';
+        if (passInp) passInp.value = pdf.downloadPassword || '';
         document.getElementById('renamePdfModal').classList.remove('hidden');
         if (titleInp) setTimeout(function () { titleInp.focus(); titleInp.select(); }, 40);
       }
@@ -10832,12 +10856,21 @@
       }
       document.getElementById('closeRenamePdfModal').addEventListener('click', closeRenamePdfModalUI);
       document.getElementById('cancelRenamePdfBtn').addEventListener('click', closeRenamePdfModalUI);
+      const clearRenamePassBtn = document.getElementById('btnClearRenamePdfPass');
+      if (clearRenamePassBtn) {
+        clearRenamePassBtn.addEventListener('click', function () {
+          const passInp = document.getElementById('renamePdfPassInput');
+          if (passInp) { passInp.value = ''; passInp.focus(); }
+        });
+      }
 
       document.getElementById('renamePdfForm').addEventListener('submit', async function (e) {
         e.preventDefault();
         if (!state.isAdmin || !renamingPdfId) return;
         const newTitle = (document.getElementById('renamePdfTitleInput').value || '').trim();
         const newDesc = (document.getElementById('renamePdfDescInput').value || '').trim();
+        const passInp = document.getElementById('renamePdfPassInput');
+        const newPass = passInp ? (passInp.value || '').trim() : '';
         if (!newTitle) {
           showToast('Please enter a valid PDF title');
           return;
@@ -10852,13 +10885,14 @@
         try {
           target.title = newTitle;
           target.description = newDesc;
+          target.downloadPassword = newPass;
           safeSet(STORAGE_KEY_META, state.pdfs);
           const synced = await pushCatalogToCloud();
           closeRenamePdfModalUI();
           renderAll();
-          showToast(synced ? ('PDF renamed to "' + newTitle + '"!') : 'PDF renamed locally (check internet)');
+          showToast(synced ? ('PDF updated successfully!') : 'PDF updated locally (check internet)');
         } finally {
-          if (btn) { btn.disabled = false; btn.textContent = 'Save Name'; }
+          if (btn) { btn.disabled = false; btn.textContent = 'Save Changes'; }
         }
       });
       document.getElementById('closeTransferPdfModal').addEventListener('click', closeTransferPdfModalUI);
