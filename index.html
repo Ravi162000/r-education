@@ -5735,50 +5735,211 @@
         return buf;
       }
 
-      // Push authoritative subjects & PDF catalog to Firebase Realtime Database (including deletions & empty state)
-      async function pushCatalogToCloud() {
-        const cfg = getCloudConfig();
-        const channelKey = encodeURIComponent((cfg.channelId || 'r_education_global_2026').replace(/[^a-zA-Z0-9_-]/g, '_'));
-        const fullPdfs = state.pdfs.map(function (p) {
-          const copy = Object.assign({}, p);
-          delete copy.sampleLines;
-          if (copy.remoteUrl && copy.inlineBase64) delete copy.inlineBase64;
-          if (!copy.description) delete copy.description;
-          if (Array.isArray(copy.subjectIds) && copy.subjectIds.length <= 1) delete copy.subjectIds;
-          if (copy.customOrders && Object.keys(copy.customOrders).length === 0) delete copy.customOrders;
-          return copy;
+      // Normalize PDF metadata for clean cloud storage & 3-way multi-admin merge comparison
+      function normalizePdfForCloud(p) {
+        const copy = Object.assign({}, p);
+        delete copy.sampleLines;
+        if (copy.remoteUrl && copy.inlineBase64) delete copy.inlineBase64;
+        if (!copy.description) delete copy.description;
+        if (Array.isArray(copy.subjectIds) && copy.subjectIds.length <= 1) delete copy.subjectIds;
+        if (copy.customOrders && Object.keys(copy.customOrders).length === 0) delete copy.customOrders;
+        return copy;
+      }
+
+      let lastSyncedCatalogSnap = null;
+      let catalogPushQueue = Promise.resolve();
+
+      function buildCatalogIdMap(list, isPdf) {
+        const map = {};
+        (Array.isArray(list) ? list : []).forEach(function (item) {
+          if (!item || !item.id) return;
+          const clean = isPdf ? normalizePdfForCloud(item) : item;
+          try { map[item.id] = JSON.stringify(clean); } catch (e) { map[item.id] = '1'; }
         });
-        const payload = {
-          hasCatalog: true,
-          pdfCount: fullPdfs.length,
-          updatedAt: Date.now(),
-          exams: state.exams,
-          homeBoxes: state.homeBoxes,
-          subjects: state.subjects,
-          pdfs: fullPdfs
+        return map;
+      }
+
+      function updateLastSyncedCatalogSnap(exams, homeBoxes, subjects, pdfs) {
+        lastSyncedCatalogSnap = {
+          exams: buildCatalogIdMap(exams, false),
+          homeBoxes: buildCatalogIdMap(homeBoxes, false),
+          subjects: buildCatalogIdMap(subjects, false),
+          pdfs: buildCatalogIdMap(pdfs, true)
         };
+      }
 
-        let pushedOk = false;
+      function mergeCatalogArray3Way(localList, remoteList, baseMap, explicitDeleteIds, isPdf, prependNewRemote) {
+        const delSet = {};
+        (Array.isArray(explicitDeleteIds) ? explicitDeleteIds : []).forEach(function (id) {
+          if (id) delSet[String(id)] = true;
+        });
+        const localArr = Array.isArray(localList) ? localList.filter(Boolean) : [];
+        const remoteArr = Array.isArray(remoteList) ? remoteList.filter(Boolean) : [];
+        const remoteById = {};
+        remoteArr.forEach(function (item) { if (item && item.id) remoteById[item.id] = item; });
+        const localById = {};
+        localArr.forEach(function (item) { if (item && item.id) localById[item.id] = item; });
 
-        if (cfg.firebaseUrl) {
-          try {
-            const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
-            const r = await fetch(baseUrl + '/r_edu_catalog/' + channelKey + '.json?print=silent', {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload)
-            });
-            if (r.ok) pushedOk = true;
-          } catch (e) {}
-        }
+        const merged = [];
+        let remoteMergedCount = 0;
 
-        if (pushedOk) {
-          try { localStorage.setItem('r_edu_catalog_updated_at', String(payload.updatedAt)); } catch (e) {}
-          updateCloudStatusUI(true, 'Firebase Cloud Synced');
-        } else {
-          updateCloudStatusUI(false, 'Offline (Check Internet)');
-        }
-        return pushedOk;
+        localArr.forEach(function (locItem) {
+          if (!locItem || !locItem.id) return;
+          const id = locItem.id;
+          if (delSet[String(id)]) return;
+          const remItem = remoteById[id];
+          const cleanLoc = isPdf ? normalizePdfForCloud(locItem) : locItem;
+          let locStr = '';
+          try { locStr = JSON.stringify(cleanLoc); } catch (e) {}
+          const baseStr = baseMap ? baseMap[id] : undefined;
+
+          if (remItem) {
+            const cleanRem = isPdf ? normalizePdfForCloud(remItem) : remItem;
+            let remStr = '';
+            try { remStr = JSON.stringify(cleanRem); } catch (e) {}
+            if (baseStr !== undefined && locStr === baseStr && remStr !== baseStr) {
+              merged.push(cleanRem);
+              remoteMergedCount++;
+            } else {
+              merged.push(cleanLoc);
+            }
+          } else {
+            if (baseStr !== undefined && locStr === baseStr) {
+              remoteMergedCount++;
+              return;
+            }
+            merged.push(cleanLoc);
+          }
+        });
+
+        const remoteOnlyNew = [];
+        remoteArr.forEach(function (remItem) {
+          if (!remItem || !remItem.id) return;
+          const id = remItem.id;
+          if (localById[id] || delSet[String(id)]) return;
+          if (baseMap && baseMap[id] !== undefined) return;
+          remoteOnlyNew.push(isPdf ? normalizePdfForCloud(remItem) : remItem);
+          remoteMergedCount++;
+        });
+
+        const finalArr = prependNewRemote ? remoteOnlyNew.concat(merged) : merged.concat(remoteOnlyNew);
+        return { items: finalArr, remoteMergedCount: remoteMergedCount };
+      }
+
+      // Push authoritative subjects & PDF catalog to Firebase RTDB with Multi-Admin 3-Way Smart Auto-Merge
+      async function pushCatalogToCloud(opts) {
+        const runPush = async function () {
+          const pushOpts = (opts && typeof opts === 'object') ? opts : {};
+          const cfg = getCloudConfig();
+          const channelKey = encodeURIComponent((cfg.channelId || 'r_education_global_2026').replace(/[^a-zA-Z0-9_-]/g, '_'));
+          let mergedExams = Array.isArray(state.exams) ? state.exams.slice() : [];
+          let mergedHomeBoxes = Array.isArray(state.homeBoxes) ? state.homeBoxes.slice() : [];
+          let mergedSubjects = Array.isArray(state.subjects) ? state.subjects.slice() : [];
+          let mergedPdfs = (Array.isArray(state.pdfs) ? state.pdfs : []).map(normalizePdfForCloud);
+          let didMergeRemote = false;
+
+          if (cfg.firebaseUrl) {
+            try {
+              const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+              let needRemoteMerge = true;
+              try {
+                const verRes = await fetch(baseUrl + '/r_edu_catalog/' + channelKey + '/updatedAt.json?t=' + Date.now(), { cache: 'no-store' });
+                if (verRes.ok) {
+                  const remoteTs = await verRes.json();
+                  const localTs = localStorage.getItem('r_edu_catalog_updated_at') || '';
+                  if (remoteTs && localTs && String(remoteTs) === String(localTs)) {
+                    needRemoteMerge = false;
+                  }
+                }
+              } catch (e) {}
+
+              if (needRemoteMerge) {
+                try {
+                  const remRes = await fetch(baseUrl + '/r_edu_catalog/' + channelKey + '.json?t=' + Date.now(), { cache: 'no-store' });
+                  if (remRes.ok) {
+                    const rem = await remRes.json();
+                    if (rem && (rem.hasCatalog === true || Array.isArray(rem.pdfs) || typeof rem.pdfCount === 'number')) {
+                      const snap = lastSyncedCatalogSnap || {};
+                      if (Array.isArray(rem.exams) && rem.exams.length > 0) {
+                        const exM = mergeCatalogArray3Way(mergedExams, rem.exams, snap.exams, pushOpts.deletedExamIds, false, false);
+                        if (exM.items.length > 0) mergedExams = exM.items;
+                        if (exM.remoteMergedCount > 0) didMergeRemote = true;
+                      }
+                      if (Array.isArray(rem.homeBoxes) && rem.homeBoxes.length > 0) {
+                        const hbM = mergeCatalogArray3Way(mergedHomeBoxes, rem.homeBoxes, snap.homeBoxes, pushOpts.deletedHomeBoxIds, false, false);
+                        if (hbM.items.length > 0) mergedHomeBoxes = hbM.items;
+                        if (hbM.remoteMergedCount > 0) didMergeRemote = true;
+                      }
+                      if (Array.isArray(rem.subjects) && rem.subjects.length > 0) {
+                        const sbM = mergeCatalogArray3Way(mergedSubjects, rem.subjects, snap.subjects, pushOpts.deletedSubjectIds, false, false);
+                        if (sbM.items.length > 0) mergedSubjects = sbM.items;
+                        if (sbM.remoteMergedCount > 0) didMergeRemote = true;
+                      }
+                      const remPdfs = Array.isArray(rem.pdfs) ? rem.pdfs.filter(Boolean) : [];
+                      const pdfM = mergeCatalogArray3Way(mergedPdfs, remPdfs, snap.pdfs, pushOpts.deletedPdfIds, true, true);
+                      mergedPdfs = pdfM.items;
+                      if (pdfM.remoteMergedCount > 0) didMergeRemote = true;
+                    }
+                  }
+                } catch (e) {}
+              }
+            } catch (e) {}
+          }
+
+          if (didMergeRemote) {
+            state.exams = mergedExams;
+            state.homeBoxes = mergedHomeBoxes;
+            state.subjects = mergedSubjects;
+            state.pdfs = mergedPdfs;
+            ensureExamsAndSubjectLinks();
+            mergedExams = state.exams;
+            mergedSubjects = state.subjects;
+            mergedPdfs = state.pdfs.map(normalizePdfForCloud);
+            safeSet(STORAGE_KEY_EXAMS, state.exams);
+            safeSet(STORAGE_KEY_HOME_BOXES, state.homeBoxes);
+            safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
+            safeSet(STORAGE_KEY_META, state.pdfs);
+          }
+
+          const payload = {
+            hasCatalog: true,
+            pdfCount: mergedPdfs.length,
+            updatedAt: Date.now(),
+            exams: mergedExams,
+            homeBoxes: mergedHomeBoxes,
+            subjects: mergedSubjects,
+            pdfs: mergedPdfs
+          };
+
+          let pushedOk = false;
+
+          if (cfg.firebaseUrl) {
+            try {
+              const baseUrl = cfg.firebaseUrl.replace(/\/+$/, '');
+              const r = await fetch(baseUrl + '/r_edu_catalog/' + channelKey + '.json?print=silent', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+              });
+              if (r.ok) pushedOk = true;
+            } catch (e) {}
+          }
+
+          if (pushedOk) {
+            updateLastSyncedCatalogSnap(mergedExams, mergedHomeBoxes, mergedSubjects, mergedPdfs);
+            try { localStorage.setItem('r_edu_catalog_updated_at', String(payload.updatedAt)); } catch (e) {}
+            updateCloudStatusUI(true, 'Firebase Cloud Synced');
+            if (didMergeRemote && typeof renderAll === 'function') {
+              try { renderAll(); } catch (e) {}
+            }
+          } else {
+            updateCloudStatusUI(false, 'Offline (Check Internet)');
+          }
+          return pushedOk;
+        };
+        const nextTask = catalogPushQueue.then(runPush, runPush);
+        catalogPushQueue = nextTask.catch(function () {});
+        return nextTask;
       }
 
       // Pull latest subjects & PDF catalog from the shared online cloud endpoint
@@ -5804,6 +5965,9 @@
                   const remoteTs = await verRes.json();
                   const localTs = localStorage.getItem('r_edu_catalog_updated_at') || '';
                   if (remoteTs && String(remoteTs) === String(localTs)) {
+                    if (!lastSyncedCatalogSnap) {
+                      updateLastSyncedCatalogSnap(state.exams, state.homeBoxes, state.subjects, state.pdfs);
+                    }
                     if (icon) icon.classList.remove('animate-spin');
                     updateCloudStatusUI(true, 'Firebase Cloud Synced');
                     return true;
@@ -5901,6 +6065,7 @@
           });
           state.pdfs = nextPdfs;
           ensureExamsAndSubjectLinks();
+          updateLastSyncedCatalogSnap(state.exams, state.homeBoxes, state.subjects, state.pdfs);
           safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
           safeSet(STORAGE_KEY_META, state.pdfs);
           renderAll();
@@ -10159,7 +10324,7 @@
         if (typeof deleteAdminReportRowsByPdfIds === 'function' && removedPdfs.length) {
           await deleteAdminReportRowsByPdfIds(removedPdfs.map(function (rp) { return rp.id; }));
         }
-        await pushCatalogToCloud();
+        await pushCatalogToCloud({ deletedSubjectIds: [delId], deletedPdfIds: removedPdfs.map(function (rp) { return rp.id; }) });
         editingSubjectId = null;
         document.getElementById('editSubjectModal').classList.add('hidden');
         renderAll();
@@ -10312,7 +10477,7 @@
         }
         safeSet(STORAGE_KEY_EXAMS, state.exams);
         safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
-        await pushCatalogToCloud();
+        await pushCatalogToCloud({ deletedExamIds: [delId] });
         editingExamId = null;
         document.getElementById('examCategoryModal').classList.add('hidden');
         renderAll();
@@ -10358,7 +10523,7 @@
           const cfgDel = getCloudConfig();
           await fetch(cfgDel.firebaseUrl.replace(/\/+$/, '') + '/r_edu_pdf_stats/' + encodeURIComponent(id) + '.json', { method: 'DELETE' });
         } catch (e) {}
-        const syncedDel = await pushCatalogToCloud();
+        const syncedDel = await pushCatalogToCloud({ deletedPdfIds: [id] });
         state.pendingDeleteId = null;
         document.getElementById('deleteConfirmModal').classList.add('hidden');
         renderAll();
@@ -10528,7 +10693,8 @@
 
           safeSet(STORAGE_KEY_SUBJECTS, state.subjects);
           safeSet(STORAGE_KEY_META, state.pdfs);
-          const synced = await pushCatalogToCloud();
+          const mergedDeletedSubjIds = state.subjects.some(function (s) { return s.id === sourceSubj.id; }) ? [] : [sourceSubj.id];
+          const synced = await pushCatalogToCloud({ deletedSubjectIds: mergedDeletedSubjIds });
           closeTransferSubjectModalUI();
           renderAll();
           showToast(
@@ -16696,9 +16862,10 @@
           showToast('At least 1 Home Box is required');
           return;
         }
-        state.homeBoxes = state.homeBoxes.filter(function (x) { return x.id !== editingHomeBoxId; });
+        const delHomeBoxId = editingHomeBoxId;
+        state.homeBoxes = state.homeBoxes.filter(function (x) { return x.id !== delHomeBoxId; });
         safeSet(STORAGE_KEY_HOME_BOXES, state.homeBoxes);
-        await pushCatalogToCloud();
+        await pushCatalogToCloud({ deletedHomeBoxIds: [delHomeBoxId] });
         editingHomeBoxId = null;
         document.getElementById('homeBoxModal').classList.add('hidden');
         renderHomeDashboard();
@@ -18675,6 +18842,18 @@
         } catch (e) { checkAppUpdateFromCloud(); }
       })();
       fetchChatMessages(false);
+      let lastCatalogVisSyncTs = 0;
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        const now = Date.now();
+        if (now - lastCatalogVisSyncTs < 15000) return;
+        lastCatalogVisSyncTs = now;
+        const uploadModalEl = document.getElementById('uploadModal');
+        if (uploadModalEl && !uploadModalEl.classList.contains('hidden')) return;
+        const readerModalEl = document.getElementById('pdfReaderModal');
+        if (readerModalEl && !readerModalEl.classList.contains('hidden')) return;
+        pullCatalogFromCloud(true);
+      });
       setInterval(function () {
         if (document.visibilityState === 'hidden') return;
         const uploadModalEl = document.getElementById('uploadModal');
