@@ -7749,7 +7749,7 @@
             const dls = Number(st.studentDownloads || 0);
             const trafficBytes = estBytes * (opens + dls);
 
-            if (/cdn\.jsdelivr\.net\/gh\//i.test(url)) {
+            if (/cdn\.jsdelivr\.net\/gh\/|raw\.githubusercontent\.com\/|github\.com\/.+\/pdfs\//i.test(url)) {
               ghPdfs++; ghUploadBytes += estBytes; ghOpens += opens; ghDls += dls; ghReadBytes += trafficBytes;
             } else if (/\/pdf\/file_/i.test(url)) {
               r2Pdfs++; r2UploadBytes += estBytes; r2Opens += opens; r2Dls += dls; r2ReadBytes += trafficBytes;
@@ -7902,13 +7902,14 @@
 
       }
 
-      document.getElementById('btnOpenStorageManager').addEventListener('click', function () {
+      document.getElementById('btnOpenStorageManager').addEventListener('click', async function () {
         closeThreeDotsMenu();
         if (!state.isAdmin) {
           showToast('Storage & AI Limits is available in Admin Mode only');
           return;
         }
         document.getElementById('storageManagementModal').classList.remove('hidden');
+        try { await pullCatalogFromCloud(true); } catch (e) {}
         computeStorageStats();
       });
       document.getElementById('closeStorageManagementModal').addEventListener('click', function () {
@@ -8140,8 +8141,15 @@
       });
 
       document.getElementById('btnRefreshStorageStats').addEventListener('click', async function () {
-        await computeStorageStats();
-        if (_userStorageUnlocked) loadAndRenderUserStorageStats(true);
+        const refBtn = this;
+        if (refBtn) { refBtn.disabled = true; refBtn.textContent = 'Syncing...'; }
+        try {
+          await pullCatalogFromCloud(false);
+          await computeStorageStats();
+          if (_userStorageUnlocked) loadAndRenderUserStorageStats(true);
+        } finally {
+          if (refBtn) { refBtn.disabled = false; refBtn.textContent = 'Refresh'; }
+        }
       });
 
       document.getElementById('btnCleanOrphanFirebase').addEventListener('click', async function () {
