@@ -4701,7 +4701,7 @@
       function hasDrEduCoverMarker(bytes) {
         try {
           if (!bytes || bytes.byteLength < 100) return false;
-          const marker = 'DR_EDU_COVER_V8';
+          const marker = 'DR_EDU_COVER_V11';
           const dec = new TextDecoder('latin1');
           const head = dec.decode(bytes.subarray(0, Math.min(bytes.byteLength, 16384)));
           if (head.indexOf(marker) !== -1) return true;
@@ -4786,7 +4786,7 @@
           const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
           const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
           const kw = String(srcDoc.getKeywords() || '');
-          if (kw.indexOf('DR_EDU_COVER_V9') !== -1) return srcBytes;
+          if (kw.indexOf('DR_EDU_COVER_V11') !== -1) return srcBytes;
 
           const outDoc = await PDFDocument.create();
           const W = 595.28;
@@ -4921,33 +4921,37 @@
           const mlw = fontBold.widthOfTextAtSize(metaLine.slice(0, 74), 9.5);
           page.drawText(metaLine.slice(0, 74), { x: (W - mlw) / 2, y: 476, size: 9.5, font: fontBold, color: rgb(0.22, 0.19, 0.64) });
 
-          // 7. Section Heading: What You Get in DR.Education App (6 Feature Cards)
+          // 7. Section Heading: What You Get in DR.Education App (10 Compact Feature Cards)
           const secTitle = 'WHAT YOU GET INSIDE THE DR.EDUCATION APP';
           const stlw = fontBold.widthOfTextAtSize(secTitle, 11);
           page.drawText(secTitle, { x: (W - stlw) / 2, y: 446, size: 11, font: fontBold, color: rgb(0.18, 0.16, 0.55) });
 
           const features = [
-            { title: 'HD Offline PDF Reader', desc: 'Open once & read anytime with 0 MB internet' },
-            { title: 'AI Doubt Tutor (24x7)', desc: 'Photo & text solutions with shortcuts & tips' },
-            { title: 'All Exam Notes & PYQs', desc: 'Curated SSC, HSSC, Railway & State PDFs' },
+            { title: 'HD Offline PDF Reader', desc: 'Open once & read anytime with 0 MB data' },
+            { title: 'AI Doubt Tutor (24x7)', desc: 'Photo & text answers with tricks & tips' },
+            { title: 'All Exam Notes & PYQs', desc: 'SSC, HSSC, Railway & State exam PDFs' },
+            { title: 'Daily Current Affairs & Quiz', desc: 'EN/Hindi news & 10Q quiz daily at 2 AM' },
+            { title: 'Continue Reading Resume', desc: 'Reopen PDFs from your exact last page' },
+            { title: 'Draw, Highlight & Notes', desc: 'Pen, highlighter & eraser inside PDFs' },
             { title: '1-Tap Phone Downloads', desc: 'Save PDFs directly to your File Manager' },
-            { title: 'Daily Current Affairs & Quiz', desc: 'EN/Hindi headlines & 10Q quiz daily at 2 AM' },
-            { title: 'Live Doubt Chat & Dark Mode', desc: '24x7 student community, alerts & night mode' }
+            { title: 'Live Doubt Chat', desc: '24x7 student community & admin replies' },
+            { title: 'Dark Mode & Eye Comfort', desc: 'Easy night reading for long study hours' },
+            { title: 'Smart Study Alerts & Sync', desc: 'Daily reminders & cross-device sync' }
           ];
           const cardW = 254;
-          const cardH = 56;
+          const cardH = 35;
           features.forEach(function (ft, idx) {
             const col = idx % 2;
             const row = Math.floor(idx / 2);
             const fx = 34 + col * (cardW + 19);
-            const fy = 376 - row * (cardH + 11);
+            const fy = 397 - row * (cardH + 6);
             page.drawRectangle({
               x: fx, y: fy, width: cardW, height: cardH,
               color: rgb(1, 1, 1), borderColor: rgb(0.84, 0.87, 0.94), borderWidth: 1
             });
-            page.drawRectangle({ x: fx, y: fy, width: 5, height: cardH, color: rgb(0.31, 0.275, 0.898) });
-            page.drawText(ft.title, { x: fx + 13, y: fy + 33, size: 11, font: fontBold, color: rgb(0.1, 0.13, 0.23) });
-            page.drawText(ft.desc, { x: fx + 13, y: fy + 14, size: 8.8, font: fontReg, color: rgb(0.38, 0.43, 0.54) });
+            page.drawRectangle({ x: fx, y: fy, width: 4.5, height: cardH, color: rgb(0.31, 0.275, 0.898) });
+            page.drawText(ft.title, { x: fx + 12, y: fy + 20.5, size: 9.4, font: fontBold, color: rgb(0.1, 0.13, 0.23) });
+            page.drawText(ft.desc, { x: fx + 12, y: fy + 8.5, size: 7.4, font: fontReg, color: rgb(0.38, 0.43, 0.54) });
           });
 
           // 8. Highlighted Bottom "SCAN QR TO DOWNLOAD APK" Marketing Box
@@ -5073,7 +5077,7 @@
 
           // Append original PDF pages (skip old V1 cover page if upgrading in-place)
           const allIndices = srcDoc.getPageIndices();
-          const isPrevCover = kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1 || kw.indexOf('DR_EDU_COVER_V4') !== -1 || kw.indexOf('DR_EDU_COVER_V5') !== -1 || kw.indexOf('DR_EDU_COVER_V6') !== -1 || kw.indexOf('DR_EDU_COVER_V7') !== -1 || kw.indexOf('DR_EDU_COVER_V8') !== -1;
+          const isPrevCover = kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1 || kw.indexOf('DR_EDU_COVER_V4') !== -1 || kw.indexOf('DR_EDU_COVER_V5') !== -1 || kw.indexOf('DR_EDU_COVER_V6') !== -1 || kw.indexOf('DR_EDU_COVER_V7') !== -1 || kw.indexOf('DR_EDU_COVER_V8') !== -1 || kw.indexOf('DR_EDU_COVER_V9') !== -1 || kw.indexOf('DR_EDU_COVER_V10') !== -1;
           const startIdx = (isPrevCover && allIndices.length > 1) ? 1 : 0;
           const copyIndices = allIndices.slice(startIdx);
 
@@ -5220,7 +5224,7 @@
             } catch (eFt) {}
             outDoc.addPage(cp);
           });
-          outDoc.setKeywords(['DR_EDU_COVER_V9']);
+          outDoc.setKeywords(['DR_EDU_COVER_V11']);
           const savedBytes = await outDoc.save();
           return new Uint8Array(savedBytes);
         } catch (e) {
