@@ -592,8 +592,13 @@
             <span>&#128226;</span>
             Send Alert
           </button>
+          <button id="btnHomeOpenRemoteControl" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm transition">
+            <span>&#9881;</span>
+            Remote Controls
+          </button>
           <span class="text-[11px] text-indigo-200 font-medium">Tap pencil on any box to Edit or Remove</span>
         </div>
+        <div id="liveRemoteNoticeBar" class="hidden px-3 py-2 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-100 text-xs font-semibold"></div>
 
         <!-- Student Personal PDF Download Requests Bar (Visible ONLY in Student Mode, exact same spot!) -->
         <div id="studentHomeControls" class="hidden grid grid-cols-[1.32fr_1fr] gap-2">
@@ -4687,6 +4692,7 @@
 
       function getDrEduApkQrUrl() {
         try {
+          if (window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.apkQrUrl) return String(window.DR_REMOTE_CFG.apkQrUrl).trim();
           if (typeof latestCloudAppUpdate !== 'undefined' && latestCloudAppUpdate && latestCloudAppUpdate.apkUrl) {
             return typeof normalizeApkDownloadUrl === 'function'
               ? normalizeApkDownloadUrl(latestCloudAppUpdate.apkUrl)
@@ -4701,7 +4707,7 @@
       function hasDrEduCoverMarker(bytes) {
         try {
           if (!bytes || bytes.byteLength < 100) return false;
-          const marker = 'DR_EDU_COVER_V11';
+          const marker = 'DR_EDU_COVER_V' + ((window.DR_REMOTE_CFG && Number(window.DR_REMOTE_CFG.coverVersion) >= 11) ? Number(window.DR_REMOTE_CFG.coverVersion) : 11);
           const dec = new TextDecoder('latin1');
           const head = dec.decode(bytes.subarray(0, Math.min(bytes.byteLength, 16384)));
           if (head.indexOf(marker) !== -1) return true;
@@ -4786,7 +4792,9 @@
           const { PDFDocument, StandardFonts, rgb } = window.PDFLib;
           const srcDoc = await PDFDocument.load(srcBytes, { ignoreEncryption: true });
           const kw = String(srcDoc.getKeywords() || '');
-          if (kw.indexOf('DR_EDU_COVER_V11') !== -1) return srcBytes;
+          const _curCoverVer = (window.DR_REMOTE_CFG && Number(window.DR_REMOTE_CFG.coverVersion) >= 11) ? Number(window.DR_REMOTE_CFG.coverVersion) : 11;
+          const _curCoverTag = 'DR_EDU_COVER_V' + _curCoverVer;
+          if (kw.indexOf(_curCoverTag) !== -1) return srcBytes;
 
           const outDoc = await PDFDocument.create();
           const W = 595.28;
@@ -4926,7 +4934,7 @@
           const stlw = fontBold.widthOfTextAtSize(secTitle, 11);
           page.drawText(secTitle, { x: (W - stlw) / 2, y: 446, size: 11, font: fontBold, color: rgb(0.18, 0.16, 0.55) });
 
-          const features = [
+          const _defFeatures = [
             { title: 'HD Offline PDF Reader', desc: 'Open once & read anytime with 0 MB data' },
             { title: 'AI Doubt Tutor (24x7)', desc: 'Photo & text answers with tricks & tips' },
             { title: 'All Exam Notes & PYQs', desc: 'SSC, HSSC, Railway & State exam PDFs' },
@@ -4938,20 +4946,29 @@
             { title: 'Dark Mode & Eye Comfort', desc: 'Easy night reading for long study hours' },
             { title: 'Smart Study Alerts & Sync', desc: 'Daily reminders & cross-device sync' }
           ];
+          const _rcf = (window.DR_REMOTE_CFG && Array.isArray(window.DR_REMOTE_CFG.coverFeatures) && window.DR_REMOTE_CFG.coverFeatures.length)
+            ? window.DR_REMOTE_CFG.coverFeatures.filter(function (x) { return x && (x.title || x.desc); }).slice(0, 12)
+            : _defFeatures;
+          const features = _rcf;
+          const _rows = Math.max(1, Math.ceil(features.length / 2));
+          const _gapY = _rows >= 5 ? 6 : 10;
+          const _areaH = 199;
           const cardW = 254;
-          const cardH = 35;
+          const cardH = Math.min(56, Math.max(29, Math.floor((_areaH - (_rows - 1) * _gapY) / _rows)));
+          const _tSize = cardH >= 46 ? 10.6 : (cardH >= 34 ? 9.4 : 8.6);
+          const _dSize = cardH >= 46 ? 8.5 : (cardH >= 34 ? 7.4 : 6.9);
           features.forEach(function (ft, idx) {
             const col = idx % 2;
             const row = Math.floor(idx / 2);
             const fx = 34 + col * (cardW + 19);
-            const fy = 397 - row * (cardH + 6);
+            const fy = (432 - cardH) - row * (cardH + _gapY);
             page.drawRectangle({
               x: fx, y: fy, width: cardW, height: cardH,
               color: rgb(1, 1, 1), borderColor: rgb(0.84, 0.87, 0.94), borderWidth: 1
             });
             page.drawRectangle({ x: fx, y: fy, width: 4.5, height: cardH, color: rgb(0.31, 0.275, 0.898) });
-            page.drawText(ft.title, { x: fx + 12, y: fy + 20.5, size: 9.4, font: fontBold, color: rgb(0.1, 0.13, 0.23) });
-            page.drawText(ft.desc, { x: fx + 12, y: fy + 8.5, size: 7.4, font: fontReg, color: rgb(0.38, 0.43, 0.54) });
+            page.drawText(String(ft.title || '').slice(0, 36), { x: fx + 12, y: fy + Math.round(cardH * 0.58), size: _tSize, font: fontBold, color: rgb(0.1, 0.13, 0.23) });
+            page.drawText(String(ft.desc || '').slice(0, 52), { x: fx + 12, y: fy + Math.round(cardH * 0.24), size: _dSize, font: fontReg, color: rgb(0.38, 0.43, 0.54) });
           });
 
           // 8. Highlighted Bottom "SCAN QR TO DOWNLOAD APK" Marketing Box
@@ -5077,7 +5094,7 @@
 
           // Append original PDF pages (skip old V1 cover page if upgrading in-place)
           const allIndices = srcDoc.getPageIndices();
-          const isPrevCover = kw.indexOf('DR_EDU_COVER_V1') !== -1 || kw.indexOf('DR_EDU_COVER_V2') !== -1 || kw.indexOf('DR_EDU_COVER_V3') !== -1 || kw.indexOf('DR_EDU_COVER_V4') !== -1 || kw.indexOf('DR_EDU_COVER_V5') !== -1 || kw.indexOf('DR_EDU_COVER_V6') !== -1 || kw.indexOf('DR_EDU_COVER_V7') !== -1 || kw.indexOf('DR_EDU_COVER_V8') !== -1 || kw.indexOf('DR_EDU_COVER_V9') !== -1 || kw.indexOf('DR_EDU_COVER_V10') !== -1;
+          const isPrevCover = /DR_EDU_COVER_V\d+/.test(kw) && kw.indexOf(_curCoverTag) === -1;
           const startIdx = (isPrevCover && allIndices.length > 1) ? 1 : 0;
           const copyIndices = allIndices.slice(startIdx);
 
@@ -5224,7 +5241,7 @@
             } catch (eFt) {}
             outDoc.addPage(cp);
           });
-          outDoc.setKeywords(['DR_EDU_COVER_V11']);
+          outDoc.setKeywords([_curCoverTag]);
           const savedBytes = await outDoc.save();
           return new Uint8Array(savedBytes);
         } catch (e) {
@@ -21064,6 +21081,7 @@
             const nowDt = new Date();
             const _minsSinceMid = (nowDt.getHours() * 60) + nowDt.getMinutes();
             const slotIdx = Math.floor(_minsSinceMid / 96); // 0..14 (15 equal slots in 24h)
+            if (window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.autoRemindersEnabled === false) return;
             const slotKey = getLocalYmd(nowDt) + '_S15_' + slotIdx;
             const localLastSlot = safeGet('r_edu_last_auto_slot', '');
             const minGapOk = !latest || !latest.ts || (Date.now() - Number(latest.ts)) >= (88 * 60 * 1000);
@@ -25048,7 +25066,8 @@
           const autoOkToday = !!(d && d.autoLiveOkKey === curCycle.key);
           const usedToday = !!(d && (d.manualHeadlinesRefreshKey === curCycle.key || autoOkToday));
           const isAdm = !!(typeof state !== 'undefined' && state && state.isAdmin);
-          if (rBar) rBar.classList.toggle('hidden', !isAdm);
+          const _rcCaOn = !(window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.dailyCaRefreshBarEnabled === false);
+          if (rBar) rBar.classList.toggle('hidden', !(isAdm && _rcCaOn));
           if (rBtn) {
             if (usedToday) {
               rBtn.disabled = true;
@@ -26874,6 +26893,7 @@
 
         // Polite Auto-Popup Reminder (stops PERMANENTLY once user submits feedback even once!)
         function anyMajorOverlayOpen() {
+          if (window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.feedbackPopupEnabled === false) return true;
           // Only block on Login screen or when Feedback popup itself is already open
           const ids = ['authGatewayModal', 'feedbackSubmitModal'];
           return ids.some(function (id) {
@@ -27545,5 +27565,352 @@
       setInterval(renderLastReadPdfCard, 20000);
     })();
   </script>
+
+  <!-- Remote Controls PIN 1058 Lock Modal -->
+  <div id="remoteControlPinModal" class="hidden fixed inset-0 z-[170] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs rounded-2xl bg-white shadow-2xl border border-slate-200 p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-black text-slate-900">&#128274; Remote Controls Lock</h3>
+        <button id="btnCloseRemotePin" type="button" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">&#10005;</button>
+      </div>
+      <p class="text-[11px] text-slate-500 font-medium">Enter 4-digit Super Admin PIN (sirf owner ke liye).</p>
+      <input id="remoteControlPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Enter PIN" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-center text-lg font-black tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+      <div id="remoteControlPinErr" class="hidden text-[11px] font-bold text-rose-600 text-center">Galat PIN — sirf owner access hai.</div>
+      <button id="btnSubmitRemotePin" type="button" class="w-full py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-extrabold shadow-sm">Unlock Remote Controls</button>
+    </div>
+  </div>
+
+  <!-- Admin Remote Control Panel Modal (Firebase Synced Live Config) -->
+  <div id="remoteControlModal" class="hidden fixed inset-0 z-[171] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="w-full max-w-lg max-h-[92vh] rounded-2xl bg-white shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-gradient-to-r from-cyan-700 to-indigo-700 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm font-black">&#9881; Admin Remote Controls</h3>
+          <p class="text-[10.5px] text-cyan-100 font-medium">Save karte hi bina index.html upload kiye sabhi students me live sync hoga</p>
+        </div>
+        <button id="btnCloseRemoteModal" type="button" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white text-sm font-bold">&#10005;</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-4 text-xs">
+        <!-- PDF Front Page Controls -->
+        <div class="rounded-xl border border-indigo-100 bg-indigo-50/40 p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-indigo-900 text-xs">&#128196; PDF Front Page Features (Max 12)</span>
+            <button id="btnRcAddFeature" type="button" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold">+ Add Card</button>
+          </div>
+          <div id="rcFeaturesList" class="space-y-2"></div>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Cover Version</label>
+              <div class="flex gap-1">
+                <input id="rcCoverVersion" type="number" min="11" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-xs bg-white" />
+                <button id="btnRcBumpCover" type="button" class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[10px] font-extrabold whitespace-nowrap">+1 Bump</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">APK QR Link</label>
+              <input id="rcApkQrUrl" type="url" placeholder="https://.../DR_Education.apk" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+            </div>
+          </div>
+          <p class="text-[10px] text-slate-500">+1 Bump dabake Save karne se purani cached PDFs par bhi bina re-download naya cover lag jayega.</p>
+        </div>
+
+        <!-- Daily Current Affairs Controls -->
+        <div class="rounded-xl border border-emerald-100 bg-emerald-50/40 p-3 space-y-2">
+          <div class="font-black text-emerald-900 text-xs">&#128240; Daily Current Affairs</div>
+          <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer">
+            <span>Show Refresh Button in Admin Mode</span>
+            <input id="rcCaRefreshBar" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+          </label>
+          <button id="btnRcUnlockCaToday" type="button" class="w-full py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">&#128275; Unlock Today's Refresh (1-Tap)</button>
+        </div>
+
+        <!-- Auto Reminders & Feedback Controls -->
+        <div class="rounded-xl border border-violet-100 bg-violet-50/40 p-3 space-y-2">
+          <div class="font-black text-violet-900 text-xs">&#128276; Reminders &amp; Feedback Popup</div>
+          <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer">
+            <span>Auto Daily Reminders (15 Slots/day)</span>
+            <input id="rcAutoReminders" type="checkbox" class="w-4 h-4 accent-violet-600" />
+          </label>
+          <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer">
+            <span>Feedback Auto-Popup (Students)</span>
+            <input id="rcFeedbackEnabled" type="checkbox" class="w-4 h-4 accent-violet-600" />
+          </label>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-700">Feedback Cooldown (min)</span>
+            <input id="rcFeedbackCooldown" type="number" min="5" max="1440" class="w-20 px-2 py-1 rounded-lg border border-slate-300 font-bold text-center bg-white" />
+          </div>
+        </div>
+
+        <!-- Live Home Notice Banner -->
+        <div class="rounded-xl border border-amber-100 bg-amber-50/40 p-3 space-y-1.5">
+          <label class="block font-black text-amber-900 text-xs">&#128226; Home Notice Banner (Optional)</label>
+          <input id="rcNoticeText" type="text" maxlength="180" placeholder="Khali chhodoge to banner hidden rahega" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] bg-white" />
+        </div>
+      </div>
+
+      <div class="px-4 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+        <button id="btnRcCancel" type="button" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">Cancel</button>
+        <button id="btnRcSave" type="button" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-extrabold shadow-sm">&#10003; Save &amp; Sync Live</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    const RC_STORAGE_KEY = 'r_edu_remote_cfg_v1';
+    const RC_PIN = '1058';
+    const DEFAULT_COVER_FEATURES = [
+      { title: 'HD Offline PDF Reader', desc: 'Open once & read anytime with 0 MB data' },
+      { title: 'AI Doubt Tutor (24x7)', desc: 'Photo & text answers with tricks & tips' },
+      { title: 'All Exam Notes & PYQs', desc: 'SSC, HSSC, Railway & State exam PDFs' },
+      { title: 'Daily Current Affairs & Quiz', desc: 'EN/Hindi news & 10Q quiz daily at 2 AM' },
+      { title: 'Continue Reading Resume', desc: 'Reopen PDFs from your exact last page' },
+      { title: 'Draw, Highlight & Notes', desc: 'Pen, highlighter & eraser inside PDFs' },
+      { title: '1-Tap Phone Downloads', desc: 'Save PDFs directly to your File Manager' },
+      { title: 'Live Doubt Chat', desc: '24x7 student community & admin replies' },
+      { title: 'Dark Mode & Eye Comfort', desc: 'Easy night reading for long study hours' },
+      { title: 'Smart Study Alerts & Sync', desc: 'Daily reminders & cross-device sync' }
+    ];
+    const DEFAULT_RC = {
+      coverVersion: 11,
+      apkQrUrl: '',
+      coverFeatures: DEFAULT_COVER_FEATURES,
+      dailyCaRefreshBarEnabled: true,
+      autoRemindersEnabled: true,
+      feedbackPopupEnabled: true,
+      feedbackCooldownMin: 20,
+      homeNoticeText: '',
+      updatedAt: 0
+    };
+
+    function getFbBase() {
+      try {
+        if (typeof getCloudConfig === 'function') {
+          return String(getCloudConfig().firebaseUrl || '').replace(/\/+$/, '');
+        }
+      } catch (e) {}
+      return 'https://r-education-b05e0-default-rtdb.firebaseio.com';
+    }
+
+    function applyNoticeBar(cfg) {
+      try {
+        const el = document.getElementById('liveRemoteNoticeBar');
+        if (!el) return;
+        const txt = String((cfg && cfg.homeNoticeText) || '').trim();
+        if (txt) {
+          el.textContent = txt;
+          el.classList.remove('hidden');
+        } else {
+          el.textContent = '';
+          el.classList.add('hidden');
+        }
+      } catch (e) {}
+    }
+
+    function loadLocalRc() {
+      try {
+        const raw = localStorage.getItem(RC_STORAGE_KEY);
+        if (raw) return Object.assign({}, DEFAULT_RC, JSON.parse(raw));
+      } catch (e) {}
+      return Object.assign({}, DEFAULT_RC);
+    }
+
+    window.DR_REMOTE_CFG = loadLocalRc();
+    applyNoticeBar(window.DR_REMOTE_CFG);
+
+    async function syncRemoteCfgFromCloud() {
+      try {
+        const url = getFbBase() + '/r_edu_chat/app_config.json?t=' + Date.now();
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res || !res.ok) return;
+        const d = await res.json();
+        if (d && typeof d === 'object') {
+          window.DR_REMOTE_CFG = Object.assign({}, DEFAULT_RC, d);
+          try { localStorage.setItem(RC_STORAGE_KEY, JSON.stringify(window.DR_REMOTE_CFG)); } catch (e) {}
+          applyNoticeBar(window.DR_REMOTE_CFG);
+        }
+      } catch (e) {}
+    }
+    syncRemoteCfgFromCloud();
+    setInterval(syncRemoteCfgFromCloud, 45000);
+
+    let _draftFeatures = [];
+    function renderDraftFeatures() {
+      const box = document.getElementById('rcFeaturesList');
+      if (!box) return;
+      box.innerHTML = '';
+      _draftFeatures.forEach(function (ft, idx) {
+        const row = document.createElement('div');
+        row.className = 'flex items-start gap-1.5 bg-white border border-slate-200 rounded-lg p-1.5';
+        const col = document.createElement('div');
+        col.className = 'flex-1 space-y-1';
+        const inpT = document.createElement('input');
+        inpT.type = 'text';
+        inpT.maxLength = 36;
+        inpT.placeholder = 'Feature Title';
+        inpT.value = ft.title || '';
+        inpT.className = 'w-full px-2 py-1 rounded border border-slate-200 text-[11px] font-bold';
+        inpT.addEventListener('input', function () { _draftFeatures[idx].title = inpT.value; });
+        const inpD = document.createElement('input');
+        inpD.type = 'text';
+        inpD.maxLength = 52;
+        inpD.placeholder = 'Short description';
+        inpD.value = ft.desc || '';
+        inpD.className = 'w-full px-2 py-1 rounded border border-slate-200 text-[10.5px] text-slate-600';
+        inpD.addEventListener('input', function () { _draftFeatures[idx].desc = inpD.value; });
+        col.appendChild(inpT);
+        col.appendChild(inpD);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.textContent = '×';
+        del.className = 'w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 font-black text-xs shrink-0';
+        del.addEventListener('click', function () {
+          if (_draftFeatures.length <= 1) return;
+          _draftFeatures.splice(idx, 1);
+          renderDraftFeatures();
+        });
+        row.appendChild(col);
+        row.appendChild(del);
+        box.appendChild(row);
+      });
+    }
+
+    function openRemoteModal() {
+      const cfg = window.DR_REMOTE_CFG || DEFAULT_RC;
+      _draftFeatures = (Array.isArray(cfg.coverFeatures) && cfg.coverFeatures.length ? cfg.coverFeatures : DEFAULT_COVER_FEATURES)
+        .map(function (x) { return { title: String(x.title || ''), desc: String(x.desc || '') }; });
+      renderDraftFeatures();
+      const cv = document.getElementById('rcCoverVersion');
+      if (cv) cv.value = String(Math.max(11, Number(cfg.coverVersion) || 11));
+      const qr = document.getElementById('rcApkQrUrl');
+      if (qr) qr.value = String(cfg.apkQrUrl || '');
+      const caBar = document.getElementById('rcCaRefreshBar');
+      if (caBar) caBar.checked = cfg.dailyCaRefreshBarEnabled !== false;
+      const ar = document.getElementById('rcAutoReminders');
+      if (ar) ar.checked = cfg.autoRemindersEnabled !== false;
+      const fb = document.getElementById('rcFeedbackEnabled');
+      if (fb) fb.checked = cfg.feedbackPopupEnabled !== false;
+      const fc = document.getElementById('rcFeedbackCooldown');
+      if (fc) fc.value = String(Math.max(5, Number(cfg.feedbackCooldownMin) || 20));
+      const nt = document.getElementById('rcNoticeText');
+      if (nt) nt.value = String(cfg.homeNoticeText || '');
+      document.getElementById('remoteControlModal').classList.remove('hidden');
+    }
+
+    const btnOpen = document.getElementById('btnHomeOpenRemoteControl');
+    if (btnOpen) btnOpen.addEventListener('click', function () {
+      if (!(typeof state !== 'undefined' && state && state.isAdmin)) return;
+      const inp = document.getElementById('remoteControlPinInput');
+      const err = document.getElementById('remoteControlPinErr');
+      if (inp) inp.value = '';
+      if (err) err.classList.add('hidden');
+      document.getElementById('remoteControlPinModal').classList.remove('hidden');
+      setTimeout(function () { if (inp) inp.focus(); }, 80);
+    });
+
+    function checkPin() {
+      const inp = document.getElementById('remoteControlPinInput');
+      const err = document.getElementById('remoteControlPinErr');
+      const val = String(inp ? inp.value : '').trim();
+      if (val === RC_PIN) {
+        document.getElementById('remoteControlPinModal').classList.add('hidden');
+        openRemoteModal();
+      } else {
+        if (err) err.classList.remove('hidden');
+        if (inp) inp.value = '';
+      }
+    }
+    const bSub = document.getElementById('btnSubmitRemotePin');
+    if (bSub) bSub.addEventListener('click', checkPin);
+    const pInp = document.getElementById('remoteControlPinInput');
+    if (pInp) pInp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') checkPin(); });
+    const bCPin = document.getElementById('btnCloseRemotePin');
+    if (bCPin) bCPin.addEventListener('click', function () { document.getElementById('remoteControlPinModal').classList.add('hidden'); });
+    const bCMod = document.getElementById('btnCloseRemoteModal');
+    if (bCMod) bCMod.addEventListener('click', function () { document.getElementById('remoteControlModal').classList.add('hidden'); });
+    const bCan = document.getElementById('btnRcCancel');
+    if (bCan) bCan.addEventListener('click', function () { document.getElementById('remoteControlModal').classList.add('hidden'); });
+
+    const bAddF = document.getElementById('btnRcAddFeature');
+    if (bAddF) bAddF.addEventListener('click', function () {
+      if (_draftFeatures.length >= 12) {
+        if (typeof showToast === 'function') showToast('Max 12 cards allowed on front page.');
+        return;
+      }
+      _draftFeatures.push({ title: 'New App Feature', desc: 'Short feature description' });
+      renderDraftFeatures();
+    });
+
+    const bBump = document.getElementById('btnRcBumpCover');
+    if (bBump) bBump.addEventListener('click', function () {
+      const cv = document.getElementById('rcCoverVersion');
+      if (cv) cv.value = String(Math.max(11, Number(cv.value) || 11) + 1);
+    });
+
+    const bUnlockCa = document.getElementById('btnRcUnlockCaToday');
+    if (bUnlockCa) bUnlockCa.addEventListener('click', async function () {
+      bUnlockCa.disabled = true;
+      bUnlockCa.textContent = 'Unlocking...';
+      try {
+        const res = await fetch(getFbBase() + '/r_edu_chat/daily_ca.json?print=silent', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ manualHeadlinesRefreshKey: null, autoLiveOkKey: null })
+        });
+        if (res.ok) {
+          if (typeof showToast === 'function') showToast("Today's Daily CA Refresh unlocked!");
+        } else {
+          if (typeof showToast === 'function') showToast('Unlock failed — try again.');
+        }
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Network error while unlocking.');
+      }
+      bUnlockCa.disabled = false;
+      bUnlockCa.innerHTML = "&#128275; Unlock Today's Refresh (1-Tap)";
+    });
+
+    const bSave = document.getElementById('btnRcSave');
+    if (bSave) bSave.addEventListener('click', async function () {
+      const cleanFeats = _draftFeatures.map(function (x) {
+        return { title: String(x.title || '').trim(), desc: String(x.desc || '').trim() };
+      }).filter(function (x) { return x.title || x.desc; }).slice(0, 12);
+      const nextCfg = {
+        coverVersion: Math.max(11, Number((document.getElementById('rcCoverVersion') || {}).value) || 11),
+        apkQrUrl: String((document.getElementById('rcApkQrUrl') || {}).value || '').trim(),
+        coverFeatures: cleanFeats.length ? cleanFeats : DEFAULT_COVER_FEATURES,
+        dailyCaRefreshBarEnabled: !!(document.getElementById('rcCaRefreshBar') || {}).checked,
+        autoRemindersEnabled: !!(document.getElementById('rcAutoReminders') || {}).checked,
+        feedbackPopupEnabled: !!(document.getElementById('rcFeedbackEnabled') || {}).checked,
+        feedbackCooldownMin: Math.min(1440, Math.max(5, Number((document.getElementById('rcFeedbackCooldown') || {}).value) || 20)),
+        homeNoticeText: String((document.getElementById('rcNoticeText') || {}).value || '').trim().slice(0, 180),
+        updatedAt: Date.now()
+      };
+      bSave.disabled = true;
+      bSave.textContent = 'Saving...';
+      try {
+        const res = await fetch(getFbBase() + '/r_edu_chat/app_config.json?print=silent', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextCfg)
+        });
+        if (res.ok) {
+          window.DR_REMOTE_CFG = nextCfg;
+          try { localStorage.setItem(RC_STORAGE_KEY, JSON.stringify(nextCfg)); } catch (e) {}
+          applyNoticeBar(nextCfg);
+          document.getElementById('remoteControlModal').classList.add('hidden');
+          if (typeof showToast === 'function') showToast('Saved & synced live to all devices!');
+        } else {
+          if (typeof showToast === 'function') showToast('Firebase save failed.');
+        }
+      } catch (e) {
+        if (typeof showToast === 'function') showToast('Network error while saving.');
+      }
+      bSave.disabled = false;
+      bSave.innerHTML = '&#10003; Save &amp; Sync Live';
+    });
+  })();
+  </script>
+
 </body>
 </html>
