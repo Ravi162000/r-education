@@ -599,6 +599,7 @@
           <span class="text-[11px] text-indigo-200 font-medium">Tap pencil on any box to Edit or Remove</span>
         </div>
         <div id="liveRemoteNoticeBar" class="hidden px-3 py-2 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-100 text-xs font-semibold"></div>
+        <div id="liveRemoteSocialStrip" class="hidden flex flex-wrap items-center gap-1.5 pt-0.5"></div>
 
         <!-- Student Personal PDF Download Requests Bar (Visible ONLY in Student Mode, exact same spot!) -->
         <div id="studentHomeControls" class="hidden grid grid-cols-[1.32fr_1fr] gap-2">
@@ -1158,8 +1159,8 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 sm:pr-64 pt-4 pb-28 sm:pb-12 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 text-center sm:text-left">
       <div class="flex flex-col items-center sm:items-start gap-0.5 leading-snug">
         <span><strong>DR.Education</strong> &mdash; Government Exam Preparations Portal</span>
-        <span class="whitespace-nowrap">Designed &amp; Developed: <strong class="font-semibold">Ravi Sigar</strong></span>
-        <span class="whitespace-nowrap">Study Content Managed: <strong class="font-semibold">DAVID Sigar</strong></span>
+        <span class="whitespace-nowrap">Designed &amp; Developed: <strong id="footerCreditDev" class="font-semibold">Ravi Sigar</strong></span>
+        <span class="whitespace-nowrap">Study Content Managed: <strong id="footerCreditContent" class="font-semibold">DAVID Sigar</strong></span>
       </div>
       <span id="footerAccessNote">Read-only mode active for students. Admin login required for uploads.</span>
     </div>
@@ -4786,6 +4787,7 @@
       async function ensureDrEduMarketingCoverPage(srcBytes, pdfMeta) {
         try {
           if (!srcBytes || srcBytes.byteLength < 100) return srcBytes;
+          if (window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverEnabled === false) return srcBytes;
           if (hasDrEduCoverMarker(srcBytes)) return srcBytes;
           if (typeof window.PDFLib === 'undefined' || !window.PDFLib.PDFDocument) return srcBytes;
 
@@ -4866,7 +4868,7 @@
             color: rgb(1, 0.985, 0.92), borderColor: rgb(0.31, 0.275, 0.898), borderWidth: 2
           });
           page.drawRectangle({ x: 34, y: 551, width: W - 68, height: 23, color: rgb(0.31, 0.275, 0.898) });
-          const cardHdr = 'OFFICIAL STUDY MATERIAL  |  PDF TITLE';
+          const cardHdr = toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverHeaderBadge) || 'OFFICIAL STUDY MATERIAL  |  PDF TITLE').slice(0, 46);
           const chw = fontBold.widthOfTextAtSize(cardHdr, 9.5);
           page.drawText(cardHdr, { x: (W - chw) / 2, y: 559, size: 9.5, font: fontBold, color: rgb(1, 1, 1) });
 
@@ -5022,7 +5024,7 @@
           const rx = 204;
           const rw = 352;
           page.drawRectangle({ x: rx, y: 184, width: 222, height: 18, color: rgb(0.96, 0.62, 0.04) });
-          page.drawText('ANDROID APK  +  APPLE iOS / WEB APP', { x: rx + 8, y: 189, size: 8.4, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
+          page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverStripLabel) || 'ANDROID APK  +  APPLE iOS / WEB APP').slice(0, 38), { x: rx + 8, y: 189, size: 8.4, font: fontBold, color: rgb(0.055, 0.085, 0.17) });
 
           // Horizontal Card 1: Android Users (Left)
           const hCardY = 96;
@@ -5033,10 +5035,10 @@
             color: rgb(0.92, 0.99, 0.95), borderColor: rgb(0.06, 0.72, 0.51), borderWidth: 1.4
           });
           page.drawRectangle({ x: rx, y: hCardY + hCardH - 18, width: hCardW, height: 18, color: rgb(0.02, 0.59, 0.41) });
-          page.drawText('ANDROID USERS (2 OPTIONS)', { x: rx + 8, y: hCardY + hCardH - 13, size: 7.8, font: fontBold, color: rgb(1, 1, 1) });
+          page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverAndroidTitle) || 'ANDROID USERS (2 OPTIONS)').slice(0, 28), { x: rx + 8, y: hCardY + hCardH - 13, size: 7.8, font: fontBold, color: rgb(1, 1, 1) });
           page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverAndroidLine1) || '1. Scan QR -> Direct APK v2.1').slice(0, 34), { x: rx + 8, y: hCardY + 46, size: 8.1, font: fontBold, color: rgb(0.04, 0.25, 0.18) });
-          page.drawText('2. Chrome -> 3-dot -> Add to', { x: rx + 8, y: hCardY + 30, size: 7.9, font: fontReg, color: rgb(0.15, 0.25, 0.22) });
-          page.drawText('   Home Screen / Install App', { x: rx + 8, y: hCardY + 17, size: 7.9, font: fontReg, color: rgb(0.15, 0.25, 0.22) });
+          page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverAndroidLine2) || '2. Chrome -> 3-dot -> Add to').slice(0, 34), { x: rx + 8, y: hCardY + 30, size: 7.9, font: fontReg, color: rgb(0.15, 0.25, 0.22) });
+          page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverAndroidLine3) || '   Home Screen / Install App').slice(0, 34), { x: rx + 8, y: hCardY + 17, size: 7.9, font: fontReg, color: rgb(0.15, 0.25, 0.22) });
 
           // Horizontal Card 2: Apple iPhone / iPad Users (Right)
           const rx2 = rx + hCardW + 10;
@@ -5045,10 +5047,10 @@
             color: rgb(0.94, 0.96, 1), borderColor: rgb(0.31, 0.275, 0.898), borderWidth: 1.4
           });
           page.drawRectangle({ x: rx2, y: hCardY + hCardH - 18, width: hCardW, height: 18, color: rgb(0.31, 0.275, 0.898) });
-          page.drawText('APPLE iPHONE / iPAD (iOS)', { x: rx2 + 8, y: hCardY + hCardH - 13, size: 7.8, font: fontBold, color: rgb(1, 1, 1) });
-          page.drawText('1. Open Link below in Safari', { x: rx2 + 8, y: hCardY + 46, size: 8.1, font: fontBold, color: rgb(0.15, 0.14, 0.45) });
-          page.drawText('2. Tap Share -> Add to Home', { x: rx2 + 8, y: hCardY + 30, size: 7.9, font: fontReg, color: rgb(0.2, 0.24, 0.38) });
-          page.drawText('3. Full-screen App on Home!', { x: rx2 + 8, y: hCardY + 17, size: 7.9, font: fontReg, color: rgb(0.2, 0.24, 0.38) });
+          page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverIosTitle) || 'APPLE iPHONE / iPAD (iOS)').slice(0, 28), { x: rx2 + 8, y: hCardY + hCardH - 13, size: 7.8, font: fontBold, color: rgb(1, 1, 1) });
+          page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverIosLine1) || '1. Open Link below in Safari').slice(0, 34), { x: rx2 + 8, y: hCardY + 46, size: 8.1, font: fontBold, color: rgb(0.15, 0.14, 0.45) });
+          page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverIosLine2) || '2. Tap Share -> Add to Home').slice(0, 34), { x: rx2 + 8, y: hCardY + 30, size: 7.9, font: fontReg, color: rgb(0.2, 0.24, 0.38) });
+          page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverIosLine3) || '3. Full-screen App on Home!').slice(0, 34), { x: rx2 + 8, y: hCardY + 17, size: 7.9, font: fontReg, color: rgb(0.2, 0.24, 0.38) });
 
           // Bottom Clickable Link Strip (spans full width across both horizontal cards)
           const portalUrl = String((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverPortalUrl) || 'https://ravi162000.github.io/r-education/').trim();
@@ -5060,7 +5062,7 @@
             x: pBtnX, y: pBtnY, width: pBtnW, height: pBtnH,
             color: rgb(1, 1, 1), borderColor: rgb(0.96, 0.62, 0.04), borderWidth: 1.8
           });
-          page.drawText('OPEN WEB / iOS SAFARI PORTAL (TAP LINK BELOW):', {
+          page.drawText(toWinAnsiSafe((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.coverPortalHeading) || 'OPEN WEB / iOS SAFARI PORTAL (TAP LINK BELOW):').slice(0, 52), {
             x: pBtnX + 10, y: pBtnY + 37, size: 8.2, font: fontBold, color: rgb(0.18, 0.16, 0.55)
           });
           const linkText = toWinAnsiSafe(portalUrl).slice(0, 52);
@@ -27585,13 +27587,13 @@
   <div id="rcMaintenanceOverlay" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[185] w-[94vw] max-w-md rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-2xl border border-amber-200/70 px-3.5 py-2.5 flex items-start gap-2.5">
     <span class="text-base leading-none shrink-0 mt-0.5">&#128227;</span>
     <div class="flex-1 min-w-0">
-      <div class="text-[11px] font-black tracking-wide uppercase">Update Reminder</div>
+      <div id="rcMaintenanceOverlayTitle" class="text-[11px] font-black tracking-wide uppercase">Update Reminder</div>
       <div id="rcMaintenanceOverlayMsg" class="text-xs font-semibold leading-snug break-words">Hum app par kuch zaroori updates kar rahe hain. Aap padhai jaari rakh sakte ho!</div>
     </div>
     <button id="btnRcCloseUpdateBanner" type="button" class="w-6 h-6 rounded-full bg-white/20 hover:bg-white/30 text-white text-xs font-black shrink-0 flex items-center justify-center">&#10005;</button>
   </div>
 
-  <!-- Admin Remote Control Panel Modal (Tile Dashboard + Live PDF Cover Preview Editor) -->
+  <!-- Admin Remote Control Panel Modal (V4: 12-Tile Full Live Preview Suite) -->
   <div id="remoteControlModal" class="hidden fixed inset-0 z-[171] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-4">
     <div class="w-full max-w-[96vw] sm:max-w-xl max-h-[92vh] rounded-2xl bg-white shadow-2xl border border-slate-200 flex flex-col overflow-hidden">
       <!-- Header -->
@@ -27600,7 +27602,7 @@
           <button id="btnRcBack" type="button" class="hidden px-2 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[11px] font-extrabold shrink-0">&#8592; Back</button>
           <div class="min-w-0">
             <h3 id="rcModalTitle" class="text-sm font-black truncate">&#9881; Admin Remote Controls</h3>
-            <p id="rcModalSub" class="text-[10px] text-cyan-100 font-medium truncate">Tap any box to edit live (no index.html upload)</p>
+            <p id="rcModalSub" class="text-[10px] text-cyan-100 font-medium truncate">15 live modules — max editable with previews</p>
           </div>
         </div>
         <button id="btnCloseRemoteModal" type="button" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white text-sm font-bold shrink-0">&#10005;</button>
@@ -27609,12 +27611,12 @@
       <!-- Body -->
       <div class="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-3 text-xs bg-slate-50/70">
 
-        <!-- HOME TILE GRID -->
+        <!-- HOME TILE GRID (12 Compact Tiles) -->
         <div id="rcHomeGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <button type="button" data-rc-open="pdf" class="text-left p-2.5 rounded-xl bg-white border border-indigo-200 hover:border-indigo-400 shadow-sm transition flex flex-col gap-1 min-w-0">
             <span class="text-lg leading-none">&#128196;</span>
             <span class="font-black text-slate-900 text-[11.5px] leading-tight">PDF Front Page</span>
-            <span id="rcStatPdf" class="text-[9.5px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded w-fit">Live Preview</span>
+            <span id="rcStatPdf" class="text-[9.5px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded w-fit">Full Live</span>
           </button>
 
           <button type="button" data-rc-open="notice" class="text-left p-2.5 rounded-xl bg-white border border-amber-200 hover:border-amber-400 shadow-sm transition flex flex-col gap-1 min-w-0">
@@ -27623,10 +27625,22 @@
             <span id="rcStatNotice" class="text-[9.5px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded w-fit">Hidden</span>
           </button>
 
+          <button type="button" data-rc-open="quote" class="text-left p-2.5 rounded-xl bg-white border border-orange-200 hover:border-orange-400 shadow-sm transition flex flex-col gap-1 min-w-0">
+            <span class="text-lg leading-none">&#128172;</span>
+            <span class="font-black text-slate-900 text-[11.5px] leading-tight">Daily Quote</span>
+            <span id="rcStatQuote" class="text-[9.5px] font-bold text-orange-700 bg-orange-50 px-1.5 py-0.5 rounded w-fit">Auto</span>
+          </button>
+
+          <button type="button" data-rc-open="social" class="text-left p-2.5 rounded-xl bg-white border border-blue-200 hover:border-blue-400 shadow-sm transition flex flex-col gap-1 min-w-0">
+            <span class="text-lg leading-none">&#128279;</span>
+            <span class="font-black text-slate-900 text-[11.5px] leading-tight">Social Links</span>
+            <span id="rcStatSocial" class="text-[9.5px] font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded w-fit">Hidden</span>
+          </button>
+
           <button type="button" data-rc-open="home" class="text-left p-2.5 rounded-xl bg-white border border-sky-200 hover:border-sky-400 shadow-sm transition flex flex-col gap-1 min-w-0">
             <span class="text-lg leading-none">&#127968;</span>
-            <span class="font-black text-slate-900 text-[11.5px] leading-tight">Home &amp; Text</span>
-            <span class="text-[9.5px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded w-fit">Subtitles</span>
+            <span class="font-black text-slate-900 text-[11.5px] leading-tight">Home &amp; Footer</span>
+            <span class="text-[9.5px] font-bold text-sky-700 bg-sky-50 px-1.5 py-0.5 rounded w-fit">All Text</span>
           </button>
 
           <button type="button" data-rc-open="ca" class="text-left p-2.5 rounded-xl bg-white border border-emerald-200 hover:border-emerald-400 shadow-sm transition flex flex-col gap-1 min-w-0">
@@ -27650,48 +27664,97 @@
           <button type="button" data-rc-open="toggles" class="text-left p-2.5 rounded-xl bg-white border border-teal-200 hover:border-teal-400 shadow-sm transition flex flex-col gap-1 min-w-0">
             <span class="text-lg leading-none">&#129513;</span>
             <span class="font-black text-slate-900 text-[11.5px] leading-tight">App Toggles</span>
-            <span class="text-[9.5px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded w-fit">FAB &amp; Cards</span>
+            <span class="text-[9.5px] font-bold text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded w-fit">4 Switches</span>
           </button>
 
           <button type="button" data-rc-open="maint" class="text-left p-2.5 rounded-xl bg-white border border-rose-200 hover:border-rose-400 shadow-sm transition flex flex-col gap-1 min-w-0">
-            <span class="text-lg leading-none">&#128736;</span>
+            <span class="text-lg leading-none">&#128227;</span>
             <span class="font-black text-slate-900 text-[11.5px] leading-tight">Update Banner</span>
             <span id="rcStatMaint" class="text-[9.5px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded w-fit">Off</span>
           </button>
+
+          <button type="button" data-rc-open="theme" class="text-left p-2.5 rounded-xl bg-white border border-purple-200 hover:border-purple-400 shadow-sm transition flex flex-col gap-1 min-w-0">
+            <span class="text-lg leading-none">&#127912;</span>
+            <span class="font-black text-slate-900 text-[11.5px] leading-tight">Banner Theme</span>
+            <span id="rcStatTheme" class="text-[9.5px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.5 rounded w-fit">Amber</span>
+          </button>
+
+          <button type="button" data-rc-open="ai" class="text-left p-2.5 rounded-xl bg-white border border-indigo-200 hover:border-indigo-400 shadow-sm transition flex flex-col gap-1 min-w-0">
+            <span class="text-lg leading-none">&#129302;</span>
+            <span class="font-black text-slate-900 text-[11.5px] leading-tight">AI Worker URL</span>
+            <span id="rcStatAi" class="text-[9.5px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded w-fit">Auto</span>
+          </button>
+
+          <button type="button" data-rc-open="apk" class="text-left p-2.5 rounded-xl bg-white border border-emerald-200 hover:border-emerald-400 shadow-sm transition flex flex-col gap-1 min-w-0">
+            <span class="text-lg leading-none">&#128242;</span>
+            <span class="font-black text-slate-900 text-[11.5px] leading-tight">APK &amp; Version</span>
+            <span id="rcStatApk" class="text-[9.5px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded w-fit">Auto</span>
+          </button>
+
+          <button type="button" data-rc-open="status" class="text-left p-2.5 rounded-xl bg-white border border-cyan-200 hover:border-cyan-400 shadow-sm transition flex flex-col gap-1 min-w-0">
+            <span class="text-lg leading-none">&#128202;</span>
+            <span class="font-black text-slate-900 text-[11.5px] leading-tight">Live Status</span>
+            <span id="rcStatSync" class="text-[9.5px] font-bold text-cyan-700 bg-cyan-50 px-1.5 py-0.5 rounded w-fit">Synced</span>
+          </button>
+
+          <button type="button" data-rc-open="backup" class="text-left p-2.5 rounded-xl bg-white border border-slate-300 hover:border-slate-500 shadow-sm transition flex flex-col gap-1 min-w-0">
+            <span class="text-lg leading-none">&#9881;</span>
+            <span class="font-black text-slate-900 text-[11.5px] leading-tight">Backup &amp; Reset</span>
+            <span class="text-[9.5px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded w-fit">Import/Reset</span>
+          </button>
         </div>
 
-        <!-- VIEW 1: LIVE PDF FRONT PAGE PREVIEW & EDITOR -->
+        <!-- VIEW 1: FULL LIVE PDF FRONT PAGE PREVIEW & EDITOR -->
         <div id="rcView_pdf" class="hidden space-y-2.5">
           <div class="text-[10.5px] font-semibold text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5">
-            Neeche real PDF front page ka <b>live preview</b> hai. Kisi bhi <b>feature card</b> par tap karke usko direct edit ya delete karo!
+            Real PDF front page ka <b>full live preview</b> — kisi bhi <b>card</b> par tap karke Edit/Delete karo ya neeche Android/iOS lines edit karo!
           </div>
 
-          <!-- Realistic Scaled PDF Front Page Mockup -->
           <div class="rounded-xl border-2 border-indigo-900/20 bg-white p-2 shadow-sm space-y-1.5 select-none">
-            <!-- Header bar -->
             <div class="rounded-md bg-gradient-to-r from-[#172554] to-[#4f46e5] px-2 py-1.5 text-center">
-              <div class="text-[9px] font-black text-amber-300 tracking-wide">DR.EDUCATION &bull; OFFICIAL STUDY MATERIAL</div>
-              <div class="text-[11px] font-black text-white leading-tight mt-0.5">Sample PDF Title (Auto-filled)</div>
-              <div id="rcPrevMeta" class="text-[8px] font-bold text-indigo-100 mt-0.5">EXAM: SSC | SUBJECT: Computer | FREE VERIFIED PDF</div>
+              <div id="rcPrevTopBadge" class="text-[8.5px] font-black text-amber-300 tracking-wide truncate">OFFICIAL STUDY MATERIAL | PDF TITLE</div>
+              <div class="text-[10.5px] font-black text-white leading-tight mt-0.5">Sample PDF Title (Auto-filled)</div>
+              <div id="rcPrevMeta" class="text-[7.5px] font-bold text-indigo-100 mt-0.5">EXAM: SSC | SUBJECT: Computer | FREE VERIFIED PDF</div>
             </div>
-            <!-- Section heading -->
-            <div id="rcPrevSecTitle" class="text-center text-[9px] font-black text-[#2e298c] tracking-wide pt-0.5">WHAT YOU GET INSIDE THE DR.EDUCATION APP</div>
-            <!-- Dynamic 2-col feature cards grid -->
+            <div id="rcPrevSecTitle" class="text-center text-[8.5px] font-black text-[#2e298c] tracking-wide pt-0.5">WHAT YOU GET INSIDE THE DR.EDUCATION APP</div>
             <div id="rcPrevCardsGrid" class="grid grid-cols-2 gap-1"></div>
-            <!-- Bottom QR + Android/iOS preview strip -->
-            <div class="rounded-md bg-[#0e162b] border border-amber-400 p-1.5 flex items-center gap-2 text-white">
-              <div class="w-12 h-12 bg-white rounded border border-amber-400 p-0.5 shrink-0 flex flex-col items-center justify-center">
-                <div id="rcPrevQrBox" class="w-9 h-9 flex items-center justify-center overflow-hidden"></div>
+
+            <!-- Real-layout bottom box with QR + Android + iOS cards + Portal Link -->
+            <div class="rounded-md bg-[#0e162b] border border-amber-400 p-1.5 space-y-1 text-white">
+              <div class="flex items-stretch gap-1.5">
+                <div class="w-12 bg-white rounded border border-amber-400 p-0.5 shrink-0 flex flex-col items-center justify-center">
+                  <div id="rcPrevQrBox" class="w-9 h-9 flex items-center justify-center overflow-hidden"></div>
+                  <div id="rcPrevScanLbl" class="text-[5.5px] font-black text-indigo-800 text-center leading-none mt-0.5 truncate w-full">SCAN APK</div>
+                </div>
+                <div class="flex-1 min-w-0 space-y-1">
+                  <div id="rcPrevStripLbl" class="bg-amber-400 text-[#0e162b] text-[6.5px] font-black px-1 py-0.5 rounded-sm truncate">ANDROID APK + APPLE iOS / WEB APP</div>
+                  <div class="grid grid-cols-2 gap-1">
+                    <div class="bg-emerald-50 border border-emerald-400 rounded-sm overflow-hidden min-w-0">
+                      <div id="rcPrevAndT" class="bg-emerald-600 text-white text-[5.8px] font-black px-1 py-0.5 truncate">ANDROID USERS (2 OPTIONS)</div>
+                      <div class="px-1 py-0.5 text-[5.8px] text-emerald-950 leading-tight">
+                        <div id="rcPrevAndroid1" class="font-bold truncate">1. Scan QR -&gt; Direct APK v2.1</div>
+                        <div id="rcPrevAndroid2" class="truncate">2. Chrome -&gt; 3-dot -&gt; Add to</div>
+                        <div id="rcPrevAndroid3" class="truncate">   Home Screen / Install App</div>
+                      </div>
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-400 rounded-sm overflow-hidden min-w-0">
+                      <div id="rcPrevIosT" class="bg-indigo-600 text-white text-[5.8px] font-black px-1 py-0.5 truncate">APPLE iPHONE / iPAD (iOS)</div>
+                      <div class="px-1 py-0.5 text-[5.8px] text-indigo-950 leading-tight">
+                        <div id="rcPrevIos1" class="font-bold truncate">1. Open Link below in Safari</div>
+                        <div id="rcPrevIos2" class="truncate">2. Tap Share -&gt; Add to Home</div>
+                        <div id="rcPrevIos3" class="truncate">3. Full-screen App on Home!</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div class="flex-1 min-w-0 space-y-0.5">
-                <div id="rcPrevScanLbl" class="text-[7.5px] font-black text-amber-300 truncate">SCAN FOR ANDROID APK</div>
-                <div id="rcPrevAndroid1" class="text-[7.5px] font-bold text-emerald-200 truncate">1. Scan QR -&gt; Direct APK v2.1</div>
-                <div id="rcPrevPortal" class="text-[7.5px] font-bold text-sky-300 underline truncate">https://ravi162000.github.io/r-education/</div>
+              <div class="bg-white border border-amber-400 rounded-sm px-1.5 py-0.5">
+                <div id="rcPrevPortalH" class="text-[6px] font-black text-indigo-900 truncate">OPEN WEB / iOS SAFARI PORTAL (TAP LINK BELOW):</div>
+                <div id="rcPrevPortal" class="text-[7px] font-black text-blue-700 underline truncate">https://ravi162000.github.io/r-education/</div>
               </div>
             </div>
           </div>
 
-          <!-- Inline Selected Card Editor -->
           <div id="rcSelectedCardEditor" class="hidden rounded-xl border border-indigo-300 bg-indigo-50/70 p-2.5 space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <span id="rcSelCardLabel" class="text-[10.5px] font-black text-indigo-900">Editing Card #1</span>
@@ -27706,8 +27769,15 @@
             <button id="btnRcBumpCover" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold whitespace-nowrap">+1 Bump</button>
           </div>
 
-          <!-- Cover Meta Fields -->
           <div class="rounded-xl bg-white border border-slate-200 p-2.5 space-y-2">
+            <label class="flex items-center justify-between gap-2 font-bold text-slate-700 cursor-pointer pb-1 border-b border-slate-100">
+              <span class="min-w-0 text-[11px]">Enable Front Page on PDFs</span>
+              <input id="rcCoverEnabled" type="checkbox" class="w-4 h-4 accent-indigo-600 shrink-0" />
+            </label>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Top Header Badge</label>
+              <input id="rcCoverHeaderBadge" type="text" maxlength="46" placeholder="OFFICIAL STUDY MATERIAL  |  PDF TITLE" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[10.5px] font-bold" />
+            </div>
             <div class="grid grid-cols-2 gap-2">
               <div class="min-w-0">
                 <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Cover Version</label>
@@ -27715,56 +27785,145 @@
               </div>
               <div class="min-w-0">
                 <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Badge Suffix</label>
-                <input id="rcCoverMetaSuffix" type="text" maxlength="24" placeholder="FREE VERIFIED PDF" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px]" />
+                <input id="rcCoverMetaSuffix" type="text" maxlength="24" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px]" />
               </div>
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Section Heading</label>
-              <input id="rcCoverSecTitle" type="text" maxlength="56" placeholder="WHAT YOU GET INSIDE THE DR.EDUCATION APP" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold" />
+              <input id="rcCoverSecTitle" type="text" maxlength="56" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold" />
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div class="min-w-0">
-                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">QR Label</label>
-                <input id="rcCoverScanLabel" type="text" maxlength="28" placeholder="SCAN FOR ANDROID APK" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px]" />
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Strip Label</label>
+                <input id="rcCoverStripLabel" type="text" maxlength="38" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[10.5px]" />
               </div>
               <div class="min-w-0">
-                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Android Line 1</label>
-                <input id="rcCoverAndroid1" type="text" maxlength="34" placeholder="1. Scan QR -> Direct APK v2.1" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px]" />
+                <label class="block text-[10px] font-bold text-slate-600 mb-0.5">QR Label</label>
+                <input id="rcCoverScanLabel" type="text" maxlength="28" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[10.5px]" />
               </div>
             </div>
+            <div class="text-[10px] font-black text-emerald-800 pt-1">Android Box Lines</div>
+            <input id="rcCoverAndroidTitle" type="text" maxlength="28" placeholder="ANDROID USERS (2 OPTIONS)" class="w-full px-2 py-1 rounded-lg border border-emerald-200 text-[10.5px] font-bold" />
+            <input id="rcCoverAndroid1" type="text" maxlength="34" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-[10.5px]" />
+            <input id="rcCoverAndroid2" type="text" maxlength="34" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-[10.5px]" />
+            <input id="rcCoverAndroid3" type="text" maxlength="34" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-[10.5px]" />
+
+            <div class="text-[10px] font-black text-indigo-800 pt-1">Apple iOS Box Lines</div>
+            <input id="rcCoverIosTitle" type="text" maxlength="28" placeholder="APPLE iPHONE / iPAD (iOS)" class="w-full px-2 py-1 rounded-lg border border-indigo-200 text-[10.5px] font-bold" />
+            <input id="rcCoverIos1" type="text" maxlength="34" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-[10.5px]" />
+            <input id="rcCoverIos2" type="text" maxlength="34" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-[10.5px]" />
+            <input id="rcCoverIos3" type="text" maxlength="34" class="w-full px-2 py-1 rounded-lg border border-slate-200 text-[10.5px]" />
+
             <div>
-              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">APK QR Link</label>
-              <input id="rcApkQrUrl" type="url" placeholder="https://.../DR_Education.apk" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px]" />
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Portal Box Heading</label>
+              <input id="rcCoverPortalHeading" type="text" maxlength="52" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[10.5px]" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">APK QR Link (khali = auto latest GitHub APK)</label>
+              <input id="rcApkQrUrl" type="url" placeholder="https://.../DR_Education.apk" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[10.5px]" />
             </div>
             <div>
               <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Web / iOS Portal Link</label>
-              <input id="rcCoverPortalUrl" type="url" placeholder="https://ravi162000.github.io/r-education/" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px]" />
+              <input id="rcCoverPortalUrl" type="url" placeholder="https://ravi162000.github.io/r-education/" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[10.5px]" />
             </div>
             <p class="text-[9.5px] text-slate-500">Save se pehle <b>+1 Bump</b> karoge to purani cached PDFs par bhi bina re-download naya cover lag jayega.</p>
           </div>
         </div>
 
-        <!-- VIEW 2: HOME NOTICE -->
-        <div id="rcView_notice" class="hidden rounded-xl bg-white border border-amber-200 p-3 space-y-2">
-          <div class="font-black text-amber-900 text-xs">&#128226; Home Notice Banner (Optional)</div>
-          <p class="text-[10.5px] text-slate-500">App ki Home screen par buttons ke upar live yellow notice bar dikhega. Khali chhodoge to hidden rahega.</p>
+        <!-- VIEW 2: HOME NOTICE (WITH LIVE PREVIEW) -->
+        <div id="rcView_notice" class="hidden rounded-xl bg-white border border-amber-200 p-3 space-y-2.5">
+          <div class="font-black text-amber-900 text-xs">&#128226; Home Notice Banner (Live Preview)</div>
+          <div class="rounded-xl bg-slate-900 p-2.5">
+            <div class="text-[9px] text-slate-400 font-bold mb-1">HOME SCREEN PREVIEW:</div>
+            <div id="rcPrevNoticeBar" class="px-3 py-2 rounded-xl bg-amber-400/20 border border-amber-300/60 text-amber-100 text-xs font-semibold">Yahan aapka live notice dikhega...</div>
+          </div>
           <textarea id="rcNoticeText" rows="3" maxlength="180" placeholder="Example: Aaj HSSC CET ke naye notes upload ho gaye hain!" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="min-w-0">
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Banner Color</label>
+              <select id="rcNoticeColor" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                <option value="amber">Amber (Yellow)</option>
+                <option value="emerald">Emerald (Green)</option>
+                <option value="indigo">Indigo (Blue)</option>
+                <option value="rose">Rose (Red)</option>
+              </select>
+            </div>
+            <div class="min-w-0">
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Optional Tap Link</label>
+              <input id="rcNoticeLink" type="url" placeholder="https://..." class="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+            </div>
+          </div>
+          <button id="btnRcClearNotice" type="button" class="w-full py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Clear Notice Banner</button>
         </div>
 
-        <!-- VIEW 3: HOME & BRAND TEXT -->
+        <!-- VIEW 3: DAILY QUOTE (WITH LIVE PREVIEW) -->
+        <div id="rcView_quote" class="hidden rounded-xl bg-white border border-orange-200 p-3 space-y-2.5">
+          <div class="font-black text-orange-900 text-xs">&#128172; Daily Quote Spotlight (Live Preview)</div>
+          <div id="rcPrevQuoteCard" class="rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-indigo-50 border-2 border-amber-400 p-3 flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center font-black shrink-0">&ldquo;</div>
+            <p id="rcPrevQuoteTxt" class="text-xs font-extrabold text-slate-900 leading-snug">Auto daily quote chalega...</p>
+          </div>
+          <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer py-1">
+            <span class="min-w-0">Show Daily Quote Box on Home</span>
+            <input id="rcShowQuoteBox" type="checkbox" class="w-4 h-4 accent-orange-600 shrink-0" />
+          </label>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Custom Quote Override (khali = auto daily quote)</label>
+            <textarea id="rcCustomQuote" rows="3" maxlength="200" placeholder="Apna koi motivational quote yahan likho..." class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
+          </div>
+        </div>
+
+        <!-- VIEW 4: SOCIAL & COMMUNITY LINKS (WITH LIVE PREVIEW) -->
+        <div id="rcView_social" class="hidden rounded-xl bg-white border border-blue-200 p-3 space-y-2.5">
+          <div class="font-black text-blue-900 text-xs">&#128279; Social &amp; Community Links (Live Preview)</div>
+          <div class="rounded-xl bg-slate-900 p-2.5">
+            <div class="text-[9px] text-slate-400 font-bold mb-1">HOME SCREEN STRIP PREVIEW:</div>
+            <div id="rcPrevSocialStrip" class="flex flex-wrap gap-1.5 min-h-[22px] items-center">
+              <span class="text-[10px] text-slate-400">Links add karoge to buttons yahan dikhenge</span>
+            </div>
+          </div>
+          <input id="rcSocialTg" type="url" placeholder="Telegram Channel URL (https://t.me/...)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+          <input id="rcSocialWa" type="url" placeholder="WhatsApp Group/Channel URL" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+          <input id="rcSocialYt" type="url" placeholder="YouTube Channel URL" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+          <input id="rcSocialIg" type="url" placeholder="Instagram Page URL" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+          <p class="text-[10px] text-slate-500">Jo field khali chhodoge uska button hidden rahega.</p>
+        </div>
+
+        <!-- VIEW 5: HOME, HERO & FOOTER TEXT (WITH LIVE PREVIEW) -->
         <div id="rcView_home" class="hidden rounded-xl bg-white border border-sky-200 p-3 space-y-2.5">
-          <div class="font-black text-sky-900 text-xs">&#127968; Home &amp; Subtitle Text</div>
-          <div>
-            <label class="block text-[10.5px] font-bold text-slate-600 mb-0.5">Home Greeting Line</label>
-            <input id="rcHomeGreetingSub" type="text" maxlength="140" placeholder="Welcome to DR.Education — Choose a section below to start studying." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+          <div class="font-black text-sky-900 text-xs">&#127968; Home, Hero &amp; Footer Text</div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 text-[10px] space-y-1">
+            <div id="rcPrevGreeting" class="font-semibold text-slate-700">Welcome to DR.Education — Choose a section below to start studying.</div>
+            <div class="border-t border-slate-200 pt-1 text-slate-500 flex flex-wrap gap-x-2">
+              <span>Dev: <b id="rcPrevDev">Ravi Sigar</b></span>
+              <span>Content: <b id="rcPrevCnt">DAVID Sigar</b></span>
+            </div>
           </div>
           <div>
-            <label class="block text-[10.5px] font-bold text-slate-600 mb-0.5">Hero Subtitle (Optional)</label>
-            <textarea id="rcHeroSubtitle" rows="2" maxlength="180" placeholder="Khali chhodoge to default text rahega" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"></textarea>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Home Greeting Line</label>
+            <input id="rcHomeGreetingSub" type="text" maxlength="140" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">PDFs Hero Subtitle (Optional)</label>
+            <textarea id="rcHeroSubtitle" rows="2" maxlength="180" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="min-w-0">
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Footer Dev Credit</label>
+              <input id="rcFooterDev" type="text" maxlength="40" placeholder="Ravi Sigar" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px]" />
+            </div>
+            <div class="min-w-0">
+              <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Content Manager</label>
+              <input id="rcFooterContent" type="text" maxlength="40" placeholder="DAVID Sigar" class="w-full px-2 py-1 rounded-lg border border-slate-300 text-[11px]" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Footer Right Note (Optional)</label>
+            <input id="rcFooterNote" type="text" maxlength="120" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs" />
           </div>
         </div>
 
-        <!-- VIEW 4: DAILY CA & QUIZ -->
+        <!-- VIEW 6: DAILY CA & QUIZ -->
         <div id="rcView_ca" class="hidden rounded-xl bg-white border border-emerald-200 p-3 space-y-2.5">
           <div class="font-black text-emerald-900 text-xs">&#128240; Daily Current Affairs</div>
           <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer py-1">
@@ -27774,7 +27933,7 @@
           <button id="btnRcUnlockCaToday" type="button" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">&#128275; Unlock Today's Refresh (1-Tap)</button>
         </div>
 
-        <!-- VIEW 5: AUTO REMINDERS -->
+        <!-- VIEW 7: AUTO REMINDERS -->
         <div id="rcView_reminders" class="hidden rounded-xl bg-white border border-violet-200 p-3 space-y-2">
           <div class="font-black text-violet-900 text-xs">&#128276; Auto Daily Reminders</div>
           <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer py-1">
@@ -27784,7 +27943,7 @@
           <p class="text-[10.5px] text-slate-500">Off karne par saare phones par auto reminders temporarily ruk jayenge.</p>
         </div>
 
-        <!-- VIEW 6: FEEDBACK POPUP -->
+        <!-- VIEW 8: FEEDBACK POPUP -->
         <div id="rcView_feedback" class="hidden rounded-xl bg-white border border-fuchsia-200 p-3 space-y-2.5">
           <div class="font-black text-fuchsia-900 text-xs">&#11088; Student Feedback Auto-Popup</div>
           <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer py-1">
@@ -27797,9 +27956,13 @@
           </div>
         </div>
 
-        <!-- VIEW 7: APP TOGGLES -->
-        <div id="rcView_toggles" class="hidden rounded-xl bg-white border border-teal-200 p-3 space-y-2.5">
+        <!-- VIEW 9: APP TOGGLES -->
+        <div id="rcView_toggles" class="hidden rounded-xl bg-white border border-teal-200 p-3 space-y-2">
           <div class="font-black text-teal-900 text-xs">&#129513; Live App Feature Toggles</div>
+          <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer py-1">
+            <span class="min-w-0">Show Floating AI Tutor Button</span>
+            <input id="rcShowAiFab" type="checkbox" class="w-4 h-4 accent-teal-600 shrink-0" />
+          </label>
           <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer py-1">
             <span class="min-w-0">Show Floating Doubt Chat Button</span>
             <input id="rcShowChatFab" type="checkbox" class="w-4 h-4 accent-teal-600 shrink-0" />
@@ -27808,17 +27971,83 @@
             <span class="min-w-0">Show Continue Reading Card</span>
             <input id="rcShowLastReadCard" type="checkbox" class="w-4 h-4 accent-teal-600 shrink-0" />
           </label>
+          <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer py-1">
+            <span class="min-w-0">Show Home Daily Quote Box</span>
+            <input id="rcShowQuoteBox2" type="checkbox" class="w-4 h-4 accent-teal-600 shrink-0" />
+          </label>
         </div>
 
-        <!-- VIEW 8: MAINTENANCE MODE -->
+        <!-- VIEW 10: UPDATE BANNER (NO LOCK + LIVE PREVIEW) -->
         <div id="rcView_maint" class="hidden rounded-xl bg-white border border-rose-200 p-3 space-y-2.5">
-          <div class="font-black text-rose-900 text-xs">&#128227; Update / Reminder Banner (No Lock)</div>
+          <div class="font-black text-rose-900 text-xs">&#128227; Update / Reminder Banner (Live Preview)</div>
+          <div id="rcPrevMaintBar" class="rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 text-white px-3 py-2 flex items-start gap-2 shadow">
+            <span class="text-sm shrink-0">&#128227;</span>
+            <div class="min-w-0 flex-1">
+              <div id="rcPrevMaintT" class="text-[10px] font-black uppercase">Update Reminder</div>
+              <div id="rcPrevMaintM" class="text-[11px] font-semibold leading-snug break-words">Aap padhai jaari rakh sakte ho!</div>
+            </div>
+            <span class="w-5 h-5 rounded-full bg-white/20 text-[10px] font-black flex items-center justify-center shrink-0">&#10005;</span>
+          </div>
           <label class="flex items-center justify-between gap-2 font-semibold text-slate-700 cursor-pointer py-1">
             <span class="min-w-0">Show Banner to Students (App Open Rahegi)</span>
             <input id="rcMaintEnabled" type="checkbox" class="w-4 h-4 accent-rose-600 shrink-0" />
           </label>
-          <textarea id="rcMaintMsg" rows="2" maxlength="180" placeholder="Hum app par update kar rahe hain. Thodi der baad check karein." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"></textarea>
-          <p class="text-[10px] text-rose-700 font-semibold">Isse app lock nahi hogi — students normal padhai karte rahenge, bas upar yeh reminder banner dikhega (× se close bhi kar sakte hain).</p>
+          <input id="rcMaintTitle" type="text" maxlength="40" placeholder="Update Reminder" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold" />
+          <textarea id="rcMaintMsg" rows="2" maxlength="180" placeholder="Hum app par update kar rahe hain. Aap padhai jaari rakh sakte ho!" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs"></textarea>
+        </div>
+
+        <!-- VIEW 11: BANNER THEME -->
+        <div id="rcView_theme" class="hidden rounded-xl bg-white border border-purple-200 p-3 space-y-2.5">
+          <div class="font-black text-purple-900 text-xs">&#127912; Live Update Banner Color Theme</div>
+          <select id="rcBannerTheme" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+            <option value="amber">Amber / Orange (Default)</option>
+            <option value="indigo">Indigo / Blue</option>
+            <option value="emerald">Emerald / Green</option>
+            <option value="rose">Rose / Red</option>
+          </select>
+          <p class="text-[10.5px] text-slate-500">Top Update Reminder Banner ka gradient color live change hoga.</p>
+        </div>
+
+        <!-- VIEW 13: AI WORKER URL OVERRIDE -->
+        <div id="rcView_ai" class="hidden rounded-xl bg-white border border-indigo-200 p-3 space-y-2.5">
+          <div class="font-black text-indigo-900 text-xs">&#129302; Cloudflare AI Worker URL</div>
+          <p class="text-[10.5px] text-slate-500">Agar future mein Worker URL badle, to yahan paste karke Save karo — bina index.html upload kiye sab devices mein update ho jayega.</p>
+          <input id="rcAiWorkerUrl" type="url" placeholder="https://dr-edu-ai.yourname.workers.dev" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+          <p class="text-[10px] text-slate-400">Khali chhodoge to app ka existing Worker URL hi chalta rahega.</p>
+        </div>
+
+        <!-- VIEW 14: APK & VERSION -->
+        <div id="rcView_apk" class="hidden rounded-xl bg-white border border-emerald-200 p-3 space-y-2.5">
+          <div class="font-black text-emerald-900 text-xs">&#128242; APK Download &amp; Version Note</div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Display Version Label (e.g. v2.1)</label>
+            <input id="rcApkVersionLabel" type="text" maxlength="16" placeholder="v2.1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Direct APK URL (QR Code ke saath synced)</label>
+            <input id="rcApkDirectMirror" type="url" placeholder="https://.../DR_Education.apk" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px]" />
+          </div>
+          <p class="text-[10px] text-slate-500">Khali chhodne par QR code automatically aapke latest GitHub cloud update APK link ko pick karta hai.</p>
+        </div>
+
+        <!-- VIEW 15: LIVE SYNC STATUS -->
+        <div id="rcView_status" class="hidden rounded-xl bg-white border border-cyan-200 p-3 space-y-2.5">
+          <div class="font-black text-cyan-900 text-xs">&#128202; Live Cloud Sync Status</div>
+          <div class="rounded-lg bg-slate-50 border border-slate-200 p-2.5 space-y-1 text-[11px] font-semibold text-slate-700">
+            <div>Last Cloud Sync: <b id="rcStatusLastSync" class="text-slate-900">Never</b></div>
+            <div>Active Cover Version: <b id="rcStatusCoverVer" class="text-indigo-700">V11</b></div>
+            <div>Config Size: <b id="rcStatusCfgSize" class="text-emerald-700">0 B</b></div>
+          </div>
+          <button id="btnRcForcePull" type="button" class="w-full py-2 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-extrabold">&#8635; Pull Latest from Cloud Now</button>
+        </div>
+
+        <!-- VIEW 12: BACKUP, IMPORT & RESET -->
+        <div id="rcView_backup" class="hidden rounded-xl bg-white border border-slate-300 p-3 space-y-2.5">
+          <div class="font-black text-slate-900 text-xs">&#9881; Config Backup, Import &amp; Reset</div>
+          <button id="btnRcCopyJson" type="button" class="w-full py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">&#128203; Copy Current Config (JSON)</button>
+          <textarea id="rcImportJsonBox" rows="3" placeholder="Paste saved JSON backup here..." class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-[10.5px] font-mono"></textarea>
+          <button id="btnRcImportJson" type="button" class="w-full py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">&#8681; Load &amp; Apply Pasted JSON</button>
+          <button id="btnRcResetAll" type="button" class="w-full py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-700 text-xs font-extrabold">&#8635; Reset All Settings to Default</button>
         </div>
 
       </div>
@@ -27848,11 +28077,22 @@
       { title: 'Smart Study Alerts & Sync', desc: 'Daily reminders & cross-device sync' }
     ];
     const DEFAULT_RC = {
+      coverEnabled: true,
+      coverHeaderBadge: 'OFFICIAL STUDY MATERIAL  |  PDF TITLE',
       coverVersion: 11,
       coverSecTitle: 'WHAT YOU GET INSIDE THE DR.EDUCATION APP',
       coverMetaSuffix: 'FREE VERIFIED PDF',
+      coverStripLabel: 'ANDROID APK  +  APPLE iOS / WEB APP',
       coverScanLabel: 'SCAN FOR ANDROID APK',
+      coverAndroidTitle: 'ANDROID USERS (2 OPTIONS)',
       coverAndroidLine1: '1. Scan QR -> Direct APK v2.1',
+      coverAndroidLine2: '2. Chrome -> 3-dot -> Add to',
+      coverAndroidLine3: '   Home Screen / Install App',
+      coverIosTitle: 'APPLE iPHONE / iPAD (iOS)',
+      coverIosLine1: '1. Open Link below in Safari',
+      coverIosLine2: '2. Tap Share -> Add to Home',
+      coverIosLine3: '3. Full-screen App on Home!',
+      coverPortalHeading: 'OPEN WEB / iOS SAFARI PORTAL (TAP LINK BELOW):',
       coverPortalUrl: 'https://ravi162000.github.io/r-education/',
       apkQrUrl: '',
       coverFeatures: DEFAULT_COVER_FEATURES,
@@ -27861,13 +28101,42 @@
       feedbackPopupEnabled: true,
       feedbackCooldownMin: 20,
       homeNoticeText: '',
+      homeNoticeColor: 'amber',
+      homeNoticeLink: '',
+      showQuoteBox: true,
+      customQuoteText: '',
+      socialTg: '',
+      socialWa: '',
+      socialYt: '',
+      socialIg: '',
       homeGreetingSub: '',
       heroSubtitle: '',
+      footerDev: 'Ravi Sigar',
+      footerContent: 'DAVID Sigar',
+      footerNote: '',
+      showAiFab: true,
       showChatFab: true,
       showLastReadCard: true,
       maintenanceMode: false,
+      maintenanceTitle: 'Update Reminder',
       maintenanceMsg: '',
+      bannerTheme: 'amber',
+      aiWorkerUrlOverride: '',
+      apkVersionLabel: 'v2.1',
       updatedAt: 0
+    };
+
+    const NOTICE_STYLES = {
+      amber: 'px-3 py-2 rounded-xl bg-amber-400/20 border border-amber-300/60 text-amber-100 text-xs font-semibold',
+      emerald: 'px-3 py-2 rounded-xl bg-emerald-400/20 border border-emerald-300/60 text-emerald-100 text-xs font-semibold',
+      indigo: 'px-3 py-2 rounded-xl bg-indigo-400/25 border border-indigo-300/60 text-indigo-100 text-xs font-semibold',
+      rose: 'px-3 py-2 rounded-xl bg-rose-400/25 border border-rose-300/60 text-rose-100 text-xs font-semibold'
+    };
+    const BANNER_GRAD = {
+      amber: 'from-amber-500 to-orange-500 border-amber-200/70',
+      indigo: 'from-indigo-600 to-blue-600 border-indigo-200/70',
+      emerald: 'from-emerald-600 to-teal-600 border-emerald-200/70',
+      rose: 'from-rose-600 to-pink-600 border-rose-200/70'
     };
 
     function getFbBase() {
@@ -27884,6 +28153,27 @@
       return !!(admBar && !admBar.classList.contains('hidden'));
     }
 
+    function renderSocialPillsInto(container, c) {
+      if (!container) return 0;
+      const defs = [
+        ['Telegram', c.socialTg, 'bg-sky-500/90 text-white'],
+        ['WhatsApp', c.socialWa, 'bg-emerald-500/90 text-white'],
+        ['YouTube', c.socialYt, 'bg-rose-600/90 text-white'],
+        ['Instagram', c.socialIg, 'bg-fuchsia-600/90 text-white']
+      ].filter(function (x) { return x[1] && /^https?:\/\//i.test(String(x[1]).trim()); });
+      container.innerHTML = '';
+      defs.forEach(function (d) {
+        const a = document.createElement('a');
+        a.href = String(d[1]).trim();
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.className = 'px-2.5 py-1 rounded-full text-[10.5px] font-extrabold shadow-sm ' + d[2];
+        a.textContent = d[0];
+        container.appendChild(a);
+      });
+      return defs.length;
+    }
+
     function applyRemoteUiConfig(cfg) {
       try {
         const c = cfg || DEFAULT_RC;
@@ -27891,35 +28181,74 @@
         const el = document.getElementById('liveRemoteNoticeBar');
         if (el) {
           const txt = String(c.homeNoticeText || '').trim();
-          if (txt) { el.textContent = txt; el.classList.remove('hidden'); }
-          else { el.textContent = ''; el.classList.add('hidden'); }
+          const col = NOTICE_STYLES[c.homeNoticeColor] ? c.homeNoticeColor : 'amber';
+          if (txt) {
+            el.className = NOTICE_STYLES[col];
+            const lnk = String(c.homeNoticeLink || '').trim();
+            if (lnk && /^https?:\/\//i.test(lnk)) {
+              el.innerHTML = '';
+              const a = document.createElement('a');
+              a.href = lnk; a.target = '_blank'; a.rel = 'noopener';
+              a.className = 'underline hover:opacity-90 block';
+              a.textContent = txt + '  \u2192';
+              el.appendChild(a);
+            } else {
+              el.textContent = txt;
+            }
+          } else {
+            el.textContent = '';
+            el.className = 'hidden';
+          }
         }
-        // Home Greeting Subtitle
+        // Social Links Strip
+        const soc = document.getElementById('liveRemoteSocialStrip');
+        if (soc) {
+          const cnt = renderSocialPillsInto(soc, c);
+          soc.classList.toggle('hidden', cnt === 0);
+        }
+        // Quote Box
+        const qBox = document.getElementById('homeDailyQuoteBox');
+        if (qBox) qBox.classList.toggle('hidden', c.showQuoteBox === false);
+        const qTxt = document.getElementById('homeDailyQuoteText');
+        if (qTxt && String(c.customQuoteText || '').trim()) {
+          qTxt.textContent = String(c.customQuoteText).trim();
+        }
+        // Home Greeting & Hero & Footer
         const gs = document.getElementById('homeGreetingSub');
-        if (gs && String(c.homeGreetingSub || '').trim()) {
-          gs.textContent = String(c.homeGreetingSub).trim();
-        }
-        // Hero Subtitle
+        if (gs && String(c.homeGreetingSub || '').trim()) gs.textContent = String(c.homeGreetingSub).trim();
         const hs = document.getElementById('heroSubtitle');
-        if (hs && String(c.heroSubtitle || '').trim()) {
-          hs.textContent = String(c.heroSubtitle).trim();
-        }
-        // Floating Doubt Chat FAB
+        if (hs && String(c.heroSubtitle || '').trim()) hs.textContent = String(c.heroSubtitle).trim();
+        const fDev = document.getElementById('footerCreditDev');
+        if (fDev && String(c.footerDev || '').trim()) fDev.textContent = String(c.footerDev).trim();
+        const fCnt = document.getElementById('footerCreditContent');
+        if (fCnt && String(c.footerContent || '').trim()) fCnt.textContent = String(c.footerContent).trim();
+        const fn = document.getElementById('footerAccessNote');
+        if (fn && String(c.footerNote || '').trim()) fn.textContent = String(c.footerNote).trim();
+        // FABs & Resume
+        const aiFab = document.getElementById('btnOpenAiDoubtMenu');
+        if (aiFab) aiFab.classList.toggle('hidden', c.showAiFab === false);
         const chatFab = document.getElementById('btnOpenChat');
-        if (chatFab) {
-          if (c.showChatFab === false) chatFab.classList.add('hidden');
-          else chatFab.classList.remove('hidden');
-        }
-        // Continue Reading Card toggle
+        if (chatFab) chatFab.classList.toggle('hidden', c.showChatFab === false);
         const lr = document.getElementById('lastReadPdfCard');
         if (lr && c.showLastReadCard === false) lr.classList.add('hidden');
-        // Maintenance Overlay (Students Only)
+        // AI Worker URL override (only if admin set one)
+        const wUrl = String(c.aiWorkerUrlOverride || '').trim();
+        if (wUrl && /^https?:\/\//i.test(wUrl)) {
+          const wInp = document.getElementById('aiWorkerUrlInput');
+          if (wInp && wInp.value !== wUrl) wInp.value = wUrl;
+          try { localStorage.setItem('r_edu_ai_worker_url', wUrl); } catch (e) {}
+        }
+        // Update Banner (Non-blocking)
         const mo = document.getElementById('rcMaintenanceOverlay');
+        const mt = document.getElementById('rcMaintenanceOverlayTitle');
         const mm = document.getElementById('rcMaintenanceOverlayMsg');
         if (mo) {
+          const bGrad = BANNER_GRAD[c.bannerTheme] || BANNER_GRAD.amber;
           const _dismissedKey = 'rc_upd_dismiss_' + String(c.updatedAt || 0);
           const _isDismissed = (function () { try { return sessionStorage.getItem(_dismissedKey) === '1'; } catch (e) { return false; } })();
+          mo.className = 'fixed top-3 left-1/2 -translate-x-1/2 z-[185] w-[94vw] max-w-md rounded-2xl bg-gradient-to-r ' + bGrad + ' text-white shadow-2xl border px-3.5 py-2.5 flex items-start gap-2.5';
           if (c.maintenanceMode === true && !isAdminVisibleNow() && !_isDismissed) {
+            if (mt) mt.textContent = String(c.maintenanceTitle || '').trim() || 'Update Reminder';
             if (mm) mm.textContent = String(c.maintenanceMsg || '').trim() || 'Hum app par kuch zaroori updates kar rahe hain. Aap padhai jaari rakh sakte ho!';
             mo.classList.remove('hidden');
           } else {
@@ -27942,8 +28271,7 @@
 
     async function syncRemoteCfgFromCloud() {
       try {
-        const url = getFbBase() + '/r_edu_chat/app_config.json?t=' + Date.now();
-        const res = await fetch(url, { cache: 'no-store' });
+        const res = await fetch(getFbBase() + '/r_edu_chat/app_config.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res || !res.ok) return;
         const d = await res.json();
         if (d && typeof d === 'object') {
@@ -27956,17 +28284,24 @@
     syncRemoteCfgFromCloud();
     setInterval(syncRemoteCfgFromCloud, 45000);
 
-    const RC_VIEWS = ['pdf', 'notice', 'home', 'ca', 'reminders', 'feedback', 'toggles', 'maint'];
+    const RC_VIEWS = ['pdf', 'notice', 'quote', 'social', 'home', 'ca', 'reminders', 'feedback', 'toggles', 'maint', 'theme', 'ai', 'apk', 'status', 'backup'];
     const RC_TITLES = {
-      home_grid: ['Admin Remote Controls', 'Tap any box to edit live (no index.html upload)'],
-      pdf: ['PDF Front Page', 'Live preview — tap any card to edit'],
-      notice: ['Home Notice Banner', 'Optional live announcement bar on Home'],
-      home: ['Home & Subtitle Text', 'Edit welcome & hero text live'],
-      ca: ['Daily CA & Quiz', 'Refresh bar visibility & 1-tap unlock'],
+      home_grid: ['Admin Remote Controls', '15 live modules — max editable with previews'],
+      pdf: ['PDF Front Page', 'Full live preview — tap any card to edit'],
+      notice: ['Home Notice Banner', 'Live preview with color & tap link'],
+      quote: ['Daily Quote Spotlight', 'Live card preview & custom override'],
+      social: ['Social & Community Links', 'Live Home button strip preview'],
+      home: ['Home, Hero & Footer Text', 'Live copy edits across the portal'],
+      ca: ['Daily CA & Quiz', 'Refresh bar & 1-tap unlock'],
       reminders: ['Auto Daily Reminders', 'Control 15 daily study slots'],
       feedback: ['Feedback Auto-Popup', 'Student popup toggle & cooldown'],
-      toggles: ['App Feature Toggles', 'Show/hide key floating buttons'],
-      maint: ['Update Banner', 'Send reminder banner — never locks app']
+      toggles: ['App Feature Toggles', '4 live on/off switches'],
+      maint: ['Update Banner', 'Live preview — never locks the app'],
+      theme: ['Banner Theme', 'Switch live reminder banner gradient'],
+      ai: ['AI Worker URL', 'Live Cloudflare Worker endpoint override'],
+      apk: ['APK & Version', 'Version badge & direct APK download link'],
+      status: ['Live Sync Status', 'Verify cloud sync & pull fresh config'],
+      backup: ['Backup & Reset', 'Copy, import JSON or restore defaults']
     };
 
     function showRcView(name) {
@@ -27983,46 +28318,93 @@
       const meta = RC_TITLES[name] || RC_TITLES.home_grid;
       if (title) title.textContent = meta[0];
       if (sub) sub.textContent = meta[1];
-      if (name === 'pdf') renderLivePdfPreview();
+      renderAllLivePreviews();
     }
 
     function updateTileStats() {
       const cfg = window.DR_REMOTE_CFG || DEFAULT_RC;
       const setT = function (id, txt) { const e = document.getElementById(id); if (e) e.textContent = txt; };
-      setT('rcStatPdf', 'V' + (Math.max(11, Number(cfg.coverVersion) || 11)) + ' • Live');
+      setT('rcStatPdf', 'V' + (Math.max(11, Number(cfg.coverVersion) || 11)) + ' \u2022 Full Live');
       setT('rcStatNotice', String(cfg.homeNoticeText || '').trim() ? 'Active' : 'Hidden');
+      setT('rcStatQuote', cfg.showQuoteBox === false ? 'Hidden' : (String(cfg.customQuoteText || '').trim() ? 'Custom' : 'Auto'));
+      const socCnt = [cfg.socialTg, cfg.socialWa, cfg.socialYt, cfg.socialIg].filter(function (u) { return u && /^https?:\/\//i.test(String(u).trim()); }).length;
+      setT('rcStatSocial', socCnt ? (socCnt + ' Active') : 'Hidden');
       setT('rcStatCa', cfg.dailyCaRefreshBarEnabled !== false ? 'Bar On' : 'Bar Off');
       setT('rcStatRem', cfg.autoRemindersEnabled !== false ? '15 Slots On' : 'Off');
       setT('rcStatFb', cfg.feedbackPopupEnabled !== false ? ('On (' + (Number(cfg.feedbackCooldownMin) || 20) + 'm)') : 'Off');
       setT('rcStatMaint', cfg.maintenanceMode === true ? 'Banner On' : 'Off');
+      setT('rcStatTheme', String(cfg.bannerTheme || 'amber').replace(/^./, function (m) { return m.toUpperCase(); }));
+      setT('rcStatAi', String(cfg.aiWorkerUrlOverride || '').trim() ? 'Custom' : 'Auto');
+      setT('rcStatApk', String(cfg.apkVersionLabel || 'v2.1'));
+      const _syncTs = Number(cfg.updatedAt) || 0;
+      setT('rcStatusLastSync', _syncTs ? new Date(_syncTs).toLocaleString() : 'Default');
+      setT('rcStatusCoverVer', (cfg.coverEnabled === false ? 'OFF • ' : '') + 'V' + (Math.max(11, Number(cfg.coverVersion) || 11)));
+      try { setT('rcStatusCfgSize', JSON.stringify(cfg).length + ' B'); } catch (e) {}
     }
 
     let _draftFeatures = [];
     let _selectedCardIdx = -1;
 
+    function vOf(id, fb) { const e = document.getElementById(id); return (e && String(e.value || '').trim()) ? String(e.value).trim() : (fb || ''); }
+    function sT(id, t) { const e = document.getElementById(id); if (e) e.textContent = t; }
+
+    function renderAllLivePreviews() {
+      // Notice preview
+      const pn = document.getElementById('rcPrevNoticeBar');
+      if (pn) {
+        const col = NOTICE_STYLES[vOf('rcNoticeColor', 'amber')] ? vOf('rcNoticeColor', 'amber') : 'amber';
+        pn.className = NOTICE_STYLES[col];
+        const nt = vOf('rcNoticeText', 'Yahan aapka live notice dikhega...');
+        const nl = vOf('rcNoticeLink', '');
+        pn.textContent = nl ? (nt + '  \u2192') : nt;
+      }
+      // Quote preview
+      sT('rcPrevQuoteTxt', vOf('rcCustomQuote', 'Auto daily motivational quote chalega...'));
+      // Social preview
+      const ps = document.getElementById('rcPrevSocialStrip');
+      if (ps) {
+        const n = renderSocialPillsInto(ps, {
+          socialTg: vOf('rcSocialTg', ''), socialWa: vOf('rcSocialWa', ''),
+          socialYt: vOf('rcSocialYt', ''), socialIg: vOf('rcSocialIg', '')
+        });
+        if (!n) ps.innerHTML = '<span class="text-[10px] text-slate-400">Links add karoge to buttons yahan dikhenge</span>';
+      }
+      // Home/Footer preview
+      sT('rcPrevGreeting', vOf('rcHomeGreetingSub', 'Welcome to DR.Education — Choose a section below to start studying.'));
+      sT('rcPrevDev', vOf('rcFooterDev', 'Ravi Sigar'));
+      sT('rcPrevCnt', vOf('rcFooterContent', 'DAVID Sigar'));
+      // Update Banner preview
+      const pm = document.getElementById('rcPrevMaintBar');
+      if (pm) {
+        const bg = BANNER_GRAD[vOf('rcBannerTheme', 'amber')] || BANNER_GRAD.amber;
+        pm.className = 'rounded-2xl bg-gradient-to-r ' + bg + ' text-white px-3 py-2 flex items-start gap-2 shadow border';
+      }
+      sT('rcPrevMaintT', vOf('rcMaintTitle', 'Update Reminder'));
+      sT('rcPrevMaintM', vOf('rcMaintMsg', 'Aap padhai jaari rakh sakte ho!'));
+
+      renderLivePdfPreview();
+    }
+
     function renderLivePdfPreview() {
-      const secEl = document.getElementById('rcPrevSecTitle');
-      const metaEl = document.getElementById('rcPrevMeta');
-      const scanEl = document.getElementById('rcPrevScanLbl');
-      const a1El = document.getElementById('rcPrevAndroid1');
-      const pEl = document.getElementById('rcPrevPortal');
+      sT('rcPrevTopBadge', vOf('rcCoverHeaderBadge', DEFAULT_RC.coverHeaderBadge));
+      sT('rcPrevSecTitle', vOf('rcCoverSecTitle', DEFAULT_RC.coverSecTitle));
+      sT('rcPrevMeta', 'EXAM: SSC | SUBJECT: Computer | ' + vOf('rcCoverMetaSuffix', DEFAULT_RC.coverMetaSuffix));
+      sT('rcPrevStripLbl', vOf('rcCoverStripLabel', DEFAULT_RC.coverStripLabel));
+      sT('rcPrevScanLbl', vOf('rcCoverScanLabel', DEFAULT_RC.coverScanLabel));
+      sT('rcPrevAndT', vOf('rcCoverAndroidTitle', DEFAULT_RC.coverAndroidTitle));
+      sT('rcPrevAndroid1', vOf('rcCoverAndroid1', DEFAULT_RC.coverAndroidLine1));
+      sT('rcPrevAndroid2', vOf('rcCoverAndroid2', DEFAULT_RC.coverAndroidLine2));
+      sT('rcPrevAndroid3', vOf('rcCoverAndroid3', DEFAULT_RC.coverAndroidLine3));
+      sT('rcPrevIosT', vOf('rcCoverIosTitle', DEFAULT_RC.coverIosTitle));
+      sT('rcPrevIos1', vOf('rcCoverIos1', DEFAULT_RC.coverIosLine1));
+      sT('rcPrevIos2', vOf('rcCoverIos2', DEFAULT_RC.coverIosLine2));
+      sT('rcPrevIos3', vOf('rcCoverIos3', DEFAULT_RC.coverIosLine3));
+      sT('rcPrevPortalH', vOf('rcCoverPortalHeading', DEFAULT_RC.coverPortalHeading));
+      sT('rcPrevPortal', vOf('rcCoverPortalUrl', DEFAULT_RC.coverPortalUrl));
 
-      const secVal = String((document.getElementById('rcCoverSecTitle') || {}).value || '').trim() || DEFAULT_RC.coverSecTitle;
-      const metaVal = String((document.getElementById('rcCoverMetaSuffix') || {}).value || '').trim() || DEFAULT_RC.coverMetaSuffix;
-      const scanVal = String((document.getElementById('rcCoverScanLabel') || {}).value || '').trim() || DEFAULT_RC.coverScanLabel;
-      const a1Val = String((document.getElementById('rcCoverAndroid1') || {}).value || '').trim() || DEFAULT_RC.coverAndroidLine1;
-      const portVal = String((document.getElementById('rcCoverPortalUrl') || {}).value || '').trim() || DEFAULT_RC.coverPortalUrl;
-
-      if (secEl) secEl.textContent = secVal;
-      if (metaEl) metaEl.textContent = 'EXAM: SSC | SUBJECT: Computer | ' + metaVal;
-      if (scanEl) scanEl.textContent = scanVal;
-      if (a1El) a1El.textContent = a1Val;
-      if (pEl) pEl.textContent = portVal;
-
-      // Render QR preview if library available
       const qBox = document.getElementById('rcPrevQrBox');
       if (qBox) {
-        const qrTarget = String((document.getElementById('rcApkQrUrl') || {}).value || '').trim() || portVal;
+        const qrTarget = vOf('rcApkQrUrl', 'https://ravi162000.github.io/r-education/?dl=apk');
         if (typeof window.qrcode === 'function') {
           try {
             const qr = window.qrcode(0, 'M');
@@ -28032,12 +28414,9 @@
             const svg = qBox.querySelector('svg');
             if (svg) { svg.setAttribute('width', '36'); svg.setAttribute('height', '36'); }
           } catch (e) { qBox.textContent = 'QR'; }
-        } else {
-          qBox.textContent = 'QR';
-        }
+        } else { qBox.textContent = 'QR'; }
       }
 
-      // Render feature cards grid
       const grid = document.getElementById('rcPrevCardsGrid');
       if (!grid) return;
       grid.innerHTML = '';
@@ -28050,13 +28429,12 @@
         btn.style.borderLeftWidth = '3px';
         btn.style.borderLeftColor = '#4f46e5';
         const t = document.createElement('div');
-        t.className = 'text-[8.5px] font-black text-slate-900 truncate leading-tight';
+        t.className = 'text-[8px] font-black text-slate-900 truncate leading-tight';
         t.textContent = ft.title || 'Untitled';
         const d = document.createElement('div');
-        d.className = 'text-[7.2px] text-slate-500 truncate leading-tight';
+        d.className = 'text-[6.8px] text-slate-500 truncate leading-tight';
         d.textContent = ft.desc || '';
-        btn.appendChild(t);
-        btn.appendChild(d);
+        btn.appendChild(t); btn.appendChild(d);
         btn.addEventListener('click', function () {
           _selectedCardIdx = idx;
           syncSelectedCardEditor();
@@ -28068,24 +28446,18 @@
 
     function syncSelectedCardEditor() {
       const box = document.getElementById('rcSelectedCardEditor');
-      const lbl = document.getElementById('rcSelCardLabel');
-      const inpT = document.getElementById('rcSelCardTitle');
-      const inpD = document.getElementById('rcSelCardDesc');
       if (!box) return;
-      if (_selectedCardIdx < 0 || _selectedCardIdx >= _draftFeatures.length) {
-        box.classList.add('hidden');
-        return;
-      }
+      if (_selectedCardIdx < 0 || _selectedCardIdx >= _draftFeatures.length) { box.classList.add('hidden'); return; }
       box.classList.remove('hidden');
       const ft = _draftFeatures[_selectedCardIdx];
-      if (lbl) lbl.textContent = 'Editing Card #' + (_selectedCardIdx + 1) + ' (live)';
-      if (inpT) inpT.value = ft.title || '';
-      if (inpD) inpD.value = ft.desc || '';
+      sT('rcSelCardLabel', 'Editing Card #' + (_selectedCardIdx + 1) + ' (live)');
+      const t = document.getElementById('rcSelCardTitle'); if (t) t.value = ft.title || '';
+      const d = document.getElementById('rcSelCardDesc'); if (d) d.value = ft.desc || '';
     }
 
-    function openRemoteModal() {
-      const cfg = window.DR_REMOTE_CFG || DEFAULT_RC;
-      _draftFeatures = (Array.isArray(cfg.coverFeatures) && cfg.coverFeatures.length ? cfg.coverFeatures : DEFAULT_COVER_FEATURES)
+    function populateFormFromCfg(cfg) {
+      const c = cfg || DEFAULT_RC;
+      _draftFeatures = (Array.isArray(c.coverFeatures) && c.coverFeatures.length ? c.coverFeatures : DEFAULT_COVER_FEATURES)
         .map(function (x) { return { title: String(x.title || ''), desc: String(x.desc || '') }; });
       _selectedCardIdx = -1;
       syncSelectedCardEditor();
@@ -28093,26 +28465,59 @@
       const setV = function (id, v) { const e = document.getElementById(id); if (e) e.value = String(v == null ? '' : v); };
       const setC = function (id, v) { const e = document.getElementById(id); if (e) e.checked = !!v; };
 
-      setV('rcCoverVersion', Math.max(11, Number(cfg.coverVersion) || 11));
-      setV('rcCoverSecTitle', cfg.coverSecTitle || DEFAULT_RC.coverSecTitle);
-      setV('rcCoverMetaSuffix', cfg.coverMetaSuffix || DEFAULT_RC.coverMetaSuffix);
-      setV('rcCoverScanLabel', cfg.coverScanLabel || DEFAULT_RC.coverScanLabel);
-      setV('rcCoverAndroid1', cfg.coverAndroidLine1 || DEFAULT_RC.coverAndroidLine1);
-      setV('rcCoverPortalUrl', cfg.coverPortalUrl || DEFAULT_RC.coverPortalUrl);
-      setV('rcApkQrUrl', cfg.apkQrUrl || '');
+      setC('rcCoverEnabled', c.coverEnabled !== false);
+      setV('rcCoverHeaderBadge', c.coverHeaderBadge || DEFAULT_RC.coverHeaderBadge);
+      setV('rcCoverVersion', Math.max(11, Number(c.coverVersion) || 11));
+      setV('rcCoverSecTitle', c.coverSecTitle || DEFAULT_RC.coverSecTitle);
+      setV('rcCoverMetaSuffix', c.coverMetaSuffix || DEFAULT_RC.coverMetaSuffix);
+      setV('rcCoverStripLabel', c.coverStripLabel || DEFAULT_RC.coverStripLabel);
+      setV('rcCoverScanLabel', c.coverScanLabel || DEFAULT_RC.coverScanLabel);
+      setV('rcCoverAndroidTitle', c.coverAndroidTitle || DEFAULT_RC.coverAndroidTitle);
+      setV('rcCoverAndroid1', c.coverAndroidLine1 || DEFAULT_RC.coverAndroidLine1);
+      setV('rcCoverAndroid2', c.coverAndroidLine2 || DEFAULT_RC.coverAndroidLine2);
+      setV('rcCoverAndroid3', c.coverAndroidLine3 || DEFAULT_RC.coverAndroidLine3);
+      setV('rcCoverIosTitle', c.coverIosTitle || DEFAULT_RC.coverIosTitle);
+      setV('rcCoverIos1', c.coverIosLine1 || DEFAULT_RC.coverIosLine1);
+      setV('rcCoverIos2', c.coverIosLine2 || DEFAULT_RC.coverIosLine2);
+      setV('rcCoverIos3', c.coverIosLine3 || DEFAULT_RC.coverIosLine3);
+      setV('rcCoverPortalHeading', c.coverPortalHeading || DEFAULT_RC.coverPortalHeading);
+      setV('rcCoverPortalUrl', c.coverPortalUrl || DEFAULT_RC.coverPortalUrl);
+      setV('rcApkQrUrl', c.apkQrUrl || '');
 
-      setC('rcCaRefreshBar', cfg.dailyCaRefreshBarEnabled !== false);
-      setC('rcAutoReminders', cfg.autoRemindersEnabled !== false);
-      setC('rcFeedbackEnabled', cfg.feedbackPopupEnabled !== false);
-      setV('rcFeedbackCooldown', Math.max(5, Number(cfg.feedbackCooldownMin) || 20));
-      setV('rcNoticeText', cfg.homeNoticeText || '');
-      setV('rcHomeGreetingSub', cfg.homeGreetingSub || '');
-      setV('rcHeroSubtitle', cfg.heroSubtitle || '');
-      setC('rcShowChatFab', cfg.showChatFab !== false);
-      setC('rcShowLastReadCard', cfg.showLastReadCard !== false);
-      setC('rcMaintEnabled', cfg.maintenanceMode === true);
-      setV('rcMaintMsg', cfg.maintenanceMsg || '');
+      setV('rcNoticeText', c.homeNoticeText || '');
+      setV('rcNoticeColor', NOTICE_STYLES[c.homeNoticeColor] ? c.homeNoticeColor : 'amber');
+      setV('rcNoticeLink', c.homeNoticeLink || '');
+      setC('rcShowQuoteBox', c.showQuoteBox !== false);
+      setC('rcShowQuoteBox2', c.showQuoteBox !== false);
+      setV('rcCustomQuote', c.customQuoteText || '');
+      setV('rcSocialTg', c.socialTg || '');
+      setV('rcSocialWa', c.socialWa || '');
+      setV('rcSocialYt', c.socialYt || '');
+      setV('rcSocialIg', c.socialIg || '');
+      setV('rcHomeGreetingSub', c.homeGreetingSub || '');
+      setV('rcHeroSubtitle', c.heroSubtitle || '');
+      setV('rcFooterDev', c.footerDev || 'Ravi Sigar');
+      setV('rcFooterContent', c.footerContent || 'DAVID Sigar');
+      setV('rcFooterNote', c.footerNote || '');
 
+      setC('rcCaRefreshBar', c.dailyCaRefreshBarEnabled !== false);
+      setC('rcAutoReminders', c.autoRemindersEnabled !== false);
+      setC('rcFeedbackEnabled', c.feedbackPopupEnabled !== false);
+      setV('rcFeedbackCooldown', Math.max(5, Number(c.feedbackCooldownMin) || 20));
+      setC('rcShowAiFab', c.showAiFab !== false);
+      setC('rcShowChatFab', c.showChatFab !== false);
+      setC('rcShowLastReadCard', c.showLastReadCard !== false);
+      setC('rcMaintEnabled', c.maintenanceMode === true);
+      setV('rcMaintTitle', c.maintenanceTitle || 'Update Reminder');
+      setV('rcMaintMsg', c.maintenanceMsg || '');
+      setV('rcBannerTheme', BANNER_GRAD[c.bannerTheme] ? c.bannerTheme : 'amber');
+      setV('rcAiWorkerUrl', c.aiWorkerUrlOverride || '');
+      setV('rcApkVersionLabel', c.apkVersionLabel || 'v2.1');
+      setV('rcApkDirectMirror', c.apkQrUrl || '');
+    }
+
+    function openRemoteModal() {
+      populateFormFromCfg(window.DR_REMOTE_CFG || DEFAULT_RC);
       updateTileStats();
       showRcView('home_grid');
       document.getElementById('remoteControlModal').classList.remove('hidden');
@@ -28125,96 +28530,131 @@
         t.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
         t.classList.add('opacity-100');
         clearTimeout(window._rcToastTimer);
-        window._rcToastTimer = setTimeout(function () {
-          t.classList.add('hidden');
-          t.classList.remove('opacity-100');
-        }, 2600);
-        t.onclick = function () {
-          clearTimeout(window._rcToastTimer);
-          t.classList.add('hidden');
-          t.classList.remove('opacity-100');
-        };
-      } else if (typeof window.showToast === 'function') {
-        window.showToast(msg);
-      }
+        window._rcToastTimer = setTimeout(function () { t.classList.add('hidden'); t.classList.remove('opacity-100'); }, 2600);
+        t.onclick = function () { clearTimeout(window._rcToastTimer); t.classList.add('hidden'); t.classList.remove('opacity-100'); };
+      } else if (typeof window.showToast === 'function') { window.showToast(msg); }
     }
+
     const _bCloseUpd = document.getElementById('btnRcCloseUpdateBanner');
     if (_bCloseUpd) _bCloseUpd.addEventListener('click', function () {
       const mo = document.getElementById('rcMaintenanceOverlay');
       if (mo) mo.classList.add('hidden');
-      try {
-        const k = 'rc_upd_dismiss_' + String((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.updatedAt) || 0);
-        sessionStorage.setItem(k, '1');
-      } catch (e) {}
+      try { sessionStorage.setItem('rc_upd_dismiss_' + String((window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.updatedAt) || 0), '1'); } catch (e) {}
     });
+
+    const q1 = document.getElementById('rcShowQuoteBox');
+    const q2 = document.getElementById('rcShowQuoteBox2');
+    if (q1 && q2) {
+      q1.addEventListener('change', function () { q2.checked = q1.checked; });
+      q2.addEventListener('change', function () { q1.checked = q2.checked; });
+    }
 
     let _rcUnlocked = false;
     function lockRemoteControls() {
-      _rcUnlocked = false;
-      _draftFeatures = [];
-      _selectedCardIdx = -1;
-      const mod = document.getElementById('remoteControlModal');
-      if (mod) mod.classList.add('hidden');
-      const pinMod = document.getElementById('remoteControlPinModal');
-      if (pinMod) pinMod.classList.add('hidden');
-      const inp = document.getElementById('remoteControlPinInput');
-      if (inp) inp.value = '';
-      const err = document.getElementById('remoteControlPinErr');
-      if (err) err.classList.add('hidden');
+      _rcUnlocked = false; _draftFeatures = []; _selectedCardIdx = -1;
+      ['remoteControlModal', 'remoteControlPinModal', 'remoteControlPinErr'].forEach(function (id) {
+        const e = document.getElementById(id); if (e) e.classList.add('hidden');
+      });
+      const inp = document.getElementById('remoteControlPinInput'); if (inp) inp.value = '';
     }
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) lockRemoteControls();
-    });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) lockRemoteControls(); });
     window.addEventListener('pagehide', lockRemoteControls);
     window.addEventListener('beforeunload', lockRemoteControls);
 
-    // Wire Tile Buttons & Back Button
     document.querySelectorAll('[data-rc-open]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        showRcView(b.getAttribute('data-rc-open') || 'home_grid');
-      });
+      b.addEventListener('click', function () { showRcView(b.getAttribute('data-rc-open') || 'home_grid'); });
     });
     const bBack = document.getElementById('btnRcBack');
     if (bBack) bBack.addEventListener('click', function () { updateTileStats(); showRcView('home_grid'); });
 
-    // Live PDF Preview Input Bindings
-    ['rcCoverSecTitle', 'rcCoverMetaSuffix', 'rcCoverScanLabel', 'rcCoverAndroid1', 'rcCoverPortalUrl', 'rcApkQrUrl'].forEach(function (id) {
+    [
+      'rcCoverHeaderBadge', 'rcCoverSecTitle', 'rcCoverMetaSuffix', 'rcCoverStripLabel', 'rcCoverScanLabel',
+      'rcCoverAndroidTitle', 'rcCoverAndroid1', 'rcCoverAndroid2', 'rcCoverAndroid3',
+      'rcCoverIosTitle', 'rcCoverIos1', 'rcCoverIos2', 'rcCoverIos3',
+      'rcCoverPortalHeading', 'rcCoverPortalUrl', 'rcApkQrUrl',
+      'rcNoticeText', 'rcNoticeColor', 'rcNoticeLink', 'rcCustomQuote',
+      'rcSocialTg', 'rcSocialWa', 'rcSocialYt', 'rcSocialIg',
+      'rcHomeGreetingSub', 'rcFooterDev', 'rcFooterContent',
+      'rcMaintTitle', 'rcMaintMsg', 'rcBannerTheme'
+    ].forEach(function (id) {
       const el = document.getElementById(id);
-      if (el) el.addEventListener('input', renderLivePdfPreview);
+      if (!el) return;
+      el.addEventListener('input', renderAllLivePreviews);
+      el.addEventListener('change', renderAllLivePreviews);
     });
+
     const selT = document.getElementById('rcSelCardTitle');
     if (selT) selT.addEventListener('input', function () {
-      if (_selectedCardIdx >= 0 && _draftFeatures[_selectedCardIdx]) {
-        _draftFeatures[_selectedCardIdx].title = selT.value;
-        renderLivePdfPreview();
-      }
+      if (_selectedCardIdx >= 0 && _draftFeatures[_selectedCardIdx]) { _draftFeatures[_selectedCardIdx].title = selT.value; renderLivePdfPreview(); }
     });
     const selD = document.getElementById('rcSelCardDesc');
     if (selD) selD.addEventListener('input', function () {
-      if (_selectedCardIdx >= 0 && _draftFeatures[_selectedCardIdx]) {
-        _draftFeatures[_selectedCardIdx].desc = selD.value;
-        renderLivePdfPreview();
-      }
+      if (_selectedCardIdx >= 0 && _draftFeatures[_selectedCardIdx]) { _draftFeatures[_selectedCardIdx].desc = selD.value; renderLivePdfPreview(); }
     });
     const bDelSel = document.getElementById('btnRcDelSelCard');
     if (bDelSel) bDelSel.addEventListener('click', function () {
       if (_draftFeatures.length <= 1) { rcToast('Kam se kam 1 card rehna chahiye.'); return; }
       if (_selectedCardIdx >= 0 && _selectedCardIdx < _draftFeatures.length) {
-        _draftFeatures.splice(_selectedCardIdx, 1);
-        _selectedCardIdx = -1;
-        syncSelectedCardEditor();
-        renderLivePdfPreview();
+        _draftFeatures.splice(_selectedCardIdx, 1); _selectedCardIdx = -1; syncSelectedCardEditor(); renderLivePdfPreview();
       }
+    });
+
+    const bClrNot = document.getElementById('btnRcClearNotice');
+    if (bClrNot) bClrNot.addEventListener('click', function () {
+      const nt = document.getElementById('rcNoticeText'); if (nt) nt.value = '';
+      const nl = document.getElementById('rcNoticeLink'); if (nl) nl.value = '';
+      renderAllLivePreviews();
+      rcToast('Notice cleared — Save dabakar sync karo.');
+    });
+
+    const bCopy = document.getElementById('btnRcCopyJson');
+    if (bCopy) bCopy.addEventListener('click', async function () {
+      try { await navigator.clipboard.writeText(JSON.stringify(window.DR_REMOTE_CFG || DEFAULT_RC, null, 2)); rcToast('Config JSON copied!'); }
+      catch (e) { rcToast('Copy blocked by browser.'); }
+    });
+
+    const bReset = document.getElementById('btnRcResetAll');
+    if (bReset) bReset.addEventListener('click', function () {
+      if (!confirm('Saari Remote Control settings default par reset karein?')) return;
+      populateFormFromCfg(DEFAULT_RC); updateTileStats(); showRcView('home_grid');
+      rcToast('Defaults loaded — Save & Sync Live dabao.');
+    });
+
+    const _apk1 = document.getElementById('rcApkQrUrl');
+    const _apk2 = document.getElementById('rcApkDirectMirror');
+    if (_apk1 && _apk2) {
+      _apk1.addEventListener('input', function () { _apk2.value = _apk1.value; });
+      _apk2.addEventListener('input', function () { _apk1.value = _apk2.value; renderLivePdfPreview(); });
+    }
+    const _bPull = document.getElementById('btnRcForcePull');
+    if (_bPull) _bPull.addEventListener('click', async function () {
+      _bPull.disabled = true; _bPull.textContent = 'Syncing...';
+      await syncRemoteCfgFromCloud();
+      populateFormFromCfg(window.DR_REMOTE_CFG || DEFAULT_RC);
+      updateTileStats();
+      rcToast('Fresh config pulled from Firebase!');
+      _bPull.disabled = false; _bPull.innerHTML = '&#8635; Pull Latest from Cloud Now';
+    });
+    const _bImp = document.getElementById('btnRcImportJson');
+    if (_bImp) _bImp.addEventListener('click', function () {
+      try {
+        const raw = String((document.getElementById('rcImportJsonBox') || {}).value || '').trim();
+        if (!raw) { rcToast('Pehle JSON paste karo.'); return; }
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') throw new Error('bad');
+        populateFormFromCfg(Object.assign({}, DEFAULT_RC, parsed));
+        updateTileStats();
+        showRcView('home_grid');
+        rcToast('JSON imported — Save & Sync Live dabao!');
+      } catch (e) { rcToast('Invalid JSON format.'); }
     });
 
     const btnOpen = document.getElementById('btnHomeOpenRemoteControl');
     if (btnOpen) btnOpen.addEventListener('click', function () {
-      const admBar = document.getElementById('adminHomeControls');
-      if (admBar && admBar.classList.contains('hidden')) return;
+      if (!isAdminVisibleNow()) return;
       const inp = document.getElementById('remoteControlPinInput');
       const err = document.getElementById('remoteControlPinErr');
-      if (inp) inp.value = '';
-      if (err) err.classList.add('hidden');
+      if (inp) inp.value = ''; if (err) err.classList.add('hidden');
       document.getElementById('remoteControlPinModal').classList.remove('hidden');
       setTimeout(function () { if (inp) inp.focus(); }, 80);
     });
@@ -28222,35 +28662,22 @@
     function checkPin() {
       const inp = document.getElementById('remoteControlPinInput');
       const err = document.getElementById('remoteControlPinErr');
-      const val = String(inp ? inp.value : '').trim();
-      if (val === RC_PIN) {
-        _rcUnlocked = true;
-        document.getElementById('remoteControlPinModal').classList.add('hidden');
-        if (inp) inp.value = '';
-        openRemoteModal();
-      } else {
-        if (err) err.classList.remove('hidden');
-        if (inp) inp.value = '';
-      }
+      if (String(inp ? inp.value : '').trim() === RC_PIN) {
+        _rcUnlocked = true; document.getElementById('remoteControlPinModal').classList.add('hidden');
+        if (inp) inp.value = ''; openRemoteModal();
+      } else { if (err) err.classList.remove('hidden'); if (inp) inp.value = ''; }
     }
-    const bSub = document.getElementById('btnSubmitRemotePin');
-    if (bSub) bSub.addEventListener('click', checkPin);
-    const pInp = document.getElementById('remoteControlPinInput');
-    if (pInp) pInp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') checkPin(); });
-    const bCPin = document.getElementById('btnCloseRemotePin');
-    if (bCPin) bCPin.addEventListener('click', lockRemoteControls);
-    const bCMod = document.getElementById('btnCloseRemoteModal');
-    if (bCMod) bCMod.addEventListener('click', lockRemoteControls);
-    const bCan = document.getElementById('btnRcCancel');
-    if (bCan) bCan.addEventListener('click', lockRemoteControls);
+    const bSub = document.getElementById('btnSubmitRemotePin'); if (bSub) bSub.addEventListener('click', checkPin);
+    const pInp = document.getElementById('remoteControlPinInput'); if (pInp) pInp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') checkPin(); });
+    ['btnCloseRemotePin', 'btnCloseRemoteModal', 'btnRcCancel'].forEach(function (id) {
+      const e = document.getElementById(id); if (e) e.addEventListener('click', lockRemoteControls);
+    });
 
     const bAddF = document.getElementById('btnRcAddFeature');
     if (bAddF) bAddF.addEventListener('click', function () {
       if (_draftFeatures.length >= 12) { rcToast('Max 12 cards allowed on front page.'); return; }
       _draftFeatures.push({ title: 'New App Feature', desc: 'Short feature description' });
-      _selectedCardIdx = _draftFeatures.length - 1;
-      syncSelectedCardEditor();
-      renderLivePdfPreview();
+      _selectedCardIdx = _draftFeatures.length - 1; syncSelectedCardEditor(); renderLivePdfPreview();
     });
 
     const bBump = document.getElementById('btnRcBumpCover');
@@ -28262,20 +28689,15 @@
 
     const bUnlockCa = document.getElementById('btnRcUnlockCaToday');
     if (bUnlockCa) bUnlockCa.addEventListener('click', async function () {
-      bUnlockCa.disabled = true;
-      bUnlockCa.textContent = 'Unlocking...';
+      bUnlockCa.disabled = true; bUnlockCa.textContent = 'Unlocking...';
       try {
         const res = await fetch(getFbBase() + '/r_edu_chat/daily_ca.json?print=silent', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ manualHeadlinesRefreshKey: null, autoLiveOkKey: null })
         });
         rcToast(res.ok ? "Today's Daily CA Refresh unlocked!" : 'Unlock failed — try again.');
-      } catch (e) {
-        rcToast('Network error while unlocking.');
-      }
-      bUnlockCa.disabled = false;
-      bUnlockCa.innerHTML = "&#128275; Unlock Today's Refresh (1-Tap)";
+      } catch (e) { rcToast('Network error while unlocking.'); }
+      bUnlockCa.disabled = false; bUnlockCa.innerHTML = "&#128275; Unlock Today's Refresh (1-Tap)";
     });
 
     const bSave = document.getElementById('btnRcSave');
@@ -28283,52 +28705,70 @@
       const cleanFeats = _draftFeatures.map(function (x) {
         return { title: String(x.title || '').trim(), desc: String(x.desc || '').trim() };
       }).filter(function (x) { return x.title || x.desc; }).slice(0, 12);
-      const valOf = function (id) { return String((document.getElementById(id) || {}).value || '').trim(); };
       const chkOf = function (id) { return !!(document.getElementById(id) || {}).checked; };
       const nextCfg = {
-        coverVersion: Math.max(11, Number(valOf('rcCoverVersion')) || 11),
-        coverSecTitle: valOf('rcCoverSecTitle').slice(0, 56) || DEFAULT_RC.coverSecTitle,
-        coverMetaSuffix: valOf('rcCoverMetaSuffix').slice(0, 24) || DEFAULT_RC.coverMetaSuffix,
-        coverScanLabel: valOf('rcCoverScanLabel').slice(0, 28) || DEFAULT_RC.coverScanLabel,
-        coverAndroidLine1: valOf('rcCoverAndroid1').slice(0, 34) || DEFAULT_RC.coverAndroidLine1,
-        coverPortalUrl: valOf('rcCoverPortalUrl') || DEFAULT_RC.coverPortalUrl,
-        apkQrUrl: valOf('rcApkQrUrl'),
+        coverEnabled: chkOf('rcCoverEnabled'),
+        coverHeaderBadge: vOf('rcCoverHeaderBadge', DEFAULT_RC.coverHeaderBadge).slice(0, 46),
+        coverVersion: Math.max(11, Number(vOf('rcCoverVersion', '11')) || 11),
+        coverSecTitle: vOf('rcCoverSecTitle', DEFAULT_RC.coverSecTitle).slice(0, 56),
+        coverMetaSuffix: vOf('rcCoverMetaSuffix', DEFAULT_RC.coverMetaSuffix).slice(0, 24),
+        coverStripLabel: vOf('rcCoverStripLabel', DEFAULT_RC.coverStripLabel).slice(0, 38),
+        coverScanLabel: vOf('rcCoverScanLabel', DEFAULT_RC.coverScanLabel).slice(0, 28),
+        coverAndroidTitle: vOf('rcCoverAndroidTitle', DEFAULT_RC.coverAndroidTitle).slice(0, 28),
+        coverAndroidLine1: vOf('rcCoverAndroid1', DEFAULT_RC.coverAndroidLine1).slice(0, 34),
+        coverAndroidLine2: vOf('rcCoverAndroid2', DEFAULT_RC.coverAndroidLine2).slice(0, 34),
+        coverAndroidLine3: vOf('rcCoverAndroid3', DEFAULT_RC.coverAndroidLine3).slice(0, 34),
+        coverIosTitle: vOf('rcCoverIosTitle', DEFAULT_RC.coverIosTitle).slice(0, 28),
+        coverIosLine1: vOf('rcCoverIos1', DEFAULT_RC.coverIosLine1).slice(0, 34),
+        coverIosLine2: vOf('rcCoverIos2', DEFAULT_RC.coverIosLine2).slice(0, 34),
+        coverIosLine3: vOf('rcCoverIos3', DEFAULT_RC.coverIosLine3).slice(0, 34),
+        coverPortalHeading: vOf('rcCoverPortalHeading', DEFAULT_RC.coverPortalHeading).slice(0, 52),
+        coverPortalUrl: vOf('rcCoverPortalUrl', DEFAULT_RC.coverPortalUrl),
+        apkQrUrl: vOf('rcApkQrUrl', ''),
         coverFeatures: cleanFeats.length ? cleanFeats : DEFAULT_COVER_FEATURES,
         dailyCaRefreshBarEnabled: chkOf('rcCaRefreshBar'),
         autoRemindersEnabled: chkOf('rcAutoReminders'),
         feedbackPopupEnabled: chkOf('rcFeedbackEnabled'),
-        feedbackCooldownMin: Math.min(1440, Math.max(5, Number(valOf('rcFeedbackCooldown')) || 20)),
-        homeNoticeText: valOf('rcNoticeText').slice(0, 180),
-        homeGreetingSub: valOf('rcHomeGreetingSub').slice(0, 140),
-        heroSubtitle: valOf('rcHeroSubtitle').slice(0, 180),
+        feedbackCooldownMin: Math.min(1440, Math.max(5, Number(vOf('rcFeedbackCooldown', '20')) || 20)),
+        homeNoticeText: vOf('rcNoticeText', '').slice(0, 180),
+        homeNoticeColor: NOTICE_STYLES[vOf('rcNoticeColor', 'amber')] ? vOf('rcNoticeColor', 'amber') : 'amber',
+        homeNoticeLink: vOf('rcNoticeLink', ''),
+        showQuoteBox: chkOf('rcShowQuoteBox'),
+        customQuoteText: vOf('rcCustomQuote', '').slice(0, 200),
+        socialTg: vOf('rcSocialTg', ''),
+        socialWa: vOf('rcSocialWa', ''),
+        socialYt: vOf('rcSocialYt', ''),
+        socialIg: vOf('rcSocialIg', ''),
+        homeGreetingSub: vOf('rcHomeGreetingSub', '').slice(0, 140),
+        heroSubtitle: vOf('rcHeroSubtitle', '').slice(0, 180),
+        footerDev: vOf('rcFooterDev', 'Ravi Sigar').slice(0, 40),
+        footerContent: vOf('rcFooterContent', 'DAVID Sigar').slice(0, 40),
+        footerNote: vOf('rcFooterNote', '').slice(0, 120),
+        showAiFab: chkOf('rcShowAiFab'),
         showChatFab: chkOf('rcShowChatFab'),
         showLastReadCard: chkOf('rcShowLastReadCard'),
         maintenanceMode: chkOf('rcMaintEnabled'),
-        maintenanceMsg: valOf('rcMaintMsg').slice(0, 180),
+        maintenanceTitle: vOf('rcMaintTitle', 'Update Reminder').slice(0, 40),
+        maintenanceMsg: vOf('rcMaintMsg', '').slice(0, 180),
+        bannerTheme: BANNER_GRAD[vOf('rcBannerTheme', 'amber')] ? vOf('rcBannerTheme', 'amber') : 'amber',
+        aiWorkerUrlOverride: vOf('rcAiWorkerUrl', ''),
+        apkVersionLabel: vOf('rcApkVersionLabel', 'v2.1').slice(0, 16),
         updatedAt: Date.now()
       };
-      bSave.disabled = true;
-      bSave.textContent = 'Saving...';
+      bSave.disabled = true; bSave.textContent = 'Saving...';
       try {
         const res = await fetch(getFbBase() + '/r_edu_chat/app_config.json?print=silent', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(nextCfg)
         });
         if (res.ok) {
           window.DR_REMOTE_CFG = nextCfg;
           try { localStorage.setItem(RC_STORAGE_KEY, JSON.stringify(nextCfg)); } catch (e) {}
-          applyRemoteUiConfig(nextCfg);
-          lockRemoteControls();
+          applyRemoteUiConfig(nextCfg); lockRemoteControls();
           rcToast('Saved & synced live to all devices!');
-        } else {
-          rcToast('Firebase save failed.');
-        }
-      } catch (e) {
-        rcToast('Network error while saving.');
-      }
-      bSave.disabled = false;
-      bSave.innerHTML = '&#10003; Save &amp; Sync Live';
+        } else { rcToast('Firebase save failed.'); }
+      } catch (e) { rcToast('Network error while saving.'); }
+      bSave.disabled = false; bSave.innerHTML = '&#10003; Save &amp; Sync Live';
     });
   })();
   </script>
