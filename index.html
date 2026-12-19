@@ -2670,13 +2670,23 @@
         </div>
       </div>
 
+      <!-- Solution Language Selector -->
+      <div id="aiTutorLangBar" class="px-3 py-1.5 bg-indigo-50/90 border-b border-indigo-100 flex items-center justify-between gap-2 shrink-0">
+        <span class="text-[10px] font-extrabold text-indigo-900 whitespace-nowrap">Solution Language:</span>
+        <div class="flex items-center gap-1" role="group" aria-label="AI Tutor Solution Language">
+          <button type="button" data-ai-lang="hinglish" class="ai-lang-btn px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition bg-indigo-600 text-white border-indigo-600">Hinglish</button>
+          <button type="button" data-ai-lang="hindi" class="ai-lang-btn px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-100">&#2361;&#2367;&#2306;&#2342;&#2368;</button>
+          <button type="button" data-ai-lang="english" class="ai-lang-btn px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border transition bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-100">English</button>
+        </div>
+      </div>
+
       <!-- Messages List -->
       <div id="aiDoubtMessagesBox" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/70"></div>
 
       <!-- Photo Scan Preview -->
       <div id="aiDoubtImgPreviewBar" class="hidden px-3 py-2 border-t border-indigo-100 bg-indigo-50/70 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
-          <img id="aiDoubtImgPreviewThumb" src="" alt="Preview" class="w-11 h-11 rounded-lg object-cover border border-indigo-200 bg-white shrink-0" />
+          <img id="aiDoubtImgPreviewThumb" src="" alt="Preview" title="Tap to view full photo" class="w-11 h-11 rounded-lg object-contain border border-indigo-200 bg-white shrink-0 cursor-zoom-in" />
           <div class="text-[11px] font-bold text-indigo-800 truncate">Ready &bull; Ask &#10024;</div>
         </div>
         <button id="btnClearAiDoubtImg" type="button" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-slate-600 hover:text-red-600 text-xs font-extrabold shrink-0">&#10005;</button>
@@ -21452,6 +21462,8 @@
         let s = String(txt || '');
         // Clean LaTeX / math symbols into readable plain math
         s = s.replace(/\$\$/g, '').replace(/\$/g, '');
+        s = s.replace(/\\boxed\{([^}]*)\}/g, '**$1**');
+        s = s.replace(/\bboxed\{([^}]*)\}/g, '**$1**');
         s = s.replace(/\\text\{([^}]*)\}/g, '$1');
         s = s.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '($1) / ($2)');
         s = s.replace(/\\sqrt\{([^{}]+)\}/g, '√($1)');
@@ -21463,6 +21475,7 @@
         s = s.replace(/^#{1,3}\s+(.+)$/gm, '**$1**');
         let safe = escapeHtml(s);
         safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<strong class="font-extrabold text-slate-900">$1</strong>');
+        safe = safe.replace(/(^|\s)\*([^*\n]+)\*/g, '$1<strong class="font-bold text-slate-900">$2</strong>');
         return safe;
       }
 
@@ -21526,7 +21539,10 @@
         box.innerHTML = aiDoubtMessages.map(function (m, idx) {
           if (m.role === 'user') {
             const imgHtml = m.imageThumb
-              ? '<img src="' + m.imageThumb + '" alt="Question" class="w-40 max-h-40 object-cover rounded-xl mb-1.5 border border-white/30" />'
+              ? '<button type="button" data-ai-zoom-idx="' + idx + '" class="block text-left mb-1.5 group focus:outline-none">' +
+                  '<img src="' + m.imageThumb + '" alt="Question" class="w-48 max-h-48 object-contain bg-white/95 rounded-xl border border-white/40 cursor-zoom-in transition group-hover:opacity-95" />' +
+                  '<span class="inline-flex items-center gap-1 mt-1 text-[10px] font-bold text-indigo-100/95">&#128269; Tap to view full photo</span>' +
+                '</button>'
               : (m.hasImage ? '<div class="text-[10px] text-indigo-100 font-bold mb-1">&#128247; Question Photo</div>' : '');
             return '<div class="flex justify-end"><div class="max-w-[85%] rounded-2xl rounded-br-sm bg-indigo-600 text-white px-3.5 py-2 text-xs sm:text-sm font-medium whitespace-pre-wrap shadow-sm">' + imgHtml + escapeHtml(m.text) + '</div></div>';
           }
@@ -21719,9 +21735,15 @@
             const _recentCtx = aiDoubtMessages.slice(-6, -2).map(function (m) {
               return (m.role === 'user' ? 'User: ' : 'Assistant: ') + String(m.text || '').replace(/\s+/g, ' ').slice(0, 180);
             }).join('\n');
+            const _langPref = (typeof getAiTutorLang === 'function') ? getAiTutorLang() : 'hinglish';
+            const _langRule = _langPref === 'hindi'
+              ? 'IMPORTANT LANGUAGE RULE: You MUST write the entire explanation and final answer in simple, clear PURE HINDI (Devanagari script ONLY, e.g., चरण 1, उत्तर). Keep only numbers, math symbols, and formulas normal. Do NOT reply in English.'
+              : (_langPref === 'english'
+                  ? 'IMPORTANT LANGUAGE RULE: You MUST write the entire explanation and final answer in clear, simple English.'
+                  : 'IMPORTANT LANGUAGE RULE: You MUST write the entire explanation and final answer in simple, easy Hinglish (Hindi written in Roman/English letters, e.g., "Step 1: Pehle relative speed nikalte hain..."). Keep math formulas/numbers clean. Do NOT write full English paragraphs.');
             const _smartQ = imgToSend
-              ? (q || 'Is photo me jo sawal hai usko step-by-step solve karke samjhao.')
-              : ('[Instructions: Reply like Gemini/ChatGPT — answer ONLY what the user actually asked, naturally and directly, in the exact language the user used (Hindi/Hinglish/English). Current live India (IST) date & time: ' + _istDateStr + ', ' + _istTimeStr + '. If the user asks current time, date, day, or year, state this exact live value clearly. Do NOT mention SSC, HSSC, or Railway unless the user asks about exams or studying.]' +
+              ? (_langRule + ' Do NOT use LaTeX $ or \\boxed{}. Write final answer plainly as "Answer: ...". ' + (q ? ('User question about photo: ' + q) : 'Read the question in this photo carefully and solve it step-by-step with a short shortcut/tip.'))
+              : ('[Instructions: ' + _langRule + ' Do NOT use LaTeX $ or \\boxed{}. Current live India (IST) date & time: ' + _istDateStr + ', ' + _istTimeStr + '. If the user asks current time, date, day, or year, state this exact live value clearly. Do NOT mention SSC, HSSC, or Railway unless the user asks about exams or studying.]' +
                  (_recentCtx ? '\n[Recent chat context:\n' + _recentCtx + ']' : '') +
                  '\nUser question: ' + q);
             const payload = { mode: 'doubt', subject: imgToSend ? aiActiveSubject : 'General', question: _smartQ };
@@ -23692,6 +23714,15 @@
             if (d.ai.length > 60) d.ai = d.ai.slice(0, 60);
             saveRevisionData(d);
             showToast('🔖 AI Solution saved to My Revision!');
+            return;
+          }
+          const zoomBtn = ev.target.closest('[data-ai-zoom-idx]');
+          if (zoomBtn) {
+            const zIdx = parseInt(zoomBtn.getAttribute('data-ai-zoom-idx'), 10);
+            const zMsg = aiDoubtMessages[zIdx];
+            if (zMsg && zMsg.imageThumb && typeof openAiPhotoViewer === 'function') {
+              openAiPhotoViewer(zMsg.imageThumb);
+            }
             return;
           }
           const shareBtn = ev.target.closest('[data-ai-share-idx]');
@@ -28739,5 +28770,102 @@
   })();
   </script>
 
+
+  <!-- Fullscreen AI Photo Question Viewer -->
+  <div id="aiPhotoViewerModal" class="hidden fixed inset-0 z-[130] bg-slate-950/92 backdrop-blur-sm flex flex-col">
+    <div class="flex items-center justify-between px-3 py-2.5 bg-slate-900/90 border-b border-white/10 shrink-0">
+      <div class="text-xs font-extrabold text-white truncate">&#128247; Question Photo</div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnAiPhotoZoomOut" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-extrabold" title="Zoom Out">&minus;</button>
+        <button id="btnAiPhotoZoomReset" type="button" class="px-2 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold" title="Reset Zoom">100%</button>
+        <button id="btnAiPhotoZoomIn" type="button" class="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-extrabold" title="Zoom In">+</button>
+        <button id="btnCloseAiPhotoViewer" type="button" class="px-2.5 h-8 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-extrabold ml-1" title="Close">&#10005;</button>
+      </div>
+    </div>
+    <div id="aiPhotoViewerStage" class="flex-1 overflow-auto flex items-center justify-center p-3">
+      <img id="aiPhotoViewerImg" src="" alt="Full Question Photo" class="max-w-full max-h-full object-contain rounded-xl shadow-2xl transition-transform duration-150 origin-center bg-white" />
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const AI_LANG_KEY = 'r_edu_ai_tutor_lang_v1';
+      let _photoZoom = 1;
+
+      window.getAiTutorLang = function () {
+        try {
+          const v = localStorage.getItem(AI_LANG_KEY);
+          if (v === 'hindi' || v === 'english' || v === 'hinglish') return v;
+        } catch (e) {}
+        return 'hinglish';
+      };
+
+      function syncAiLangButtons() {
+        const cur = window.getAiTutorLang();
+        document.querySelectorAll('.ai-lang-btn').forEach(function (btn) {
+          const active = btn.getAttribute('data-ai-lang') === cur;
+          btn.classList.toggle('bg-indigo-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('border-indigo-600', active);
+          btn.classList.toggle('bg-white', !active);
+          btn.classList.toggle('text-indigo-800', !active);
+          btn.classList.toggle('border-indigo-200', !active);
+        });
+      }
+
+      function applyPhotoZoom() {
+        const img = document.getElementById('aiPhotoViewerImg');
+        const rst = document.getElementById('btnAiPhotoZoomReset');
+        if (img) img.style.transform = 'scale(' + _photoZoom.toFixed(2) + ')';
+        if (rst) rst.textContent = Math.round(_photoZoom * 100) + '%';
+      }
+
+      window.openAiPhotoViewer = function (src) {
+        if (!src) return;
+        const m = document.getElementById('aiPhotoViewerModal');
+        const img = document.getElementById('aiPhotoViewerImg');
+        if (!m || !img) return;
+        img.src = src;
+        _photoZoom = 1;
+        applyPhotoZoom();
+        m.classList.remove('hidden');
+      };
+
+      function closeAiPhotoViewer() {
+        const m = document.getElementById('aiPhotoViewerModal');
+        const img = document.getElementById('aiPhotoViewerImg');
+        if (m) m.classList.add('hidden');
+        if (img) img.src = '';
+      }
+
+      document.addEventListener('click', function (ev) {
+        const lb = ev.target.closest('.ai-lang-btn');
+        if (lb) {
+          const lv = lb.getAttribute('data-ai-lang');
+          if (lv === 'hinglish' || lv === 'hindi' || lv === 'english') {
+            try { localStorage.setItem(AI_LANG_KEY, lv); } catch (e) {}
+            syncAiLangButtons();
+          }
+          return;
+        }
+        if (ev.target && ev.target.id === 'aiDoubtImgPreviewThumb' && ev.target.src) {
+          window.openAiPhotoViewer(ev.target.src);
+        }
+      });
+
+      const closeBtn = document.getElementById('btnCloseAiPhotoViewer');
+      const zin = document.getElementById('btnAiPhotoZoomIn');
+      const zout = document.getElementById('btnAiPhotoZoomOut');
+      const zrst = document.getElementById('btnAiPhotoZoomReset');
+      const stage = document.getElementById('aiPhotoViewerStage');
+      if (closeBtn) closeBtn.addEventListener('click', closeAiPhotoViewer);
+      if (zin) zin.addEventListener('click', function () { _photoZoom = Math.min(4, _photoZoom + 0.5); applyPhotoZoom(); });
+      if (zout) zout.addEventListener('click', function () { _photoZoom = Math.max(0.5, _photoZoom - 0.5); applyPhotoZoom(); });
+      if (zrst) zrst.addEventListener('click', function () { _photoZoom = 1; applyPhotoZoom(); });
+      if (stage) stage.addEventListener('click', function (ev) { if (ev.target === stage) closeAiPhotoViewer(); });
+
+      syncAiLangButtons();
+    })();
+  </script>
 </body>
 </html>
