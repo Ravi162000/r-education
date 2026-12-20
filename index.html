@@ -10419,67 +10419,138 @@
           }
         } catch (e) {}
 
-        // Smart Text-Link Reader with gentle batching & automatic retry on 403/429 rate limits
+        // Per-file 24h cache so partially imported folders resume instantly without re-hitting Google Drive
+        const fileCacheKey = 'r_edu_drive_fcache_' + folderId;
+        let perFileCache = {};
+        try {
+          const fcRaw = localStorage.getItem(fileCacheKey);
+          if (fcRaw) {
+            const fcObj = JSON.parse(fcRaw);
+            if (fcObj && fcObj.map && (Date.now() - Number(fcObj.at || 0)) < 24 * 60 * 60 * 1000) {
+              perFileCache = fcObj.map;
+            }
+          }
+        } catch (e) {}
+
+        // Smart Text-Link Reader: Drive API v3 -> Public Drive/Docs URL via CORS relay fallback (bypasses Drive API key quota!)
         let rateLimitedHits = 0;
+        let apiBlocked = false;
+        let lastErrCode = '';
+
+        const parseLinksFromText = function (f, txt) {
+          if (!txt) return [];
+          const matches = txt.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+          const uniqUrls = [];
+          matches.forEach(function (u) {
+            const cleaned = u.replace(/[),.;]+$/, '').trim();
+            // Skip Google internal URLs when reading exported HTML/text
+            if (/^https?:\/\/(accounts|ssl|www\.gstatic|fonts\.googleapis|apis\.google)\./i.test(cleaned)) return;
+            if (cleaned && uniqUrls.indexOf(cleaned) === -1) uniqUrls.push(cleaned);
+          });
+          return uniqUrls.map(function (u) {
+            let niceName = String(f.name || '').replace(/\.(txt|url)$/i, '').trim();
+            if (uniqUrls.length > 1 || /^https?:\/\//i.test(niceName) || !niceName) {
+              try {
+                const lastSeg = decodeURIComponent(u.split('?')[0].split('#')[0].split('/').pop() || '');
+                if (lastSeg && lastSeg.length > 2) niceName = lastSeg;
+              } catch (e) {}
+            }
+            return {
+              id: f.id,
+              name: niceName || f.name || 'Syllabus PDF',
+              size: 0,
+              directUrl: u,
+              isExternalLink: true
+            };
+          });
+        };
+
+        const fetchTextViaPublicFallback = async function (f) {
+          const mt = String(f.mimeType || '').toLowerCase();
+          const publicUrl = (mt === 'application/vnd.google-apps.document')
+            ? ('https://docs.google.com/document/d/' + encodeURIComponent(f.id) + '/export?format=txt')
+            : ('https://drive.google.com/uc?export=download&id=' + encodeURIComponent(f.id));
+          const relays = [
+            'https://api.allorigins.win/raw?url=' + encodeURIComponent(publicUrl),
+            'https://corsproxy.io/?' + encodeURIComponent(publicUrl),
+            'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(publicUrl)
+          ];
+          for (let ri = 0; ri < relays.length; ri++) {
+            try {
+              const pr = await fetchWithTimeout(relays[ri], { cache: 'no-store' }, 9000);
+              if (pr && pr.ok) {
+                const t = await pr.text();
+                if (t && /https?:\/\//i.test(t) && !/<title>Google Drive - Quota|Sign in - Google Accounts/i.test(t)) {
+                  return t;
+                }
+              }
+            } catch (eRelay) {}
+          }
+          return '';
+        };
+
         const readLinkFile = async function (f) {
           try {
+            if (perFileCache[f.id] && Array.isArray(perFileCache[f.id]) && perFileCache[f.id].length > 0) {
+              return perFileCache[f.id];
+            }
             const mt = String(f.mimeType || '').toLowerCase();
-            const contentUrl = (mt === 'application/vnd.google-apps.document')
-              ? ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '/export?mimeType=text/plain&key=' + encodeURIComponent(gdriveApiKey))
-              : ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '?alt=media&key=' + encodeURIComponent(gdriveApiKey));
-            let cr = await fetch(contentUrl);
-            if (cr.status === 403 || cr.status === 429) {
-              await new Promise(function (res) { setTimeout(res, 950); });
-              cr = await fetch(contentUrl);
+            let txt = '';
+
+            // Tier 1: Direct Drive API v3 (skip immediately if API already rate-limited this session)
+            if (!apiBlocked) {
+              const primaryUrl = (mt === 'application/vnd.google-apps.document')
+                ? ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '/export?mimeType=text/plain&key=' + encodeURIComponent(gdriveApiKey))
+                : ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '?alt=media&key=' + encodeURIComponent(gdriveApiKey));
+              try {
+                let cr = await fetchWithTimeout(primaryUrl, {}, 8000);
+                if (cr && cr.ok) {
+                  txt = await cr.text();
+                } else if (cr && (cr.status === 403 || cr.status === 429)) {
+                  lastErrCode = 'HTTP ' + cr.status;
+                  rateLimitedHits++;
+                  if (rateLimitedHits >= 3) apiBlocked = true;
+                } else if (cr && cr.status === 400 && mt !== 'application/vnd.google-apps.document') {
+                  // Some Docs files report unusual mimeType; try /export endpoint
+                  const expUrl = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '/export?mimeType=text/plain&key=' + encodeURIComponent(gdriveApiKey);
+                  const cr2 = await fetchWithTimeout(expUrl, {}, 8000);
+                  if (cr2 && cr2.ok) txt = await cr2.text();
+                }
+              } catch (eApi) {}
             }
-            if (cr.status === 403 || cr.status === 429) {
-              rateLimitedHits++;
-              return [];
+
+            // Tier 2: Zero-Quota Public Drive/Docs URL Fallback (works even when Drive API key is rate-limited!)
+            if (!txt) {
+              txt = await fetchTextViaPublicFallback(f);
             }
-            if (!cr.ok) return [];
-            const txt = await cr.text();
-            if (!txt) return [];
-            const matches = txt.match(/https?:\/\/[^\s"'<>]+/gi) || [];
-            const uniqUrls = [];
-            matches.forEach(function (u) {
-              const cleaned = u.replace(/[),.;]+$/, '').trim();
-              if (cleaned && uniqUrls.indexOf(cleaned) === -1) uniqUrls.push(cleaned);
-            });
-            return uniqUrls.map(function (u) {
-              // Derive a clean title (if filename itself looks like a URL stub e.g. "https://hssc.go.txt", use the PDF name from URL!)
-              let niceName = String(f.name || '').replace(/\.(txt|url)$/i, '').trim();
-              if (uniqUrls.length > 1 || /^https?:\/\//i.test(niceName) || !niceName) {
-                try {
-                  const lastSeg = decodeURIComponent(u.split('?')[0].split('#')[0].split('/').pop() || '');
-                  if (lastSeg && lastSeg.length > 2) niceName = lastSeg;
-                } catch (e) {}
-              }
-              return {
-                id: f.id,
-                name: niceName || f.name || 'Syllabus PDF',
-                size: 0,
-                directUrl: u,
-                isExternalLink: true
-              };
-            });
+
+            const parsedItems = parseLinksFromText(f, txt);
+            if (parsedItems.length > 0) {
+              perFileCache[f.id] = parsedItems;
+            }
+            return parsedItems;
           } catch (e) {
             return [];
           }
         };
 
-        for (let b = 0; b < textLinkCandidates.length; b += 3) {
-          const slice = textLinkCandidates.slice(b, b + 3);
+        for (let b = 0; b < textLinkCandidates.length; b += 4) {
+          const slice = textLinkCandidates.slice(b, b + 4);
           const batchRes = await Promise.all(slice.map(readLinkFile));
           batchRes.forEach(function (items) {
             items.forEach(function (it) { allFiles.push(it); });
           });
-          if (typeof setUploadProgressState === 'function' && textLinkCandidates.length > 3) {
+          // Persist partial cache every batch so nothing is ever lost
+          try {
+            localStorage.setItem(fileCacheKey, JSON.stringify({ map: perFileCache, at: Date.now() }));
+          } catch (e) {}
+          if (typeof setUploadProgressState === 'function' && textLinkCandidates.length > 4) {
             const done = Math.min(textLinkCandidates.length, b + slice.length);
             const pct = 15 + Math.round((done / textLinkCandidates.length) * 42);
             setUploadProgressState(pct, 1024, 2, 'Reading folder links (' + done + '/' + textLinkCandidates.length + ')...');
           }
-          if (b + 3 < textLinkCandidates.length) {
-            await new Promise(function (res) { setTimeout(res, 180); });
+          if (b + 4 < textLinkCandidates.length) {
+            await new Promise(function (res) { setTimeout(res, apiBlocked ? 120 : 160); });
           }
         }
 
