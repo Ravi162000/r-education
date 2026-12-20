@@ -9064,15 +9064,38 @@
         const localDist = String(localObj.district || actObj.district || '').trim();
         const localState = String(localObj.state || actObj.state || '').trim();
         if (localCity && localDist && localState) return;
-        let remoteRec = null;
+
+        // Instant (<50ms) compulsory lock before any network delay — blocks app immediately on open/login
+        maybeShowUserLocationPrompt(userName, role, null);
+
+        // Background check: if user already saved address on another device, sync locally & auto-close modal
         if (typeof getUsersApiBase === 'function' && typeof normalizeUserKey === 'function') {
           try {
             const uKey = normalizeUserKey(userName);
             const res = await fetch(getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json?t=' + Date.now(), { cache: 'no-store' });
-            if (res.ok) remoteRec = await res.json();
+            if (res.ok) {
+              const remoteRec = await res.json();
+              const rCity = String((remoteRec && remoteRec.city) || '').trim();
+              const rDist = String((remoteRec && remoteRec.district) || '').trim();
+              const rState = String((remoteRec && remoteRec.state) || '').trim();
+              if (rCity && rDist && rState) {
+                if (isAdm) {
+                  state.savedAdmin = Object.assign({}, localObj, { name: userName, city: rCity, district: rDist, state: rState });
+                  safeSet(STORAGE_KEY_SAVED_ADMIN, state.savedAdmin);
+                } else {
+                  state.studentUser = Object.assign({}, localObj, { name: userName, city: rCity, district: rDist, state: rState });
+                  safeSet(STORAGE_KEY_STUDENT, state.studentUser);
+                }
+                if (state.activeUser && state.activeUser.name === userName) {
+                  state.activeUser = Object.assign({}, state.activeUser, { city: rCity, district: rDist, state: rState });
+                  safeSet(STORAGE_KEY_ACTIVE_USER, state.activeUser);
+                }
+                const modal = document.getElementById('studentLocationPromptModal');
+                if (modal) modal.classList.add('hidden');
+              }
+            }
           } catch (e) {}
         }
-        maybeShowUserLocationPrompt(userName, role, remoteRec);
       }
 
       const locPromptForm = document.getElementById('studentLocationPromptForm');
