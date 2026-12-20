@@ -1063,6 +1063,28 @@
           <span id="pdfCountLabel" class="text-xs font-medium text-slate-500">0 PDFs</span>
         </div>
       </div>
+      <div id="pdfSubfolderBar" class="hidden bg-gradient-to-r from-indigo-50 via-white to-amber-50/60 border border-indigo-200/80 rounded-2xl p-3 sm:p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="btnClosePdfSubfolder" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold shadow-xs transition shrink-0 cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            Back
+          </button>
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-xs shrink-0">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-8l-2-2z"/></svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h4 id="pdfSubfolderTitle" class="text-sm font-extrabold text-slate-900 truncate">Folder</h4>
+              <span id="pdfSubfolderCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 shrink-0">0 PDFs</span>
+            </div>
+            <p id="pdfSubfolderDesc" class="hidden text-[11px] text-slate-500 truncate"></p>
+          </div>
+        </div>
+        <div class="relative w-full sm:w-56 shrink-0">
+          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/></svg>
+          <input id="pdfSubfolderSearchInput" type="search" placeholder="Search inside folder..." class="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+      </div>
       <div id="pdfGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
       <div id="emptyState" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
         <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
@@ -1288,7 +1310,13 @@
         <div>
           <label for="pdfRemoteUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">Or Paste Google Drive PDF / <span class="text-indigo-600 font-bold">Whole Folder Link</span> (0 KB Firebase Storage)</label>
           <input id="pdfRemoteUrlInput" type="url" placeholder="Google Drive Folder link (.../drive/folders/...) ya single PDF link" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-          <p id="driveFolderDetectedHint" class="hidden text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5 mt-1.5">&#128193; Google Drive Folder detected! Publish dabate hi folder ke andar ki saari PDFs automatically import ho jayengi (Subject blank chhodne par Drive Folder ke naam ka box ban jayega).</p>
+          <div id="driveFolderDetectedHint" class="hidden text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-2 mt-1.5 space-y-1.5">
+            <p>&#128193; Google Drive Folder detected! Publish dabate hi folder ke andar ki saari PDFs automatically import ho jayengi.</p>
+            <label class="flex items-center gap-2 text-[11px] font-semibold text-indigo-900 cursor-pointer select-none">
+              <input id="driveFolderGroupCheckbox" type="checkbox" checked class="w-3.5 h-3.5 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-500" />
+              <span>Subject ke andar 1 Folder Card me group karein (click karne par andar saari PDFs khulengi)</span>
+            </label>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -6988,6 +7016,8 @@
                 if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
                 state.viewAllPdfsMode = false;
                 state.selectedSubject = subj.id;
+                state.selectedPdfFolder = null;
+                state.pdfFolderSearchQuery = '';
                 if (typeof pushAppNavHistory === 'function') pushAppNavHistory('subject');
                 renderAll();
                 window.scrollTo(0, 0);
@@ -7349,15 +7379,202 @@
           }
         }
 
+        const subfolderBar = document.getElementById('pdfSubfolderBar');
+        const subfolderTitleEl = document.getElementById('pdfSubfolderTitle');
+        const subfolderCountEl = document.getElementById('pdfSubfolderCount');
+        const subfolderDescEl = document.getElementById('pdfSubfolderDesc');
+        const subfolderBackBtn = document.getElementById('btnClosePdfSubfolder');
+        const subfolderSearchInp = document.getElementById('pdfSubfolderSearchInput');
+
+        if (subfolderBackBtn && !subfolderBackBtn.dataset.wired) {
+          subfolderBackBtn.dataset.wired = '1';
+          subfolderBackBtn.addEventListener('click', function () {
+            state.selectedPdfFolder = null;
+            state.pdfFolderSearchQuery = '';
+            if (subfolderSearchInp) subfolderSearchInp.value = '';
+            renderPdfs();
+          });
+        }
+        if (subfolderSearchInp && !subfolderSearchInp.dataset.wired) {
+          subfolderSearchInp.dataset.wired = '1';
+          subfolderSearchInp.addEventListener('input', function () {
+            state.pdfFolderSearchQuery = this.value || '';
+            renderPdfs();
+          });
+        }
+
+        // Handle inside-folder view vs grouped folder cards (bypass grouping during global search or PYQ/SAVED quick filters)
+        let activeFolderId = (!q && qFilter === 'ALL') ? (state.selectedPdfFolder || null) : null;
+        let folderCardsToRender = [];
+        let pdfsToRender = filtered;
+
+        if (activeFolderId) {
+          const allInFolder = filtered.filter(function (p) { return p && p.folderGroupId === activeFolderId; });
+          if (allInFolder.length === 0) {
+            state.selectedPdfFolder = null;
+            state.pdfFolderSearchQuery = '';
+            activeFolderId = null;
+          } else {
+            const fMeta = allInFolder[0];
+            const fName = fMeta.folderGroupName || 'Study Folder';
+            const fDesc = fMeta.folderGroupDesc || '';
+            if (subfolderBar) subfolderBar.classList.remove('hidden');
+            if (subfolderTitleEl) subfolderTitleEl.textContent = fName;
+            if (subfolderCountEl) subfolderCountEl.textContent = allInFolder.length + (allInFolder.length === 1 ? ' PDF' : ' PDFs');
+            if (subfolderDescEl) {
+              subfolderDescEl.textContent = fDesc;
+              subfolderDescEl.classList.toggle('hidden', !fDesc);
+            }
+            if (subfolderSearchInp && subfolderSearchInp.value !== (state.pdfFolderSearchQuery || '')) {
+              subfolderSearchInp.value = state.pdfFolderSearchQuery || '';
+            }
+            const fq = (state.pdfFolderSearchQuery || '').trim().toLowerCase();
+            pdfsToRender = fq
+              ? allInFolder.filter(function (p) {
+                  const h = ((p.title || '') + ' ' + (p.fileName || '') + ' ' + (p.description || '')).toLowerCase();
+                  return h.indexOf(fq) !== -1;
+                })
+              : allInFolder;
+            countLabel.textContent = pdfsToRender.length + ' / ' + allInFolder.length + ' PDFs';
+          }
+        }
+
+        if (!activeFolderId) {
+          if (subfolderBar) subfolderBar.classList.add('hidden');
+          if (!q && qFilter === 'ALL') {
+            const folderMap = {};
+            const loosePdfs = [];
+            filtered.forEach(function (p) {
+              if (p && p.folderGroupId) {
+                const gid = p.folderGroupId;
+                if (!folderMap[gid]) {
+                  folderMap[gid] = {
+                    groupId: gid,
+                    name: p.folderGroupName || 'Study Folder',
+                    desc: p.folderGroupDesc || '',
+                    exam: p.exam || '',
+                    subjectId: p.subjectId,
+                    uploadedBy: p.uploadedBy || '',
+                    uploadedAt: p.uploadedAt || 0,
+                    items: []
+                  };
+                  folderCardsToRender.push(folderMap[gid]);
+                }
+                folderMap[gid].items.push(p);
+                if (!folderMap[gid].desc && p.folderGroupDesc) folderMap[gid].desc = p.folderGroupDesc;
+              } else {
+                loosePdfs.push(p);
+              }
+            });
+            pdfsToRender = loosePdfs;
+            if (folderCardsToRender.length > 0) {
+              const fLbl = folderCardsToRender.length + (folderCardsToRender.length === 1 ? ' Folder' : ' Folders');
+              countLabel.textContent = fLbl + ' • ' + filtered.length + ' PDFs';
+            }
+          }
+        }
+
         grid.innerHTML = '';
-        if (filtered.length === 0) {
+        if (folderCardsToRender.length === 0 && pdfsToRender.length === 0) {
           emptyState.classList.remove('hidden');
           return;
         }
         emptyState.classList.add('hidden');
         const pdfFrag = document.createDocumentFragment();
 
-        filtered.forEach(function (pdf, pdfIdx) {
+        // Render Grouped Folder Cards first (like Google Drive folders!)
+        folderCardsToRender.forEach(function (fg) {
+          const fCard = document.createElement('div');
+          fCard.className = 'bg-gradient-to-br from-white via-amber-50/30 to-indigo-50/40 rounded-2xl border-2 border-indigo-200/80 hover:border-indigo-400 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-3.5 cursor-pointer group';
+
+          const previewNames = fg.items.slice(0, 3).map(function (it) { return it.title || 'PDF'; }).join(', ');
+          const moreCount = fg.items.length > 3 ? (' +' + (fg.items.length - 3) + ' more') : '';
+
+          const adminFolderBtns = state.isAdmin
+            ? '<div class="flex items-center gap-1 shrink-0">' +
+                '<button data-folder-action="rename" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Rename Folder">' +
+                  '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>' +
+                '</button>' +
+                '<button data-folder-action="delete" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition" title="Delete Entire Folder & All PDFs">' +
+                  '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>' +
+                '</button>' +
+              '</div>'
+            : '';
+
+          fCard.innerHTML =
+            '<div class="space-y-2.5">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="flex items-center gap-2.5 min-w-0">' +
+                  '<div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-sm shrink-0 group-hover:scale-105 transition">' +
+                    '<svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 4H4a2 2 0 00-2 2v12a2 2 0 002 2h16a2 2 0 002-2V8a2 2 0 00-2-2h-8l-2-2z"/></svg>' +
+                  '</div>' +
+                  '<div class="min-w-0">' +
+                    '<div class="flex items-center gap-1.5 flex-wrap">' +
+                      '<span class="text-[10px] font-extrabold uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Folder</span>' +
+                      '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">' + fg.items.length + (fg.items.length === 1 ? ' PDF' : ' PDFs') + '</span>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+                adminFolderBtns +
+              '</div>' +
+              '<div>' +
+                '<h4 class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug group-hover:text-indigo-700 transition">' + escapeHtml(fg.name) + '</h4>' +
+                (fg.desc ? '<p class="text-xs text-slate-600 mt-1 line-clamp-2">' + escapeHtml(fg.desc) + '</p>' : '') +
+                '<p class="text-[11px] text-slate-500 mt-1.5 line-clamp-1">' + escapeHtml(previewNames + moreCount) + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">' +
+              '<span class="text-[11px] font-semibold text-slate-500 truncate">' + escapeHtml(fg.exam || 'Study Folder') + '</span>' +
+              '<span class="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 group-hover:translate-x-0.5 transition shrink-0">Open Folder <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span>' +
+            '</div>';
+
+          fCard.addEventListener('click', function (ev) {
+            const actBtn = ev.target && ev.target.closest ? ev.target.closest('[data-folder-action]') : null;
+            if (actBtn) {
+              ev.stopPropagation();
+              const act = actBtn.getAttribute('data-folder-action');
+              if (act === 'rename') {
+                const newName = window.prompt('Enter new folder name:', fg.name);
+                if (newName === null) return;
+                const trimmed = newName.trim();
+                if (!trimmed) { showToast('Folder name cannot be empty.'); return; }
+                state.pdfs.forEach(function (p) {
+                  if (p && p.folderGroupId === fg.groupId) p.folderGroupName = trimmed;
+                });
+                safeSet(STORAGE_KEY_META, state.pdfs);
+                pushCatalogToCloud();
+                renderPdfs();
+                showToast('Folder renamed to "' + trimmed + '"');
+              } else if (act === 'delete') {
+                if (!window.confirm('Delete folder "' + fg.name + '" and all ' + fg.items.length + ' PDFs inside it?')) return;
+                const delIds = [];
+                state.pdfs = state.pdfs.filter(function (p) {
+                  if (p && p.folderGroupId === fg.groupId) {
+                    delIds.push(p.id);
+                    try { deletePdfBytes(p.id); } catch (e) {}
+                    return false;
+                  }
+                  return true;
+                });
+                safeSet(STORAGE_KEY_META, state.pdfs);
+                pushCatalogToCloud({ deletedPdfIds: delIds });
+                renderAll();
+                showToast('Deleted folder "' + fg.name + '" (' + delIds.length + ' PDFs removed)');
+              }
+              return;
+            }
+            if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
+            state.selectedPdfFolder = fg.groupId;
+            state.pdfFolderSearchQuery = '';
+            if (typeof pushAppNavHistory === 'function') pushAppNavHistory('pdf_folder');
+            renderPdfs();
+            window.scrollTo(0, 0);
+          });
+
+          pdfFrag.appendChild(fCard);
+        });
+
+        pdfsToRender.forEach(function (pdf, pdfIdx) {
           const linkedSubjIds = getPdfSubjectIds(pdf);
           const displaySubjId = (state.selectedSubject !== 'ALL' && linkedSubjIds.indexOf(state.selectedSubject) !== -1)
             ? state.selectedSubject
@@ -10188,14 +10405,37 @@
           }
         });
 
-        // Smart Text-Link Reader: read URLs stored inside text/Doc files in batches of 6
+        // Instant 24h local cache per Drive Folder ID so re-importing into another Exam/Subject NEVER hits Drive rate limit!
+        const cacheKey = 'r_edu_drive_folder_cache_' + folderId;
+        try {
+          const cachedRaw = localStorage.getItem(cacheKey);
+          if (cachedRaw) {
+            const parsed = JSON.parse(cachedRaw);
+            if (parsed && Array.isArray(parsed.files) && parsed.files.length > 0 && (Date.now() - Number(parsed.at || 0)) < 24 * 60 * 60 * 1000) {
+              if (parsed.files.length >= rawFiles.length) {
+                return { folderName: parsed.folderName || folderName, files: parsed.files };
+              }
+            }
+          }
+        } catch (e) {}
+
+        // Smart Text-Link Reader with gentle batching & automatic retry on 403/429 rate limits
+        let rateLimitedHits = 0;
         const readLinkFile = async function (f) {
           try {
             const mt = String(f.mimeType || '').toLowerCase();
             const contentUrl = (mt === 'application/vnd.google-apps.document')
               ? ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '/export?mimeType=text/plain&key=' + encodeURIComponent(gdriveApiKey))
               : ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '?alt=media&key=' + encodeURIComponent(gdriveApiKey));
-            const cr = await fetch(contentUrl);
+            let cr = await fetch(contentUrl);
+            if (cr.status === 403 || cr.status === 429) {
+              await new Promise(function (res) { setTimeout(res, 950); });
+              cr = await fetch(contentUrl);
+            }
+            if (cr.status === 403 || cr.status === 429) {
+              rateLimitedHits++;
+              return [];
+            }
             if (!cr.ok) return [];
             const txt = await cr.text();
             if (!txt) return [];
@@ -10227,19 +10467,34 @@
           }
         };
 
-        for (let b = 0; b < textLinkCandidates.length; b += 6) {
-          const slice = textLinkCandidates.slice(b, b + 6);
+        for (let b = 0; b < textLinkCandidates.length; b += 3) {
+          const slice = textLinkCandidates.slice(b, b + 3);
           const batchRes = await Promise.all(slice.map(readLinkFile));
           batchRes.forEach(function (items) {
             items.forEach(function (it) { allFiles.push(it); });
           });
+          if (typeof setUploadProgressState === 'function' && textLinkCandidates.length > 3) {
+            const done = Math.min(textLinkCandidates.length, b + slice.length);
+            const pct = 15 + Math.round((done / textLinkCandidates.length) * 42);
+            setUploadProgressState(pct, 1024, 2, 'Reading folder links (' + done + '/' + textLinkCandidates.length + ')...');
+          }
+          if (b + 3 < textLinkCandidates.length) {
+            await new Promise(function (res) { setTimeout(res, 180); });
+          }
         }
 
         // Keep natural Group/Number order (e.g. Group-1, Group-2, ... Group-10)
         allFiles.sort(function (a, b) {
           return String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' });
         });
-        return { folderName: folderName, files: allFiles };
+
+        // Save to 24h local cache when we got files
+        if (allFiles.length > 0) {
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify({ folderName: folderName, files: allFiles, at: Date.now() }));
+          } catch (e) {}
+        }
+        return { folderName: folderName, files: allFiles, rawCount: rawFiles.length, rateLimitedHits: rateLimitedHits };
       }
 
       document.getElementById('uploadForm').addEventListener('submit', async function (e) {
@@ -10276,7 +10531,11 @@
             const resData = await fetchGoogleDriveFolderPdfs(driveFolderId);
             if (!resData.files || resData.files.length === 0) {
               resetUploadProgressUI();
-              showToast('Folder me koi public PDF nahi mili — Drive folder par "Anyone with the link" ON karein!');
+              if (resData.rateLimitedHits > 0 || resData.rawCount > 0) {
+                showToast('Google Drive temporarily busy hai (' + (resData.rawCount || 0) + ' files mili) — 30 sec baad dubara click karein!');
+              } else {
+                showToast('Folder me koi public PDF nahi mili — Drive folder par "Anyone with the link" ON karein!');
+              }
               btn.disabled = false;
               btn.textContent = 'Publish PDF to DR.Education';
               return;
@@ -10327,6 +10586,12 @@
             const subjObjForLog = state.subjects.find(function (s) { return s.id === targetSubjId; });
             const subjNameForLog = subjObjForLog ? subjObjForLog.name : customFolderName;
 
+            const groupCbEl = document.getElementById('driveFolderGroupCheckbox');
+            const shouldGroupFolder = !groupCbEl || !!groupCbEl.checked;
+            const typedFolderTitle = (document.getElementById('pdfTitleInput') ? document.getElementById('pdfTitleInput').value : '').trim();
+            const folderGroupDisplayName = typedFolderTitle || resData.folderName || 'Google Drive Folder';
+            const folderGroupIdVal = shouldGroupFolder ? ('gfolder_' + driveFolderId) : '';
+
             let addedCount = 0;
             const nowBase = Date.now();
             // Insert in reverse order so first PDF in folder appears #1 at top
@@ -10346,7 +10611,7 @@
                 subjectIds: linkedSubjIds.slice(),
                 title: cleanTitle,
                 exam: selectedExamObj.name,
-                description: descVal,
+                description: shouldGroupFolder ? '' : descVal,
                 fileName: df.name,
                 sizeLabel: sizeNum > 0 ? formatSize(sizeNum) : (df.isExternalLink ? 'Web PDF' : 'Drive PDF'),
                 remoteUrl: fileUrl,
@@ -10356,6 +10621,11 @@
                 uploadedBy: adminNameVal,
                 uploadedAt: nowBase + (resData.files.length - fi)
               };
+              if (shouldGroupFolder) {
+                item.folderGroupId = folderGroupIdVal;
+                item.folderGroupName = folderGroupDisplayName;
+                if (descVal) item.folderGroupDesc = descVal;
+              }
               state.pdfs.unshift(item);
               addedCount++;
             }
@@ -10384,9 +10654,11 @@
             if (titleInp) titleInp.setAttribute('required', 'required');
             document.getElementById('uploadModal').classList.add('hidden');
             state.selectedExam = selectedExamObj.id;
-            state.selectedSubject = 'ALL';
+            state.selectedSubject = targetSubjId;
+            state.selectedPdfFolder = null;
+            state.pdfFolderSearchQuery = '';
             renderAll();
-            showToast(addedCount > 0 ? ('📁 "' + subjNameForLog + '" imported with ' + addedCount + ' PDFs (0 KB Firebase used)!') : 'Is folder ki saari PDFs pehle se added hain!');
+            showToast(addedCount > 0 ? ('📁 "' + (shouldGroupFolder ? folderGroupDisplayName : subjNameForLog) + '" folder imported with ' + addedCount + ' PDFs!') : 'Is folder ki saari PDFs pehle se added hain!');
           } catch (folderErr) {
             console.error(folderErr);
             resetUploadProgressUI();
@@ -10965,6 +11237,13 @@
       // Folder Back / Home / View All PDFs Handlers
       document.getElementById('btnFolderBack').addEventListener('click', function () {
         saveCurrentViewScroll();
+        if (state.selectedPdfFolder) {
+          state.selectedPdfFolder = null;
+          state.pdfFolderSearchQuery = '';
+          renderPdfs();
+          restoreCurrentViewScroll();
+          return;
+        }
         state.viewAllPdfsMode = false;
         if (state.selectedSubject !== 'ALL') {
           const curSubj = state.subjects.find(function (s) { return s.id === state.selectedSubject; });
@@ -10980,6 +11259,8 @@
       document.getElementById('btnFolderHome').addEventListener('click', function () {
         saveCurrentViewScroll();
         state.viewAllPdfsMode = false;
+        state.selectedPdfFolder = null;
+        state.pdfFolderSearchQuery = '';
         state.selectedExam = null;
         state.selectedSubject = 'ALL';
         renderAll();
@@ -16151,7 +16432,15 @@
           if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
           return true;
         }
-        // 6. Navigate back inside Online Notes Folder Explorer (Subject -> Exam -> All Exams)
+        // 6. Navigate back inside Online Notes Folder Explorer (Subfolder -> Subject -> Exam -> All Exams)
+        if (state.selectedPdfFolder) {
+          if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
+          state.selectedPdfFolder = null;
+          state.pdfFolderSearchQuery = '';
+          renderPdfs();
+          if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
+          return true;
+        }
         if (state.selectedSubject !== 'ALL') {
           if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
           const curSubj = state.subjects.find(function (s) { return s.id === state.selectedSubject; });
