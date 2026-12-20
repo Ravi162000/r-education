@@ -1,5 +1,5 @@
-// DR.Education Offline App Shell + Background Sync Service Worker
-const CACHE_NAME = 'dr-edu-shell-v2';
+// DR.Education Offline App Shell + Background Sync + Closed-App Notification Service Worker
+const CACHE_NAME = 'dr-edu-shell-v3';
 const CORE_SHELL = ['./', './index.html'];
 const ALLOWED_CDN_HOSTS = [
   'cdn.tailwindcss.com',
@@ -11,6 +11,10 @@ const ALLOWED_CDN_HOSTS = [
 const BG_SYNC_DB = 'dr_edu_bg_sync_db';
 const BG_SYNC_STORE = 'pending_writes';
 const BG_SYNC_TAG = 'dr-edu-offline-sync';
+const NOTIF_POLL_TAG = 'dr-edu-notif-poll';
+const NOTIF_STATE_DB = 'dr_edu_notif_state_db';
+const NOTIF_STATE_STORE = 'kv';
+const FIREBASE_BROADCAST_URL = 'https://r-education-b05e0-default-rtdb.firebaseio.com/r_edu_broadcast/latest.json';
 
 function openBgSyncDb() {
   return new Promise(function (resolve, reject) {
@@ -28,6 +32,46 @@ function openBgSyncDb() {
       reject(e);
     }
   });
+}
+
+function openNotifStateDb() {
+  return new Promise(function (resolve, reject) {
+    try {
+      const req = indexedDB.open(NOTIF_STATE_DB, 1);
+      req.onupgradeneeded = function () {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(NOTIF_STATE_STORE)) {
+          db.createObjectStore(NOTIF_STATE_STORE, { keyPath: 'k' });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    } catch (e) {
+      reject(e);
+    }
+  });
+}
+
+function getNotifKv(key, fallback) {
+  return openNotifStateDb().then(function (db) {
+    return new Promise(function (resolve) {
+      const tx = db.transaction(NOTIF_STATE_STORE, 'readonly');
+      const req = tx.objectStore(NOTIF_STATE_STORE).get(key);
+      req.onsuccess = function () { resolve(req.result ? req.result.v : fallback); };
+      req.onerror = function () { resolve(fallback); };
+    });
+  }).catch(function () { return fallback; });
+}
+
+function setNotifKv(key, val) {
+  return openNotifStateDb().then(function (db) {
+    return new Promise(function (resolve) {
+      const tx = db.transaction(NOTIF_STATE_STORE, 'readwrite');
+      tx.objectStore(NOTIF_STATE_STORE).put({ k: key, v: val });
+      tx.oncomplete = function () { resolve(true); };
+      tx.onerror = function () { resolve(false); };
+    });
+  }).catch(function () { return false; });
 }
 
 function getAllBgWrites() {
@@ -85,6 +129,55 @@ async function flushBgSyncWrites() {
   return synced;
 }
 
+async function showSwNotification(title, body, tag) {
+  try {
+    if (!self.registration || typeof self.registration.showNotification !== 'function') return false;
+    await self.registration.showNotification(String(title || 'DR.Education'), {
+      body: String(body || ''),
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      tag: String(tag || ('dr-edu-' + Date.now())),
+      renotify: true,
+      vibrate: [180, 80, 180],
+      data: { url: './' }
+    });
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+async function checkBackgroundNotifications() {
+  try {
+    const resp = await fetch(FIREBASE_BROADCAST_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!resp || !resp.ok) return;
+    const bc = await resp.json();
+    if (!bc || !bc.body) return;
+    const bcTs = Number(bc.ts || bc.createdAt || 0);
+    const bcId = String(bc.id || bcTs || '');
+    if (!bcTs || (Date.now() - bcTs) > 24 * 60 * 60 * 1000) return;
+
+    const lastSeenTs = Number(await getNotifKv('last_bc_ts', 0)) || 0;
+    const lastSeenId = String(await getNotifKv('last_bc_id', '') || '');
+
+    if (lastSeenTs === 0) {
+      await setNotifKv('last_bc_ts', bcTs);
+      await setNotifKv('last_bc_id', bcId);
+      return;
+    }
+
+    if (bcTs > lastSeenTs && bcId !== lastSeenId) {
+      await setNotifKv('last_bc_ts', bcTs);
+      await setNotifKv('last_bc_id', bcId);
+      await showSwNotification(
+        bc.title || 'DR.Education Alert',
+        bc.body,
+        'dr-edu-bc-' + bcId
+      );
+    }
+  } catch (e) {}
+}
+
 self.addEventListener('install', function (event) {
   self.skipWaiting();
   event.waitUntil(
@@ -120,9 +213,67 @@ self.addEventListener('sync', function (event) {
   }
 });
 
+self.addEventListener('periodicsync', function (event) {
+  if (event && event.tag === NOTIF_POLL_TAG) {
+    event.waitUntil(checkBackgroundNotifications());
+  }
+});
+
+self.addEventListener('push', function (event) {
+  let title = 'DR.Education';
+  let body = 'New study alert available on DR.Education!';
+  let tag = 'dr-edu-push-' + Date.now();
+  try {
+    if (event && event.data) {
+      const txt = event.data.text();
+      try {
+        const obj = JSON.parse(txt);
+        if (obj.title) title = obj.title;
+        if (obj.body || obj.message) body = obj.body || obj.message;
+        if (obj.tag) tag = obj.tag;
+      } catch (eJson) {
+        if (txt) body = txt;
+      }
+    }
+  } catch (e) {}
+  event.waitUntil(showSwNotification(title, body, tag));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  if (event && event.notification) event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
+      for (let i = 0; i < clientList.length; i++) {
+        const client = clientList[i];
+        if (client && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow('./');
+      }
+    })
+  );
+});
+
 self.addEventListener('message', function (event) {
-  if (event && event.data && event.data.type === 'FLUSH_BG_SYNC') {
+  const data = event && event.data ? event.data : null;
+  if (!data) return;
+  if (data.type === 'FLUSH_BG_SYNC') {
     event.waitUntil(flushBgSyncWrites().catch(function () {}));
+  } else if (data.type === 'SHOW_NOTIFICATION') {
+    event.waitUntil(showSwNotification(data.title, data.body, data.tag));
+  } else if (data.type === 'CHECK_NOTIFS_NOW') {
+    event.waitUntil(checkBackgroundNotifications());
+  } else if (data.type === 'SEED_NOTIF_TS') {
+    const ts = Number(data.ts || Date.now());
+    event.waitUntil(
+      getNotifKv('last_bc_ts', 0).then(function (prev) {
+        if (!prev || ts > prev) {
+          return setNotifKv('last_bc_ts', ts);
+        }
+      })
+    );
   }
 });
 
