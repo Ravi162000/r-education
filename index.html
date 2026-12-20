@@ -8863,15 +8863,18 @@
               const fid = driveMatch[1];
               embedUrl = 'https://drive.google.com/file/d/' + fid + '/preview?usp=sharing';
               directOpenUrl = 'https://drive.google.com/uc?export=download&id=' + fid;
+            } else if (/^https?:\/\//i.test(embedUrl)) {
+              // Render external website PDFs (e.g. hssc.gov.in) cleanly inside app via Google PDF Viewer
+              embedUrl = 'https://docs.google.com/gview?embedded=true&url=' + encodeURIComponent(pdf.remoteUrl);
             }
             fallback.innerHTML =
               '<div class="space-y-2.5">' +
                 '<div class="flex items-center justify-between gap-2 flex-wrap">' +
                   '<h4 class="text-sm sm:text-base font-bold text-slate-900 truncate">' + escapeHtml(pdf.title) + '</h4>' +
-                  '<a href="' + escapeHtml(directOpenUrl) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0">Open in Browser / Drive</a>' +
+                  '<a href="' + escapeHtml(directOpenUrl) + '" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shrink-0">Open Direct PDF</a>' +
                 '</div>' +
-                '<iframe src="' + escapeHtml(embedUrl) + '" class="w-full h-[75vh] rounded-lg border border-slate-200 bg-white" allow="autoplay"></iframe>' +
-                '<p class="text-[11px] text-slate-500 text-center">No sign-in needed when shared as &ldquo;Anyone with the link&rdquo; on Google Drive.</p>' +
+                '<iframe src="' + escapeHtml(embedUrl) + '" class="w-full h-[78vh] rounded-lg border border-slate-200 bg-white" allow="autoplay; fullscreen" allowfullscreen></iframe>' +
+                '<p class="text-[11px] text-slate-500 text-center">If preview takes a moment, tap &ldquo;Open Direct PDF&rdquo; above.</p>' +
               '</div>';
             return;
           } finally {
@@ -10143,12 +10146,12 @@
           }
         } catch (e) {}
 
-        const allFiles = [];
+        const rawFiles = [];
         let pageToken = '';
         for (let page = 0; page < 10; page++) {
-          const q = "'" + folderId + "' in parents and mimeType='application/pdf' and trashed=false";
+          const q = "'" + folderId + "' in parents and mimeType!='application/vnd.google-apps.folder' and trashed=false";
           const listUrl = 'https://www.googleapis.com/drive/v3/files?q=' + encodeURIComponent(q) +
-            '&fields=' + encodeURIComponent('nextPageToken,files(id,name,size)') +
+            '&fields=' + encodeURIComponent('nextPageToken,files(id,name,size,mimeType)') +
             '&orderBy=name&pageSize=100&key=' + encodeURIComponent(gdriveApiKey) +
             (pageToken ? ('&pageToken=' + encodeURIComponent(pageToken)) : '');
           const r = await fetch(listUrl);
@@ -10159,12 +10162,83 @@
           const j = await r.json();
           if (j && Array.isArray(j.files)) {
             j.files.forEach(function (f) {
-              if (f && f.id && f.name) allFiles.push(f);
+              if (f && f.id && f.name) rawFiles.push(f);
             });
           }
           if (j && j.nextPageToken) pageToken = j.nextPageToken;
           else break;
         }
+
+        const allFiles = [];
+        const textLinkCandidates = [];
+        rawFiles.forEach(function (f) {
+          const mt = String(f.mimeType || '').toLowerCase();
+          const sz = parseInt(f.size || '0', 10) || 0;
+          if (mt === 'application/pdf') {
+            allFiles.push(f);
+          } else if (
+            mt === 'text/plain' ||
+            mt === 'text/html' ||
+            mt === 'application/vnd.google-apps.document' ||
+            /\.(txt|url|pdf)$/i.test(String(f.name || ''))
+          ) {
+            if (mt === 'application/vnd.google-apps.document' || sz <= 262144) {
+              textLinkCandidates.push(f);
+            }
+          }
+        });
+
+        // Smart Text-Link Reader: read URLs stored inside text/Doc files in batches of 6
+        const readLinkFile = async function (f) {
+          try {
+            const mt = String(f.mimeType || '').toLowerCase();
+            const contentUrl = (mt === 'application/vnd.google-apps.document')
+              ? ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '/export?mimeType=text/plain&key=' + encodeURIComponent(gdriveApiKey))
+              : ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(f.id) + '?alt=media&key=' + encodeURIComponent(gdriveApiKey));
+            const cr = await fetch(contentUrl);
+            if (!cr.ok) return [];
+            const txt = await cr.text();
+            if (!txt) return [];
+            const matches = txt.match(/https?:\/\/[^\s"'<>]+/gi) || [];
+            const uniqUrls = [];
+            matches.forEach(function (u) {
+              const cleaned = u.replace(/[),.;]+$/, '').trim();
+              if (cleaned && uniqUrls.indexOf(cleaned) === -1) uniqUrls.push(cleaned);
+            });
+            return uniqUrls.map(function (u) {
+              // Derive a clean title (if filename itself looks like a URL stub e.g. "https://hssc.go.txt", use the PDF name from URL!)
+              let niceName = String(f.name || '').replace(/\.(txt|url)$/i, '').trim();
+              if (uniqUrls.length > 1 || /^https?:\/\//i.test(niceName) || !niceName) {
+                try {
+                  const lastSeg = decodeURIComponent(u.split('?')[0].split('#')[0].split('/').pop() || '');
+                  if (lastSeg && lastSeg.length > 2) niceName = lastSeg;
+                } catch (e) {}
+              }
+              return {
+                id: f.id,
+                name: niceName || f.name || 'Syllabus PDF',
+                size: 0,
+                directUrl: u,
+                isExternalLink: true
+              };
+            });
+          } catch (e) {
+            return [];
+          }
+        };
+
+        for (let b = 0; b < textLinkCandidates.length; b += 6) {
+          const slice = textLinkCandidates.slice(b, b + 6);
+          const batchRes = await Promise.all(slice.map(readLinkFile));
+          batchRes.forEach(function (items) {
+            items.forEach(function (it) { allFiles.push(it); });
+          });
+        }
+
+        // Keep natural Group/Number order (e.g. Group-1, Group-2, ... Group-10)
+        allFiles.sort(function (a, b) {
+          return String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' });
+        });
         return { folderName: folderName, files: allFiles };
       }
 
@@ -10258,12 +10332,12 @@
             // Insert in reverse order so first PDF in folder appears #1 at top
             for (let fi = resData.files.length - 1; fi >= 0; fi--) {
               const df = resData.files[fi];
-              const fileUrl = 'https://drive.google.com/file/d/' + df.id + '/view';
+              const fileUrl = df.directUrl ? df.directUrl : ('https://drive.google.com/file/d/' + df.id + '/view');
               const alreadyExists = state.pdfs.some(function (p) {
-                return p && p.remoteUrl && p.remoteUrl.indexOf(df.id) !== -1 && pdfBelongsToSubject(p, targetSubjId);
+                return p && p.remoteUrl && (p.remoteUrl === fileUrl || (!df.directUrl && p.remoteUrl.indexOf(df.id) !== -1)) && pdfBelongsToSubject(p, targetSubjId);
               });
               if (alreadyExists) continue;
-              const cleanTitle = String(df.name || 'Study PDF').replace(/\.pdf$/i, '').replace(/[_]+/g, ' ').trim();
+              const cleanTitle = String(df.name || 'Study PDF').replace(/\.(pdf|txt|url)$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
               const sizeNum = parseInt(df.size || '0', 10) || 0;
               const pdfId = 'pdf_' + (nowBase + fi) + '_' + Math.random().toString(36).slice(2, 6);
               const item = {
@@ -10274,7 +10348,7 @@
                 exam: selectedExamObj.name,
                 description: descVal,
                 fileName: df.name,
-                sizeLabel: sizeNum > 0 ? formatSize(sizeNum) : 'Drive PDF',
+                sizeLabel: sizeNum > 0 ? formatSize(sizeNum) : (df.isExternalLink ? 'Web PDF' : 'Drive PDF'),
                 remoteUrl: fileUrl,
                 downloadPassword: uniquePass,
                 isPyq: !!(document.getElementById('pdfIsPyqCheckbox') && document.getElementById('pdfIsPyqCheckbox').checked),
