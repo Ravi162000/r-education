@@ -16043,11 +16043,7 @@
           }
         } catch (e) {}
         if (!firedNative && !skipNativeTray) {
-          try {
-            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-              new Notification(String(title || 'DR.Education'), { body: String(body || ''), tag: 'dr_edu_' + String(currentInAppNotifType) });
-            }
-          } catch (e) {}
+          showBrowserTrayNotification(String(title || 'DR.Education'), String(body || ''), 'dr_edu_' + String(currentInAppNotifType));
         }
 
         // 2. Show WhatsApp-style centered & swipeable heads-up banner inside app
@@ -23177,11 +23173,7 @@
             triggerREduNotification(bc.title || 'DR.Education Alert', displayBody, 'alert', _isAndroidApk);
           } else {
             showToast((bc.title || 'DR.Education') + ': ' + displayBody.slice(0, 75));
-            try {
-              if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-                new Notification(bc.title || 'DR.Education Alert', { body: displayBody });
-              }
-            } catch (e) {}
+            showBrowserTrayNotification(bc.title || 'DR.Education Alert', displayBody, 'dr_edu_bc_' + String(bc.id || Date.now()));
           }
         }
       }
@@ -25639,12 +25631,8 @@
         if (window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function') {
           try { window.REducationAndroid.showNotification(t, b, String(tagType || 'alert')); } catch (e) {}
         }
-        // 2. Browser / PWA / Link Notification API
-        try {
-          if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-            new Notification(t, { body: b });
-          }
-        } catch (e) {}
+        // 2. Browser / PWA / Link Notification API (Android Chrome SW-safe + Desktop fallback)
+        showBrowserTrayNotification(t, b, 'dr_edu_' + String(tagType || 'alert'));
         // 3. In-App Toast Banner
         showToast(t + ': ' + b);
       }
@@ -28105,9 +28093,115 @@
       }
 
       // Register Network-First Offline App Shell Service Worker (no blank page offline!)
+      function showBrowserTrayNotification(title, body, tag) {
+        try {
+          if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+          const opts = {
+            body: String(body || ''),
+            icon: './icon-192.png',
+            badge: './icon-192.png',
+            tag: String(tag || ('dr_edu_' + Date.now())),
+            renotify: true,
+            vibrate: [180, 80, 180],
+            data: { url: './' }
+          };
+          if ('serviceWorker' in navigator && navigator.serviceWorker.ready) {
+            navigator.serviceWorker.ready.then(function (reg) {
+              if (reg && typeof reg.showNotification === 'function') {
+                reg.showNotification(String(title || 'DR.Education'), opts).catch(function () {
+                  try { new Notification(String(title || 'DR.Education'), { body: opts.body, icon: opts.icon, tag: opts.tag }); } catch (e2) {}
+                });
+              } else {
+                try { new Notification(String(title || 'DR.Education'), { body: opts.body, icon: opts.icon, tag: opts.tag }); } catch (e3) {}
+              }
+            }).catch(function () {
+              try { new Notification(String(title || 'DR.Education'), { body: opts.body, icon: opts.icon, tag: opts.tag }); } catch (e4) {}
+            });
+          } else {
+            new Notification(String(title || 'DR.Education'), { body: opts.body, icon: opts.icon, tag: opts.tag });
+          }
+        } catch (e) {}
+      }
+
+      async function registerSwBackgroundNotifSync() {
+        try {
+          if (!('serviceWorker' in navigator)) return;
+          const reg = await navigator.serviceWorker.ready;
+          if (!reg) return;
+          if (reg.active) {
+            reg.active.postMessage({ type: 'SEED_NOTIF_TS', ts: Date.now() });
+          }
+          if ('periodicSync' in reg && typeof reg.periodicSync.register === 'function') {
+            try {
+              const perm = await navigator.permissions.query({ name: 'periodic-background-sync' });
+              if (perm && perm.state === 'granted') {
+                await reg.periodicSync.register('dr-edu-notif-poll', { minInterval: 15 * 60 * 1000 });
+              }
+            } catch (ePs) {}
+          }
+        } catch (e) {}
+      }
+
+      function maybeShowBrowserNotifPromptPill() {
+        try {
+          // Only for Browser / PWA users (APK handles native Android permissions itself)
+          if (window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function') return;
+          if (typeof Notification === 'undefined' || Notification.permission !== 'default') return;
+          const dismissedAt = Number(localStorage.getItem('r_edu_notif_pill_dismissed_at') || '0');
+          if (dismissedAt && (Date.now() - dismissedAt) < 7 * 24 * 60 * 60 * 1000) return;
+          if (document.getElementById('drEduNotifOptInPill')) return;
+
+          const pill = document.createElement('div');
+          pill.id = 'drEduNotifOptInPill';
+          pill.className = 'fixed bottom-20 left-1/2 -translate-x-1/2 z-[65] w-[92%] max-w-md bg-slate-900 text-white rounded-2xl shadow-2xl border border-indigo-400/40 px-3.5 py-2.5 flex items-center justify-between gap-2.5';
+          pill.innerHTML =
+            '<div class="flex items-center gap-2.5 min-w-0">' +
+              '<span class="w-8 h-8 rounded-xl bg-indigo-500/20 text-amber-300 flex items-center justify-center text-base shrink-0">&#128276;</span>' +
+              '<div class="min-w-0">' +
+                '<p class="text-xs font-bold leading-tight">Study &amp; PDF Alerts ON karein</p>' +
+                '<p class="text-[10px] text-slate-300 leading-tight mt-0.5">Band browser me bhi notification bar par alerts milenge</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<button id="btnAllowDrEduNotifPill" type="button" class="px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white text-[11px] font-extrabold transition cursor-pointer">Allow</button>' +
+              '<button id="btnDismissDrEduNotifPill" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white transition cursor-pointer" title="Later">&#10005;</button>' +
+            '</div>';
+          document.body.appendChild(pill);
+
+          const allowBtn = document.getElementById('btnAllowDrEduNotifPill');
+          const dismissBtn = document.getElementById('btnDismissDrEduNotifPill');
+          if (dismissBtn) {
+            dismissBtn.addEventListener('click', function () {
+              try { localStorage.setItem('r_edu_notif_pill_dismissed_at', String(Date.now())); } catch (e) {}
+              pill.remove();
+            });
+          }
+          if (allowBtn) {
+            allowBtn.addEventListener('click', function () {
+              Notification.requestPermission().then(function (perm) {
+                pill.remove();
+                if (perm === 'granted') {
+                  registerSwBackgroundNotifSync();
+                  showBrowserTrayNotification('DR.Education Alerts ON!', 'Ab aapko naye PDFs aur daily study reminders direct notification bar me milenge.', 'dr_edu_welcome');
+                  if (typeof showToast === 'function') showToast('Notifications Enabled!');
+                } else {
+                  try { localStorage.setItem('r_edu_notif_pill_dismissed_at', String(Date.now())); } catch (e) {}
+                }
+              }).catch(function () { pill.remove(); });
+            });
+          }
+        } catch (e) {}
+      }
+
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function () {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              registerSwBackgroundNotifSync();
+            } else {
+              setTimeout(maybeShowBrowserNotifPromptPill, 4500);
+            }
+          }).catch(function () {});
         });
       }
 
