@@ -14637,34 +14637,158 @@
               );
             }
 
-            // Build Compact Admin Summary Table at the top of Page 1 (tight height — details start right below on Page 1!)
-            const adminCountsMap = {};
-            rows.forEach(function (r) {
-              const nm = cleanStr(r.adminName || 'Admin');
-              if (!adminCountsMap[nm]) adminCountsMap[nm] = { name: nm, pdfs: 0, videos: 0, total: 0 };
-              if (r.uploadType === 'VIDEO') adminCountsMap[nm].videos++;
-              else adminCountsMap[nm].pdfs++;
-              adminCountsMap[nm].total++;
+            // Ensure fresh registered Admins list (for 0-upload admins + live streaks)
+            if (typeof fetchRegisteredUsers === 'function') {
+              try { await fetchRegisteredUsers(); } catch (e) {}
+            }
+
+            // Build Compact Admin Summary Table at the top of Page 1:
+            // - Lists ALL registered Admins (showing 0 if no uploads in selected period)
+            // - Shows each Admin's live Streak
+            // - Smart-merges case/surname variants (e.g. "ravi", "RAVI", "Ravi Siger") into ONE canonical Admin row
+            //   while the detailed table below keeps each upload's exact original Admin Name!
+            const normNameTokens = function (str) {
+              return String(str || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+            };
+            const firstTokenOf = function (str) {
+              const n = normNameTokens(str);
+              return n ? n.split(' ')[0] : '';
+            };
+
+            const regAdmins = (Array.isArray(registeredUsersList) ? registeredUsersList : [])
+              .filter(function (u) { return u && (u.role || 'Student') === 'Admin' && cleanStr(u.name) !== '-'; });
+
+            const firstTokenCounts = {};
+            regAdmins.forEach(function (u) {
+              const ft = firstTokenOf(u.name);
+              if (ft) firstTokenCounts[ft] = (firstTokenCounts[ft] || 0) + 1;
             });
-            const adminSummaryList = Object.keys(adminCountsMap)
-              .map(function (k) { return adminCountsMap[k]; })
-              .sort(function (a, b) { return b.total - a.total || a.name.localeCompare(b.name); });
+
+            const adminEntries = [];
+            const adminKeyToIdx = {};
+
+            // Seed ALL registered Admins first (with 0 uploads & live streak)
+            regAdmins.forEach(function (u) {
+              const dispName = cleanStr(u.name);
+              const fullKey = normNameTokens(dispName);
+              if (!fullKey || adminKeyToIdx[fullKey] !== undefined) return;
+              const streakVal = (typeof getUserCurrentStreakNum === 'function') ? getUserCurrentStreakNum(u) : 0;
+              adminKeyToIdx[fullKey] = adminEntries.length;
+              adminEntries.push({
+                name: dispName,
+                fullKey: fullKey,
+                firstTok: firstTokenOf(dispName),
+                streak: streakVal,
+                isRegisteredAdmin: true,
+                pdfs: 0,
+                videos: 0,
+                total: 0
+              });
+            });
+
+            const resolveCanonicalAdminIdx = function (rawName) {
+              const disp = cleanStr(rawName);
+              const nFull = normNameTokens(disp);
+              if (!nFull || disp === '-') return -1;
+              // 1. Exact case-insensitive match
+              if (adminKeyToIdx[nFull] !== undefined) return adminKeyToIdx[nFull];
+              const nFirst = firstTokenOf(disp);
+              // 2. Match against registered admins by unique first name or prefix/contains
+              for (let i = 0; i < adminEntries.length; i++) {
+                const a = adminEntries[i];
+                if (a.fullKey.indexOf(nFull) === 0 || nFull.indexOf(a.fullKey) === 0) return i;
+              }
+              if (nFirst && nFirst.length >= 3) {
+                for (let i = 0; i < adminEntries.length; i++) {
+                  const a = adminEntries[i];
+                  if (a.firstTok === nFirst && (firstTokenCounts[nFirst] || 0) <= 1) return i;
+                }
+              }
+              // 3. Otherwise match any already-added non-registered uploader by same first token / normalized name
+              for (let i = 0; i < adminEntries.length; i++) {
+                const a = adminEntries[i];
+                if (!a.isRegisteredAdmin && (a.fullKey === nFull || (nFirst && nFirst.length >= 3 && a.firstTok === nFirst))) return i;
+              }
+              return -1;
+            };
+
+            // Tally uploads into canonical Admin rows
+            rows.forEach(function (r) {
+              const rawNm = cleanStr(r.adminName || '');
+              let idx = resolveCanonicalAdminIdx(rawNm);
+              if (idx === -1) {
+                const fallbackName = (!rawNm || rawNm === '-') ? 'Unassigned / Other' : rawNm;
+                const fKey = normNameTokens(fallbackName) || 'unassigned';
+                if (adminKeyToIdx[fKey] !== undefined) {
+                  idx = adminKeyToIdx[fKey];
+                } else {
+                  idx = adminEntries.length;
+                  adminKeyToIdx[fKey] = idx;
+                  adminEntries.push({
+                    name: fallbackName,
+                    fullKey: fKey,
+                    firstTok: firstTokenOf(fallbackName),
+                    streak: null,
+                    isRegisteredAdmin: false,
+                    pdfs: 0,
+                    videos: 0,
+                    total: 0
+                  });
+                }
+              }
+              if (r.uploadType === 'VIDEO') adminEntries[idx].videos++;
+              else adminEntries[idx].pdfs++;
+              adminEntries[idx].total++;
+            });
+
+            // If Admin filtered by a single specific Admin, show only that matching Admin in summary; otherwise show ALL Admins
+            let adminSummaryList = adminEntries.slice();
+            if (activeFilter !== 'ALL') {
+              const matchedIdx = resolveCanonicalAdminIdx(activeFilter);
+              if (matchedIdx !== -1) {
+                adminSummaryList = [adminEntries[matchedIdx]];
+              } else {
+                adminSummaryList = adminSummaryList.filter(function (a) { return a.total > 0; });
+              }
+            }
+            adminSummaryList.sort(function (a, b) {
+              return b.total - a.total || ((b.streak || 0) - (a.streak || 0)) || a.name.localeCompare(b.name);
+            });
+
+            // Compute true Streak Rank (1ST / 2ND / 3RD / #N) across all registered Admins
+            const streakRankedAdmins = adminEntries
+              .filter(function (a) { return a.isRegisteredAdmin; })
+              .slice()
+              .sort(function (a, b) { return (b.streak || 0) - (a.streak || 0) || b.total - a.total || a.name.localeCompare(b.name); });
+            streakRankedAdmins.forEach(function (a, ri) { a.streakRank = ri + 1; });
+
             const periodShort = dateRange.active ? dateRange.periodLabel : 'All Dates';
             const showSplitCols = (activeType === 'ALL' && rows.some(function (r) { return r.uploadType === 'VIDEO'; }));
+            const fmtRankTag = function (rk) {
+              if (rk === 1) return '1ST';
+              if (rk === 2) return '2ND';
+              if (rk === 3) return '3RD';
+              return '#' + rk;
+            };
+            const fmtStreak = function (a) {
+              if (a.streak === null || a.streak === undefined) return '-';
+              const rTag = a.streakRank ? (fmtRankTag(a.streakRank) + ' | ') : '';
+              return rTag + a.streak + 'd';
+            };
             const summaryHead = showSplitCols
-              ? [['Admin Name', 'Date / Period', 'PDFs', 'Videos', 'Total Uploads']]
-              : [['Admin Name', 'Date / Period', activeType === 'VIDEO' ? 'Videos Uploaded' : 'PDFs Uploaded']];
+              ? [['Admin Name', 'Streak Rank', 'Date / Period', 'PDFs', 'Videos', 'Total']]
+              : [['Admin Name', 'Streak Rank', 'Date / Period', activeType === 'VIDEO' ? 'Videos Uploaded' : 'PDFs Uploaded']];
             const summaryBody = adminSummaryList.map(function (a) {
               return showSplitCols
-                ? [a.name, periodShort, String(a.pdfs), String(a.videos), String(a.total)]
-                : [a.name, periodShort, String(a.total)];
+                ? [a.name, fmtStreak(a), periodShort, String(a.pdfs), String(a.videos), String(a.total)]
+                : [a.name, fmtStreak(a), periodShort, String(a.total)];
             });
             if (summaryBody.length > 0) {
               const totPdfs = adminSummaryList.reduce(function (s, a) { return s + a.pdfs; }, 0);
               const totVids = adminSummaryList.reduce(function (s, a) { return s + a.videos; }, 0);
               summaryBody.push(showSplitCols
-                ? ['TOTAL', periodShort, String(totPdfs), String(totVids), String(rows.length)]
-                : ['TOTAL', periodShort, String(rows.length)]);
+                ? ['TOTAL', '-', periodShort, String(totPdfs), String(totVids), String(rows.length)]
+                : ['TOTAL', '-', periodShort, String(rows.length)]);
             }
 
             let detailStartY = hdrH + 14;
@@ -14672,23 +14796,35 @@
               doc.setTextColor(15, 23, 42);
               doc.setFontSize(9);
               doc.setFont(undefined, 'bold');
-              doc.text('Upload Summary', 32, hdrH + 16);
+              doc.text('Upload Summary (All Admins)', 32, hdrH + 16);
               doc.autoTable({
                 startY: hdrH + 21,
                 head: summaryHead,
                 body: summaryBody,
                 theme: 'grid',
-                headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold', fontSize: 8, cellPadding: 3.5 },
-                bodyStyles: { fontSize: 8, textColor: [30, 41, 59], cellPadding: 3.5 },
+                headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold', fontSize: 7.8, cellPadding: 3.2 },
+                bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 3.2 },
                 alternateRowStyles: { fillColor: [248, 250, 252] },
                 columnStyles: showSplitCols
-                  ? { 0: { fontStyle: 'bold' }, 2: { halign: 'center', cellWidth: 52 }, 3: { halign: 'center', cellWidth: 52 }, 4: { halign: 'center', fontStyle: 'bold', cellWidth: 72 } }
-                  : { 0: { fontStyle: 'bold' }, 2: { halign: 'center', fontStyle: 'bold', cellWidth: 92 } },
+                  ? { 0: { fontStyle: 'bold' }, 1: { halign: 'center', cellWidth: 66, fontStyle: 'bold' }, 3: { halign: 'center', cellWidth: 42 }, 4: { halign: 'center', cellWidth: 42 }, 5: { halign: 'center', fontStyle: 'bold', cellWidth: 46 } }
+                  : { 0: { fontStyle: 'bold' }, 1: { halign: 'center', cellWidth: 72, fontStyle: 'bold' }, 3: { halign: 'center', fontStyle: 'bold', cellWidth: 86 } },
                 didParseCell: function (data) {
                   if (data.section === 'body' && data.row.index === summaryBody.length - 1) {
                     data.cell.styles.fillColor = [236, 253, 245];
                     data.cell.styles.textColor = [4, 120, 87];
                     data.cell.styles.fontStyle = 'bold';
+                  } else if (data.section === 'body' && data.column.index === 1) {
+                    const aRow = adminSummaryList[data.row.index];
+                    if (aRow && aRow.streakRank === 1) {
+                      data.cell.styles.fillColor = [254, 243, 199];
+                      data.cell.styles.textColor = [180, 83, 9];
+                    } else if (aRow && aRow.streakRank === 2) {
+                      data.cell.styles.fillColor = [241, 245, 249];
+                      data.cell.styles.textColor = [71, 85, 105];
+                    } else if (aRow && aRow.streakRank === 3) {
+                      data.cell.styles.fillColor = [255, 237, 213];
+                      data.cell.styles.textColor = [154, 52, 18];
+                    }
                   }
                 },
                 margin: { left: 32, right: 32 }
@@ -18078,6 +18214,23 @@
         const fSuffix = fKey === 'all' ? '' : (' - ' + filterTitle.replace(/[^a-zA-Z0-9 +()-]/g, ''));
         const fileName = (isAdminTab ? 'DR_Education - Admin Report' : 'DR_Education - Student Report') + fSuffix + ' (' + dateStamp + ').pdf';
 
+        // Compute true Streak Rank (1ST / 2ND / 3RD / #N) across ALL users in this role tab
+        const _streakSortedTab = tabAll.slice().sort(function (a, b) {
+          return getUserCurrentStreakNum(b) - getUserCurrentStreakNum(a) ||
+            (Number(b.totalUsageSec || 0) - Number(a.totalUsageSec || 0)) ||
+            String(a.name || '').localeCompare(String(b.name || ''));
+        });
+        const getUserStreakRank = function (userObj) {
+          const idx = _streakSortedTab.indexOf(userObj);
+          return idx >= 0 ? (idx + 1) : (_streakSortedTab.length || 1);
+        };
+        const formatStreakRankLabel = function (rk) {
+          if (rk === 1) return '1ST';
+          if (rk === 2) return '2ND';
+          if (rk === 3) return '3RD';
+          return '#' + rk;
+        };
+
         if (window.jspdf && window.jspdf.jsPDF) {
           // === SINGLE-USER COMPLETE DETAILED REPORT (ZERO TRUNCATION!) ===
           if (rows.length === 1) {
@@ -18108,10 +18261,26 @@
               doc.setFont(undefined, 'bold');
               doc.text((isAdminTab ? 'DR.Education - Admin Detailed Report: ' : 'DR.Education - Student Detailed Report: ') + uName, 28, 28);
 
+              const hdrStreak = getUserCurrentStreakNum(u);
+              const hdrStreakRank = getUserStreakRank(u);
+              const hdrRankTag = formatStreakRankLabel(hdrStreakRank);
               doc.setFontSize(9);
               doc.setFont(undefined, 'normal');
-              const subMeta = (u.role || 'Student') + (uAddr ? ('  |  ' + uAddr) : '') + '  |  Last Active: ' + (u.lastActiveAt ? cleanStr(formatDateTime(u.lastActiveAt)) : '-');
+              const subMeta = (u.role || 'Student') + (uAddr ? ('  |  ' + uAddr) : '') + '  |  Streak: ' + hdrStreak + (hdrStreak === 1 ? ' Day' : ' Days') + ' (Rank ' + hdrRankTag + '/' + Math.max(1, _streakSortedTab.length) + ')  |  Last: ' + (u.lastActiveAt ? cleanStr(formatDateTime(u.lastActiveAt)) : '-');
               doc.text(subMeta, 28, 44);
+
+              // Top-right Gold / Silver / Bronze / #N Streak Rank Pill Badge
+              const rkPillTxt = hdrRankTag + '  |  ' + hdrStreak + 'd STREAK';
+              doc.setFontSize(7.5);
+              doc.setFont(undefined, 'bold');
+              const rkPillW = Math.min(155, Math.max(82, doc.getTextWidth(rkPillTxt) + 18));
+              const rkBg = hdrStreakRank === 1 ? [245, 158, 11] : (hdrStreakRank === 2 ? [100, 116, 139] : (hdrStreakRank === 3 ? [180, 83, 9] : [255, 255, 255]));
+              const rkTc = hdrStreakRank <= 3 ? [255, 255, 255] : hdrRgb;
+              doc.setFillColor(rkBg[0], rkBg[1], rkBg[2]);
+              doc.roundedRect(pageW - 28 - rkPillW, 14, rkPillW, 19, 9, 9, 'F');
+              doc.setTextColor(rkTc[0], rkTc[1], rkTc[2]);
+              doc.text(rkPillTxt, pageW - 28 - rkPillW / 2, 26.2, { align: 'center' });
+              doc.setTextColor(255, 255, 255);
 
               if (dateRange.active) {
                 doc.setFontSize(9.5);
@@ -18167,7 +18336,7 @@
               const kpis = [
                 { label: dateRange.active ? 'PERIOD USAGE' : 'TOTAL USAGE', val: formatDurationShort(totalSec), bg: [236, 253, 245], bd: [167, 243, 208], tc: [4, 120, 87] },
                 { label: 'ACTIVE DAYS', val: String(daily.length) + (daily.length === 1 ? ' Day' : ' Days'), bg: [239, 246, 255], bd: [191, 219, 254], tc: [29, 78, 216] },
-                { label: 'LOGINS / STREAK', val: (u.loginCount || 1) + '  /  ' + streakNum + 'd', bg: [255, 251, 235], bd: [253, 230, 138], tc: [180, 83, 9] },
+                { label: 'STREAK & RANK', val: streakNum + 'd (' + hdrRankTag + ')', bg: [255, 251, 235], bd: [253, 230, 138], tc: [180, 83, 9] },
                 { label: 'ACTIVITY / AI', val: (pdfLogs.length + testLogs.length + videoLogs.length) + '  /  AI ' + Number(u.aiTutorCount || 0) + 'x', bg: [245, 243, 255], bd: [221, 214, 254], tc: [109, 40, 217] }
               ];
               const cardGap = 8;
@@ -18425,9 +18594,11 @@
               const todayObj = buildDailyUsageSummary(u).find(function (d) { return d.dateKey === todayKey; });
               const todaySec = todayObj ? (Number(todayObj.totalSec) || 0) : 0;
               const streakNum = getUserCurrentStreakNum(u);
+              const streakRank = getUserStreakRank(u);
+              const streakRankTag = formatStreakRankLabel(streakRank);
               const isInactive = isUserInactive7Days(u, nowMs);
               const isTodayAct = isUserActiveToday(u, todayKey);
-              rowMeta.push({ idx: idx, streak: streakNum, isInactive: isInactive, isToday: isTodayAct });
+              rowMeta.push({ idx: idx, streak: streakNum, streakRank: streakRank, streakRankTag: streakRankTag, isInactive: isInactive, isToday: isTodayAct });
 
               // Col 1: Rank / # (top 3 medals drawn cleanly via didDrawCell)
               const rankCell = (isRankMode && idx < 3) ? '' : String(idx + 1);
@@ -18437,10 +18608,12 @@
               const addrStr = cleanStr([u.city, u.district, u.state].filter(Boolean).join(', '));
               const userCell = nm + (addrStr ? ('\n' + addrStr) : '') + '\n ';
 
-              // Col 3: Usage & Logins (strictly selected-period total when dateRange is active!)
+              // Col 3: Usage, Streak Rank & Logins (Streak + Rank ALWAYS visible in every report!)
               const lastStr = u.lastActiveAt ? formatDateTime(u.lastActiveAt) : '-';
+              const streakText = streakNum + (streakNum === 1 ? ' Day' : ' Days') + ' (' + streakRankTag + ')';
               const usageCell = (dateRange.active ? ('Period Total: ' + formatDurationShort(totalSec)) : ('Total: ' + formatDurationShort(totalSec))) +
                 (dateRange.active ? ('\nActive Days: ' + daily.length) : ('\nToday: ' + formatDurationShort(todaySec))) +
+                '\nStreak: ' + streakText +
                 '\nLogins: ' + (u.loginCount || 1) +
                 '\nLast: ' + cleanStr(lastStr);
 
@@ -18537,40 +18710,40 @@
                     doc.text(c.lbl, bx + bw / 2, by + 9, { align: 'center' });
                   }
 
-                  // Draw crisp Streak / Inactive / Active badge pill inside User column
+                  // Draw crisp Streak Rank Badge Pill (1ST / 2ND / 3RD Gold/Silver/Bronze OR #N + Streak) inside User column
                   if (data.column.index === 1) {
                     const bx = data.cell.x + 5;
                     const by = data.cell.y + data.cell.height - 16.5;
-                    if (meta.isInactive) {
+                    const rk = meta.streakRank || (meta.idx + 1);
+                    const rkTag = meta.streakRankTag || ('#' + rk);
+                    const sLbl = rkTag + ' | ' + meta.streak + 'd Streak';
+                    doc.setFontSize(6.1);
+                    doc.setFont(undefined, 'bold');
+                    const sw = Math.min(96, Math.max(54, doc.getTextWidth(sLbl) + 12));
+                    if (rk === 1) {
+                      doc.setFillColor(245, 158, 11);
+                      doc.setDrawColor(217, 119, 6);
+                      doc.setTextColor(255, 255, 255);
+                    } else if (rk === 2) {
+                      doc.setFillColor(100, 116, 139);
+                      doc.setDrawColor(71, 85, 105);
+                      doc.setTextColor(255, 255, 255);
+                    } else if (rk === 3) {
+                      doc.setFillColor(180, 83, 9);
+                      doc.setDrawColor(146, 64, 14);
+                      doc.setTextColor(255, 255, 255);
+                    } else if (meta.isInactive) {
                       doc.setFillColor(255, 228, 230);
                       doc.setDrawColor(253, 164, 175);
-                      doc.setLineWidth(0.5);
-                      doc.roundedRect(bx, by, 48, 11.5, 4, 4, 'FD');
                       doc.setTextColor(190, 18, 60);
-                      doc.setFontSize(6.1);
-                      doc.setFont(undefined, 'bold');
-                      doc.text('INACTIVE 7d+', bx + 24, by + 7.9, { align: 'center' });
-                    } else if (meta.streak > 0) {
-                      const sLbl = meta.streak + (meta.streak === 1 ? 'd Streak' : 'd Streak');
-                      const sw = Math.max(42, doc.getTextWidth(sLbl) + 12);
+                    } else {
                       doc.setFillColor(254, 243, 199);
                       doc.setDrawColor(252, 211, 77);
-                      doc.setLineWidth(0.5);
-                      doc.roundedRect(bx, by, sw, 11.5, 4, 4, 'FD');
-                      doc.setTextColor(180, 83, 9);
-                      doc.setFontSize(6.2);
-                      doc.setFont(undefined, 'bold');
-                      doc.text(sLbl, bx + sw / 2, by + 7.9, { align: 'center' });
-                    } else if (meta.isToday) {
-                      doc.setFillColor(209, 250, 229);
-                      doc.setDrawColor(110, 231, 183);
-                      doc.setLineWidth(0.5);
-                      doc.roundedRect(bx, by, 42, 11.5, 4, 4, 'FD');
-                      doc.setTextColor(4, 120, 87);
-                      doc.setFontSize(6.1);
-                      doc.setFont(undefined, 'bold');
-                      doc.text('ACTIVE', bx + 21, by + 7.9, { align: 'center' });
+                      doc.setTextColor(146, 64, 14);
                     }
+                    doc.setLineWidth(0.5);
+                    doc.roundedRect(bx, by, sw, 11.5, 4, 4, 'FD');
+                    doc.text(sLbl, bx + sw / 2, by + 7.9, { align: 'center' });
                   }
                 },
                 didDrawPage: function () {
