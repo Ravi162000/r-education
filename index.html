@@ -1542,11 +1542,24 @@
           <select id="reportAdminFilter" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
             <option value="ALL">All Admins</option>
           </select>
+          <select id="reportDateRangeSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="last7">Last 7 Days (Last Week)</option>
+            <option value="last30">Last 30 Days</option>
+            <option value="custom">Custom Date Range</option>
+          </select>
         </div>
         <button id="btnExportReportCsv" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
           <span>Generate Upload Report PDF</span>
         </button>
+      </div>
+      <div id="reportCustomDateWrap" class="hidden flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs shrink-0">
+        <span class="font-bold text-emerald-900">From:</span>
+        <input id="reportDateFrom" type="date" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <span class="font-bold text-emerald-900">To:</span>
+        <input id="reportDateTo" type="date" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       </div>
 
       <!-- Excel-Style Spreadsheet Grid -->
@@ -1723,7 +1736,7 @@
 
   <!-- Rename / Edit PDF Modal (Admin Only) -->
   <div id="renamePdfModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in">
       <div class="flex items-center justify-between gap-2">
         <h3 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
           <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 inline-flex items-center justify-center shrink-0">
@@ -1757,6 +1770,60 @@
           <button id="btnConfirmRenamePdf" type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Save Changes</button>
         </div>
       </form>
+
+      <!-- Append / Continue Next PDF Section (Seamless Multi-Month Continuation) -->
+      <div class="border-t border-slate-200 pt-3.5 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="text-xs font-extrabold text-emerald-800 flex items-center gap-1.5">
+            <span>&#10133;</span> Append / Continue Next PDF
+          </h4>
+          <span id="appendPdfPartsBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">0 Parts Added</span>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-snug">Agle month ya aage ke pages isi PDF me jodein. Students ko bilkul ek hi continuous PDF dikhegi aur purane pages dobara download nahi honge.</p>
+        <div id="appendPdfPartsList" class="hidden space-y-1.5 max-h-28 overflow-y-auto"></div>
+        <div class="space-y-2 bg-emerald-50/50 border border-emerald-200/80 rounded-xl p-2.5">
+          <input id="appendPdfLabelInput" type="text" maxlength="40" placeholder="Part label (optional, e.g. Aug 2026)" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <input id="appendPdfFileInput" type="file" accept="application/pdf,.pdf" class="w-full text-[11px] text-slate-700 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-700" />
+          <div class="text-[10px] text-slate-400 text-center font-bold">&mdash; OR paste Google Drive PDF Link (20 MB+) &mdash;</div>
+          <input id="appendPdfDriveInput" type="url" placeholder="https://drive.google.com/file/d/.../view" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div class="text-[10px] text-slate-400 text-center font-bold">&mdash; OR merge an already-uploaded PDF from App &mdash;</div>
+          <select id="appendExistingPdfSelect" class="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="">-- Select an existing App PDF to merge --</option>
+          </select>
+          <label id="appendRemoveSourceWrap" class="hidden flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer select-none pt-0.5">
+            <input id="appendRemoveSourcePdfChk" type="checkbox" checked class="w-3.5 h-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span>Remove separate PDF entry after merging</span>
+          </label>
+          <button id="btnAppendPdfPart" type="button" class="w-full py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition">Append / Merge into This PDF</button>
+          <div id="appendPdfStatus" class="hidden text-[11px] font-semibold text-emerald-800 text-center"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Merge Title Update Prompt Modal (Admin Only) -->
+  <div id="postMergeRenameModal" class="hidden fixed inset-0 z-[70] bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-fade-in">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 inline-flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 class="text-base font-extrabold text-slate-900 leading-tight">Update PDF Title?</h3>
+          <p id="postMergeRenameDesc" class="text-xs text-slate-600 mt-1 leading-relaxed">New pages have been merged into this PDF. Would you like to update its title?</p>
+        </div>
+      </div>
+      <div class="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-[11px] text-slate-600 leading-relaxed">
+        <strong class="text-slate-800">Example:</strong> If you added August Current Affairs to <em>&ldquo;Current Affairs (Jan&ndash;Jul)&rdquo;</em>, you can rename it to <em>&ldquo;Current Affairs (Jan&ndash;Aug)&rdquo;</em>. Otherwise, keep the current name.
+      </div>
+      <div>
+        <label for="postMergeTitleInput" class="block text-xs font-bold text-slate-700 mb-1">PDF Title</label>
+        <input id="postMergeTitleInput" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+      <div class="flex items-center gap-2.5 pt-1">
+        <button id="btnPostMergeKeepName" type="button" class="flex-1 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold transition">Keep Current Name</button>
+        <button id="btnPostMergeSaveTitle" type="button" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition">Update Title</button>
+      </div>
     </div>
   </div>
 
@@ -2990,9 +3057,9 @@
           <div class="w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"/></svg>
           </div>
-          <div class="min-w-0">
-            <h3 class="text-base sm:text-lg font-bold text-slate-900 truncate">Storage &amp; AI Limits</h3>
-            <p class="text-[11px] text-slate-500 truncate">Firebase 1/2+, GitHub CDN, R2 &amp; AI Models Daily Limits</p>
+          <div class="min-w-0 flex-1">
+            <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-tight break-words">Storage &amp; AI Limits</h3>
+            <p class="text-[11px] text-slate-500 leading-snug break-words">Firebase 1/2+, GitHub CDN, R2 &amp; AI Models Daily Limits</p>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
@@ -3039,7 +3106,7 @@
               <div id="stFbPoolSub" class="text-[10px] text-slate-400 mt-0.5">2-Server Pool (2 GB Free)</div>
             </div>
             <div class="bg-white rounded-lg p-2.5 border border-amber-100">
-              <div class="text-[11px] text-slate-500 font-semibold">Est. Read / Download Traffic</div>
+              <div class="text-[11px] text-slate-500 font-semibold">Actual Monthly Read (Live)</div>
               <div id="stFbReadTraffic" class="text-base font-extrabold text-indigo-700 mt-0.5">Calculating...</div>
               <div id="stFbReadCount" class="text-[10px] text-slate-400 mt-0.5">0 opens &bull; 0 downloads</div>
             </div>
@@ -3247,9 +3314,9 @@
           <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
           <input id="usersReportSearchInput" type="search" placeholder="Search by name, PDF, Test or Video title..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
-        <div id="usersReportFilterBar" class="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
+        <div id="usersReportFilterBar" class="flex flex-wrap items-center gap-2 w-full shrink-0">
           <label for="usersReportFilterSelect" class="sr-only">Filter Users</label>
-          <select id="usersReportFilterSelect" class="w-full sm:w-auto min-w-[175px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-xs">
+          <select id="usersReportFilterSelect" class="flex-1 min-w-[155px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-xs">
             <option value="all">All Users</option>
             <option value="today">Today Active</option>
             <option value="inactive">Inactive (7d+)</option>
@@ -3258,6 +3325,19 @@
             <option value="activity">&#128202; Most Active (PDF/Test/Video)</option>
             <option value="logins">&#128273; Most Logins</option>
           </select>
+          <select id="usersReportDateRangeSelect" class="flex-1 min-w-[155px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500 shadow-xs">
+            <option value="all">All Dates</option>
+            <option value="today">Today</option>
+            <option value="last7">Last 7 Days (Last Week)</option>
+            <option value="last30">Last 30 Days</option>
+            <option value="custom">Custom Date Range</option>
+          </select>
+        </div>
+        <div id="usersReportCustomDateWrap" class="hidden flex flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-sky-50/70 border border-sky-200 text-xs shrink-0">
+          <span class="font-bold text-sky-900">From:</span>
+          <input id="usersReportDateFrom" type="date" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          <span class="font-bold text-sky-900">To:</span>
+          <input id="usersReportDateTo" type="date" class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500" />
         </div>
       </div>
 
@@ -5277,14 +5357,21 @@
       function getGitHubPdfUsedBytes() {
         const seen = {};
         let used = 0;
-        (state.pdfs || []).forEach(function (p) {
-          if (!p || !p.remoteUrl) return;
-          const u = String(p.remoteUrl);
+        function addUrl(url, sizeLabel) {
+          if (!url) return;
+          const u = String(url);
           if (!/cdn\.jsdelivr\.net\/gh\/|raw\.githubusercontent\.com\/|github\.com\/.+\/pdfs\//i.test(u)) return;
           const canon = u.split('?')[0];
           if (seen[canon]) return;
           seen[canon] = true;
-          used += parseSizeLabelToBytes(p.sizeLabel) || 0;
+          used += parseSizeLabelToBytes(sizeLabel) || 0;
+        }
+        (state.pdfs || []).forEach(function (p) {
+          if (!p) return;
+          addUrl(p.remoteUrl, p.sizeLabel);
+          if (Array.isArray(p.extraParts)) {
+            p.extraParts.forEach(function (ep) { if (ep && ep.remoteUrl) addUrl(ep.remoteUrl, ep.sizeLabel); });
+          }
         });
         return used;
       }
@@ -5315,21 +5402,28 @@
         });
 
         const seenRemote = {};
-        (state.pdfs || []).forEach(function (p) {
-          if (!p || !p.remoteUrl || p.remoteUrl.indexOf('firebase_chunks=') === -1) return;
-          const canon = p.remoteUrl.split('?')[0];
+        function addFbUrl(url, sizeLabel, countAsPdf) {
+          if (!url || url.indexOf('firebase_chunks=') === -1) return;
+          const canon = url.split('?')[0];
           if (seenRemote[canon]) return;
           seenRemote[canon] = true;
           const matchedUrl = pool.find(function (u) { return canon.indexOf(u) === 0; });
           if (!matchedUrl || !byUrl[matchedUrl]) return;
-          let rawBytes = parseSizeLabelToBytes(p.sizeLabel);
+          let rawBytes = parseSizeLabelToBytes(sizeLabel);
           if (!rawBytes) {
-            const cm = p.remoteUrl.match(/firebase_chunks=(\d+)/);
+            const cm = url.match(/firebase_chunks=(\d+)/);
             rawBytes = cm ? (parseInt(cm[1], 10) * 375000) : (512 * 1024);
           }
           // Account for Base64 JSON overhead (~1.34x) in Firebase RTDB
           byUrl[matchedUrl].usedBytes += Math.round(rawBytes * 1.34);
-          byUrl[matchedUrl].count += 1;
+          if (countAsPdf) byUrl[matchedUrl].count += 1;
+        }
+        (state.pdfs || []).forEach(function (p) {
+          if (!p) return;
+          addFbUrl(p.remoteUrl, p.sizeLabel, true);
+          if (Array.isArray(p.extraParts)) {
+            p.extraParts.forEach(function (ep) { if (ep && ep.remoteUrl) addFbUrl(ep.remoteUrl, ep.sizeLabel, false); });
+          }
         });
 
         let totalUsed = 0;
@@ -5666,6 +5760,182 @@
           '</div>';
       }
 
+      // === Real Actual Firebase Monthly Read Tracking (Matches Firebase Console Network Billing!) ===
+      function getCurrentTrafficMonthKey() {
+        const d = new Date();
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+        return y + '-' + m;
+      }
+
+      function getFirebaseServerKeyForUrl(remoteUrl) {
+        const u = String(remoteUrl || '');
+        if (!u || !/firebaseio\.com/i.test(u)) return null;
+        const pool = [];
+        (Array.isArray(FIREBASE_STORAGE_POOL) ? FIREBASE_STORAGE_POOL : []).forEach(function (x) {
+          const c = String(x || '').replace(/\/+$/, '');
+          if (c && pool.indexOf(c) === -1) pool.push(c);
+        });
+        for (let i = 0; i < pool.length; i++) {
+          if (u.indexOf(pool[i]) !== -1) return 's' + (i + 1);
+        }
+        return 's1';
+      }
+
+      function recordActualFirebaseReadBytes(remoteUrl, wireBytes) {
+        try {
+          const bytesNum = Math.max(0, Math.round(Number(wireBytes || 0)));
+          if (!bytesNum) return;
+          const srvKey = getFirebaseServerKeyForUrl(remoteUrl);
+          if (!srvKey) return;
+          const cfg = getCloudConfig();
+          const primaryBase = String(cfg.firebaseUrl || '').replace(/\/+$/, '');
+          if (!primaryBase) return;
+          const monthKey = getCurrentTrafficMonthKey();
+          const url = primaryBase + '/r_edu_fb_traffic/' + encodeURIComponent(monthKey) + '/' + srvKey + '.json?print=silent';
+          fetch(url, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              bytes: { '.sv': { increment: bytesNum } },
+              fetches: { '.sv': { increment: 1 } },
+              updatedAt: Date.now()
+            })
+          }).catch(function () {});
+        } catch (e) {}
+      }
+
+      // === Zero-Redownload Hidden Pages & Seamless Multi-Part PDF Helpers ===
+      function getHiddenPagesSet(pdf) {
+        const set = {};
+        if (pdf && Array.isArray(pdf.hiddenPages)) {
+          pdf.hiddenPages.forEach(function (n) {
+            const num = parseInt(n, 10);
+            if (num >= 1) set[num] = true;
+          });
+        }
+        return set;
+      }
+
+      function findNearestVisiblePage(targetPage, totalPages, hiddenSet) {
+        const tot = Math.max(1, totalPages || 1);
+        const start = Math.max(1, Math.min(tot, parseInt(targetPage, 10) || 1));
+        if (!hiddenSet || !hiddenSet[start]) return start;
+        for (let p = start + 1; p <= tot; p++) {
+          if (!hiddenSet[p]) return p;
+        }
+        for (let p = start - 1; p >= 1; p--) {
+          if (!hiddenSet[p]) return p;
+        }
+        return start;
+      }
+
+      async function fetchOrLoadExtraPartBytes(pdfId, part, onStatus) {
+        if (!part || !part.id || !part.remoteUrl) return null;
+        const cacheKey = pdfId + '__part_' + part.id;
+        let partBytes = await loadPdfBytes(cacheKey);
+        if (partBytes && partBytes.byteLength > 0) return partBytes;
+        const expectedBytes = parseSizeLabelToBytes(part.sizeLabel || '');
+        const fid = (typeof extractGoogleDriveFileId === 'function') ? extractGoogleDriveFileId(part.remoteUrl) : null;
+        if (fid) {
+          try {
+            partBytes = await fetchGoogleDrivePdfBytes(fid, onStatus);
+          } catch (e) {}
+        }
+        if (!partBytes) {
+          partBytes = await downloadPdfFromRemoteUrl(part.remoteUrl, onStatus, expectedBytes);
+        }
+        if (partBytes && partBytes.byteLength > 0) {
+          try { await savePdfBytes(cacheKey, partBytes); } catch (e) {}
+        }
+        return partBytes;
+      }
+
+      async function assemblePdfWithExtraParts(pdf, baseBytes, onStatus) {
+        if (!pdf || !baseBytes || !Array.isArray(pdf.extraParts) || pdf.extraParts.length === 0) return baseBytes;
+        if (typeof window.PDFLib === 'undefined' || !window.PDFLib.PDFDocument) return baseBytes;
+        try {
+          const mergedDoc = await window.PDFLib.PDFDocument.load(baseBytes, { ignoreEncryption: true });
+          let appendedAny = false;
+          for (let i = 0; i < pdf.extraParts.length; i++) {
+            const part = pdf.extraParts[i];
+            if (!part || !part.id || !part.remoteUrl) continue;
+            const partBytes = await fetchOrLoadExtraPartBytes(pdf.id, part, function (prog) {
+              if (typeof onStatus === 'function') {
+                const lbl = 'Loading ' + (part.label || ('Part ' + (i + 2))) + '...';
+                if (prog && typeof prog === 'object') {
+                  onStatus(Object.assign({}, prog, { label: lbl }));
+                } else {
+                  onStatus({ label: lbl, percent: 50 });
+                }
+              }
+            });
+            if (!partBytes || !partBytes.byteLength) continue;
+            try {
+              const partDoc = await window.PDFLib.PDFDocument.load(partBytes, { ignoreEncryption: true });
+              const indices = partDoc.getPageIndices();
+              if (indices && indices.length > 0) {
+                const copied = await mergedDoc.copyPages(partDoc, indices);
+                copied.forEach(function (pg) { mergedDoc.addPage(pg); });
+                appendedAny = true;
+              }
+            } catch (mergePartErr) {
+              console.warn('Extra PDF part merge error:', mergePartErr);
+            }
+          }
+          if (!appendedAny) return baseBytes;
+          return new Uint8Array(await mergedDoc.save());
+        } catch (err) {
+          console.warn('assemblePdfWithExtraParts fallback:', err);
+          return baseBytes;
+        }
+      }
+
+      async function stripHiddenPagesFromBytes(bytes, hiddenPages) {
+        if (!bytes || !Array.isArray(hiddenPages) || hiddenPages.length === 0) return bytes;
+        if (typeof window.PDFLib === 'undefined' || !window.PDFLib.PDFDocument) return bytes;
+        try {
+          const doc = await window.PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+          const total = doc.getPageCount();
+          const desc = hiddenPages
+            .map(function (n) { return parseInt(n, 10); })
+            .filter(function (n) { return n >= 1 && n <= total; })
+            .sort(function (a, b) { return b - a; });
+          const uniqueDesc = desc.filter(function (v, idx) { return desc.indexOf(v) === idx; });
+          let removed = 0;
+          uniqueDesc.forEach(function (pNum) {
+            if (doc.getPageCount() > 1) {
+              doc.removePage(pNum - 1);
+              removed++;
+            }
+          });
+          if (!removed) return bytes;
+          return new Uint8Array(await doc.save());
+        } catch (err) {
+          console.warn('stripHiddenPagesFromBytes fallback:', err);
+          return bytes;
+        }
+      }
+
+      async function deleteExtraPartsFromCloudAndCache(pdf) {
+        if (!pdf || !Array.isArray(pdf.extraParts) || !pdf.extraParts.length) return;
+        for (let i = 0; i < pdf.extraParts.length; i++) {
+          const ep = pdf.extraParts[i];
+          if (!ep) continue;
+          if (ep.id) {
+            try { await deletePdfBytes(pdf.id + '__part_' + ep.id); } catch (e) {}
+          }
+          if (ep.remoteUrl && ep.remoteUrl.indexOf('firebase_chunks=') !== -1) {
+            try {
+              const fileNodeUrl = ep.remoteUrl.split('.json?firebase_chunks=')[0] + '.json';
+              await fetch(fileNodeUrl, { method: 'DELETE' });
+            } catch (e) {}
+          } else if (ep.remoteUrl) {
+            try { await deleteExternalPdfIfNeeded(ep.remoteUrl); } catch (e) {}
+          }
+        }
+      }
+
       // Download chunked or single-blob PDF from Firebase Realtime Database (with Play Store MB & % progress!)
       async function downloadPdfFromRemoteUrl(remoteUrl, onStatus, expectedBytes) {
         if (!remoteUrl) return null;
@@ -5704,6 +5974,8 @@
               });
             }
           }
+          // Track exact wire bytes read from Firebase RTDB (0 KB on cached re-opens!)
+          recordActualFirebaseReadBytes(remoteUrl, fullB64.length + (count * 64));
           if (typeof onStatus === 'function') {
             onStatus({ label: 'Opening HD Reader...', receivedBytes: downloadedBytes, totalBytes: downloadedBytes, percent: 100 });
           }
@@ -5717,7 +5989,10 @@
           const r = await fetch(remoteUrl.replace('?firebase_b64=1', ''));
           if (r.ok) {
             const j = await r.json();
-            if (j && j.data) return base64ToUint8(j.data);
+            if (j && j.data) {
+              recordActualFirebaseReadBytes(remoteUrl, j.data.length + 64);
+              return base64ToUint8(j.data);
+            }
           }
           return null;
         }
@@ -6070,12 +6345,23 @@
           nextPdfs.forEach(function (np) { if (np && np.id) remoteById[np.id] = np; });
           state.pdfs.forEach(function (oldPdf) {
             const np = remoteById[oldPdf.id];
-            if (np && ((oldPdf.remoteUrl && np.remoteUrl && oldPdf.remoteUrl !== np.remoteUrl) || (np.updatedAt && oldPdf.updatedAt !== np.updatedAt))) {
+            // Only wipe local IndexedDB cache if the actual base remoteUrl changed (NEVER wipe for hiddenPages or extraParts!)
+            if (np && oldPdf.remoteUrl && np.remoteUrl && oldPdf.remoteUrl !== np.remoteUrl) {
               deletePdfBytes(oldPdf.id);
               if (state.memoryBlobs) delete state.memoryBlobs[oldPdf.id];
             }
+            if (np && Array.isArray(oldPdf.extraParts) && oldPdf.extraParts.length) {
+              const nextPartIds = {};
+              (Array.isArray(np.extraParts) ? np.extraParts : []).forEach(function (ep) { if (ep && ep.id) nextPartIds[ep.id] = true; });
+              oldPdf.extraParts.forEach(function (ep) {
+                if (ep && ep.id && !nextPartIds[ep.id]) deletePdfBytes(oldPdf.id + '__part_' + ep.id);
+              });
+            }
             if (!remoteIdSet[oldPdf.id]) {
               deletePdfBytes(oldPdf.id);
+              if (Array.isArray(oldPdf.extraParts)) {
+                oldPdf.extraParts.forEach(function (ep) { if (ep && ep.id) deletePdfBytes(oldPdf.id + '__part_' + ep.id); });
+              }
               if (readerState.currentItem && readerState.currentItem.id === oldPdf.id) {
                 document.getElementById('pdfReaderModal').classList.add('hidden');
                 readerState.pdfDoc = null;
@@ -7623,6 +7909,19 @@
 
           const chunkMatch = url.match(/\/r_edu_files\/[^/]+\/(file_[^/.?]+)/);
           if (chunkMatch && chunkMatch[1]) referencedFileIds[chunkMatch[1]] = true;
+          if (Array.isArray(p.extraParts)) {
+            p.extraParts.forEach(function (ep) {
+              if (!ep || !ep.remoteUrl) return;
+              const em = String(ep.remoteUrl).match(/\/r_edu_files\/[^/]+\/(file_[^/.?]+)/);
+              if (em && em[1]) referencedFileIds[em[1]] = true;
+              const epBytes = parseSizeLabelToBytes(ep.sizeLabel) || 0;
+              if (/firebaseio\.com/i.test(ep.remoteUrl)) {
+                fbUploadBytes += epBytes;
+              } else if (/drive\.google\.com|googleapis\.com\/drive/i.test(ep.remoteUrl)) {
+                gdTotalBytes += epBytes;
+              }
+            });
+          }
 
           if (/drive\.google\.com|googleapis\.com\/drive/i.test(url)) {
             gdPdfCount++;
@@ -7733,6 +8032,13 @@
               const u = String((p && p.remoteUrl) || '');
               const gm = u.match(/\/pdfs\/([^/?#]+\.pdf)/i);
               if (gm && gm[1]) liveGhNames[decodeURIComponent(gm[1]).toLowerCase()] = true;
+              if (p && Array.isArray(p.extraParts)) {
+                p.extraParts.forEach(function (ep) {
+                  const eu = String((ep && ep.remoteUrl) || '');
+                  const egm = eu.match(/\/pdfs\/([^/?#]+\.pdf)/i);
+                  if (egm && egm[1]) liveGhNames[decodeURIComponent(egm[1]).toLowerCase()] = true;
+                });
+              }
             });
             const ghListRes = await fetch('https://api.github.com/repos/Ravi162000/r-education/contents/pdfs?t=' + Date.now(), { cache: 'no-store' });
             if (ghListRes.ok) {
@@ -7774,9 +8080,33 @@
             const c = String(u || '').replace(/\/+$/, '');
             if (c && poolUrls.indexOf(c) === -1) poolUrls.push(c);
           });
+          // Fetch real actual monthly Firebase read traffic (network-only wire bytes; 0 KB on cached opens)
+          let actualFbTraffic = {};
+          try {
+            const cfgTr = getCloudConfig();
+            const trRes = await fetch(String(cfgTr.firebaseUrl || '').replace(/\/+$/, '') + '/r_edu_fb_traffic/' + encodeURIComponent(getCurrentTrafficMonthKey()) + '.json?t=' + Date.now(), { cache: 'no-store' });
+            if (trRes.ok) {
+              const trJson = await trRes.json();
+              if (trJson && typeof trJson === 'object') actualFbTraffic = trJson;
+            }
+          } catch (e) {}
+
           const fbPerNode = poolUrls.map(function (u, i) {
             const safeCap = (i === 0) ? FIREBASE_PRIMARY_PDF_CAP_BYTES : FIREBASE_SECONDARY_PDF_CAP_BYTES;
-            return { serverNum: i + 1, url: u, pdfs: 0, uploadBytes: 0, readBytes: 0, opens: 0, dls: 0, storageCap: safeCap, readCap: 10 * 1024 * 1024 * 1024 };
+            const sKey = 's' + (i + 1);
+            const liveRec = actualFbTraffic[sKey] || {};
+            return {
+              serverNum: i + 1,
+              url: u,
+              pdfs: 0,
+              uploadBytes: 0,
+              readBytes: Math.max(0, Number(liveRec.bytes || 0)),
+              netFetches: Math.max(0, Number(liveRec.fetches || 0)),
+              opens: 0,
+              dls: 0,
+              storageCap: safeCap,
+              readCap: 10 * 1024 * 1024 * 1024
+            };
           });
           let ghPdfs = 0, ghUploadBytes = 0, ghReadBytes = 0, ghOpens = 0, ghDls = 0;
           let r2Pdfs = 0, r2UploadBytes = 0, r2ReadBytes = 0, r2Opens = 0, r2Dls = 0;
@@ -7809,14 +8139,41 @@
                 fbPerNode[matched].uploadBytes += estBytes;
                 fbPerNode[matched].opens += opens;
                 fbPerNode[matched].dls += dls;
-                fbPerNode[matched].readBytes += trafficBytes;
               } else {
                 extDrivePdfs++;
                 extDriveOpens += opens;
                 extDriveDls += dls;
               }
             }
+            // Count any appended extraParts storage into the exact host where each part lives
+            if (Array.isArray(p.extraParts)) {
+              p.extraParts.forEach(function (ep) {
+                if (!ep || !ep.remoteUrl) return;
+                const eu = String(ep.remoteUrl);
+                const epBytes = parseSizeLabelToBytes(ep.sizeLabel) || 0;
+                if (/cdn\.jsdelivr\.net\/gh\/|raw\.githubusercontent\.com\/|github\.com\/.+\/pdfs\//i.test(eu)) {
+                  ghUploadBytes += epBytes;
+                } else if (/\/pdf\/(?:file_|pdf_)/i.test(eu)) {
+                  r2UploadBytes += epBytes;
+                } else {
+                  let ematch = -1;
+                  for (let fi = 0; fi < fbPerNode.length; fi++) {
+                    if (eu.indexOf(fbPerNode[fi].url) !== -1) { ematch = fi; break; }
+                  }
+                  if (ematch === -1 && /firebaseio\.com/i.test(eu)) ematch = 0;
+                  if (ematch >= 0 && fbPerNode[ematch]) fbPerNode[ematch].uploadBytes += epBytes;
+                }
+              });
+            }
           });
+
+          // Sync legacy Firebase summary card with real live network read bytes
+          const totalActualFbReadBytes = fbPerNode.reduce(function (s, n) { return s + n.readBytes; }, 0);
+          const totalActualFbFetches = fbPerNode.reduce(function (s, n) { return s + (n.netFetches || 0); }, 0);
+          const stFbReadEl = document.getElementById('stFbReadTraffic');
+          const stFbCntEl = document.getElementById('stFbReadCount');
+          if (stFbReadEl) stFbReadEl.textContent = formatBytesNice(totalActualFbReadBytes);
+          if (stFbCntEl) stFbCntEl.textContent = totalActualFbFetches + ' cloud fetches (0 KB on cached opens)';
 
           const totalCapBytes = fbPerNode.reduce(function (s, n) { return s + n.storageCap; }, 0) + ghSafeCap + (r2Pdfs > 0 ? r2FreeCap : 0);
           const totalUsedBytes = fbPerNode.reduce(function (s, n) { return s + n.uploadBytes; }, 0) + ghUploadBytes + r2UploadBytes;
@@ -7840,9 +8197,9 @@
               const rdLeft = Math.max(0, n.readCap - n.readBytes);
               const rdPct = Math.min(100, Math.max(n.readBytes > 0 ? 1 : 0, Math.round((n.readBytes / n.readCap) * 100)));
               return '<div class="rounded-xl border ' + (isLocked ? 'border-rose-300' : 'border-amber-200') + ' bg-white p-3 space-y-2">' +
-                '<div class="flex items-center justify-between gap-2">' +
-                  '<span class="font-extrabold text-amber-900 text-xs">Firebase Server ' + n.serverNum + (n.serverNum === 1 ? ' (Primary • 700 MB Safe Lock)' : ' (Storage • 850 MB Safe Lock)') + '</span>' +
-                  '<span class="px-2 py-0.5 rounded-full ' + (isLocked ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200') + ' border text-[10px] font-bold">' + n.pdfs + ' PDFs' + (isLocked ? ' • LOCKED' : '') + '</span>' +
+                '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+                  '<span class="font-extrabold text-amber-900 text-xs leading-snug break-words">Firebase Server ' + n.serverNum + (n.serverNum === 1 ? ' (Primary • 700 MB Safe Lock)' : ' (Storage • 850 MB Safe Lock)') + '</span>' +
+                  '<span class="px-2 py-0.5 rounded-full shrink-0 ' + (isLocked ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200') + ' border text-[10px] font-bold">' + n.pdfs + ' PDFs' + (isLocked ? ' • LOCKED' : '') + '</span>' +
                 '</div>' +
                 '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                   '<div class="p-2 rounded-lg bg-amber-50/60 border border-amber-100">' +
@@ -7852,9 +8209,9 @@
                     '<div class="w-full h-1.5 rounded-full bg-amber-100 overflow-hidden mt-1"><div class="h-full ' + (isLocked ? 'bg-rose-500' : 'bg-amber-500') + ' rounded-full" style="width:' + upPct + '%"></div></div>' +
                   '</div>' +
                   '<div class="p-2 rounded-lg bg-sky-50/60 border border-sky-100">' +
-                    '<div class="text-[10px] text-slate-500 font-semibold">Monthly Read / Download</div>' +
+                    '<div class="text-[10px] text-slate-500 font-semibold">Actual Monthly Read (Live)</div>' +
                     '<div class="text-xs font-extrabold text-sky-800 mt-0.5">' + formatBytesNice(n.readBytes) + ' / 10 GB</div>' +
-                    '<div class="text-[9.5px] text-slate-500">Left: <strong>' + formatBytesNice(rdLeft) + '</strong> &bull; Resets ' + nextResetTxt + '</div>' +
+                    '<div class="text-[9.5px] text-slate-500">Left: <strong>' + formatBytesNice(rdLeft) + '</strong> &bull; ' + (n.netFetches || 0) + ' fetches &bull; Resets ' + nextResetTxt + '</div>' +
                     '<div class="w-full h-1.5 rounded-full bg-sky-100 overflow-hidden mt-1"><div class="h-full bg-sky-500 rounded-full" style="width:' + rdPct + '%"></div></div>' +
                   '</div>' +
                 '</div>' +
@@ -7865,9 +8222,9 @@
             const ghLocked = ghUploadBytes >= ghSafeCap;
             const ghPct = Math.min(100, Math.max(ghUploadBytes > 0 ? 1 : 0, Math.round((ghUploadBytes / ghSafeCap) * 100)));
             const ghCard = '<div class="rounded-xl border ' + (ghLocked ? 'border-rose-300' : 'border-emerald-200') + ' bg-white p-3 space-y-2">' +
-              '<div class="flex items-center justify-between gap-2">' +
-                '<span class="font-extrabold text-emerald-900 text-xs">GitHub + jsDelivr CDN (Primary • 600 MB Safe Lock)</span>' +
-                '<span class="px-2 py-0.5 rounded-full ' + (ghLocked ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200') + ' border text-[10px] font-bold">' + ghPdfs + ' PDFs' + (ghLocked ? ' • LOCKED' : '') + '</span>' +
+              '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+                '<span class="font-extrabold text-emerald-900 text-xs leading-snug break-words">GitHub + jsDelivr CDN (Primary • 600 MB Safe Lock)</span>' +
+                '<span class="px-2 py-0.5 rounded-full shrink-0 ' + (ghLocked ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-800 border-emerald-200') + ' border text-[10px] font-bold">' + ghPdfs + ' PDFs' + (ghLocked ? ' • LOCKED' : '') + '</span>' +
               '</div>' +
               '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
                 '<div class="p-2 rounded-lg bg-emerald-50/60 border border-emerald-100">' +
@@ -8239,7 +8596,13 @@
 
       document.getElementById('btnCleanLocalOrphan').addEventListener('click', async function () {
         const liveIds = {};
-        (state.pdfs || []).forEach(function (p) { if (p && p.id) liveIds[p.id] = true; });
+        (state.pdfs || []).forEach(function (p) {
+          if (!p || !p.id) return;
+          liveIds[p.id] = true;
+          if (Array.isArray(p.extraParts)) {
+            p.extraParts.forEach(function (ep) { if (ep && ep.id) liveIds[p.id + '__part_' + ep.id] = true; });
+          }
+        });
         let removed = 0;
         try {
           const db = await openDb();
@@ -8334,6 +8697,7 @@
         if (bytes && bytes.byteLength > 4 && !(bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46)) {
           bytes = null;
         }
+        const wasAlreadyCachedBeforeOpen = !!(bytes && bytes.byteLength > 0);
         if (!bytes && pdf.inlineBase64) {
           try {
             bytes = base64ToUint8(pdf.inlineBase64);
@@ -8535,6 +8899,43 @@
           }
         }
 
+        // Seamlessly append any continuation parts (e.g. next months) — cached earlier parts use 0 KB network!
+        if (Array.isArray(pdf.extraParts) && pdf.extraParts.length > 0) {
+          let hasUncachedExtraPart = false;
+          for (let epi = 0; epi < pdf.extraParts.length; epi++) {
+            const ep = pdf.extraParts[epi];
+            if (ep && ep.id && ep.remoteUrl) {
+              const cachedEp = await loadPdfBytes(pdf.id + '__part_' + ep.id);
+              if (!cachedEp || !cachedEp.byteLength) { hasUncachedExtraPart = true; break; }
+            }
+          }
+          // Show compact English update popup ONLY when returning student has cached old PDF & new merged pages are downloading
+          const showUpdateNotice = wasAlreadyCachedBeforeOpen && hasUncachedExtraPart;
+          function renderExtraPartProgress(prog) {
+            const pObj = (prog && typeof prog === 'object') ? Object.assign({}, prog) : { label: 'Downloading update...', percent: 25 };
+            if (showUpdateNotice) {
+              pObj.label = 'Downloading new pages...';
+            }
+            renderPlayStoreDownloadCard(loading, pObj);
+            if (showUpdateNotice && loading) {
+              const existingBanner = loading.querySelector('#readerUpdateNoticePill');
+              if (!existingBanner) {
+                const pill = document.createElement('div');
+                pill.id = 'readerUpdateNoticePill';
+                pill.className = 'mb-3 px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-bold text-center shadow-sm';
+                pill.textContent = 'New pages added to this PDF — updating now';
+                loading.insertBefore(pill, loading.firstChild);
+              }
+            }
+          }
+          if (showUpdateNotice) {
+            renderExtraPartProgress({ label: 'Downloading new pages...', receivedBytes: 0, totalBytes: 0, percent: 5 });
+          }
+          bytes = await assemblePdfWithExtraParts(pdf, bytes, function (prog) {
+            if (hasUncachedExtraPart) renderExtraPartProgress(prog);
+          });
+        }
+
         // Always copy bytes so PDF.js worker transfer never detaches the cached ArrayBuffer
         const rawCopy = (bytes instanceof Uint8Array)
           ? new Uint8Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
@@ -8569,7 +8970,8 @@
 
             readerState.totalPages = readerState.pdfDoc.numPages;
             const savedPage = (state.readingProgress && state.readingProgress[pdf.id]) ? parseInt(state.readingProgress[pdf.id], 10) : 1;
-            const startPage = Math.max(1, Math.min(readerState.totalPages, isNaN(savedPage) ? 1 : savedPage));
+            const rawStart = Math.max(1, Math.min(readerState.totalPages, isNaN(savedPage) ? 1 : savedPage));
+            const startPage = findNearestVisiblePage(rawStart, readerState.totalPages, getHiddenPagesSet(pdf));
             loading.classList.add('hidden');
             if (wrapper) wrapper.classList.remove('hidden');
             await buildContinuousPdfPages(startPage);
@@ -8880,8 +9282,11 @@
 
         const dims = computeTargetPageDimensions();
         stack.innerHTML = '';
+        const hiddenSet = getHiddenPagesSet(readerState.currentItem);
+        startPage = findNearestVisiblePage(startPage, readerState.totalPages, hiddenSet);
 
         for (let i = 1; i <= readerState.totalPages; i++) {
+          if (hiddenSet[i]) continue;
           const slot = document.createElement('div');
           slot.className = 'pdf-page-slot relative bg-white shadow-2xl rounded-lg overflow-hidden shrink-0';
           slot.setAttribute('data-page-num', String(i));
@@ -8920,7 +9325,9 @@
         // Scroll directly to the resumed startPage & render it immediately
         scrollToPage(startPage, false);
         await renderSinglePageSlot(startPage);
-        if (startPage + 1 <= readerState.totalPages) renderSinglePageSlot(startPage + 1);
+        for (let nxt = startPage + 1; nxt <= readerState.totalPages; nxt++) {
+          if (!hiddenSet[nxt]) { renderSinglePageSlot(nxt); break; }
+        }
       }
 
       function scrollToPage(pageNum, smooth) {
@@ -10438,6 +10845,7 @@
           } else if (rp.remoteUrl) {
             await deleteExternalPdfIfNeeded(rp.remoteUrl);
           }
+          await deleteExtraPartsFromCloudAndCache(rp);
         }
 
         if (typeof deleteAdminReportRowsByPdfIds === 'function' && removedPdfs.length) {
@@ -10630,6 +11038,9 @@
           } catch (e) {}
         } else if (!stillReferenced && targetPdf && targetPdf.remoteUrl) {
           await deleteExternalPdfIfNeeded(targetPdf.remoteUrl);
+        }
+        if (!stillReferenced && targetPdf) {
+          await deleteExtraPartsFromCloudAndCache(targetPdf);
         }
         if (typeof deleteAdminReportRowsByPdfIds === 'function') {
           await deleteAdminReportRowsByPdfIds([id]);
@@ -10934,6 +11345,29 @@
       // === Rename / Edit PDF Anytime (Admin Mode Only) ===
       let renamingPdfId = null;
 
+      function renderAppendPdfPartsList(pdf) {
+        const badge = document.getElementById('appendPdfPartsBadge');
+        const listEl = document.getElementById('appendPdfPartsList');
+        const parts = (pdf && Array.isArray(pdf.extraParts)) ? pdf.extraParts : [];
+        if (badge) badge.textContent = parts.length + (parts.length === 1 ? ' Part Added' : ' Parts Added');
+        if (!listEl) return;
+        if (!parts.length) {
+          listEl.classList.add('hidden');
+          listEl.innerHTML = '';
+          return;
+        }
+        listEl.classList.remove('hidden');
+        listEl.innerHTML = parts.map(function (ep, idx) {
+          return '<div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px]">' +
+            '<div class="min-w-0 flex-1">' +
+              '<span class="font-bold text-slate-800">Part ' + (idx + 2) + ': ' + escapeHtml(ep.label || 'Continuation') + '</span>' +
+              '<span class="text-slate-400 ml-1.5">' + escapeHtml(ep.sizeLabel || '') + '</span>' +
+            '</div>' +
+            '<button type="button" data-remove-extra-part="' + escapeHtml(ep.id) + '" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-[10px] shrink-0">Remove</button>' +
+          '</div>';
+        }).join('');
+      }
+
       function openRenamePdfModal(pdf) {
         if (!state.isAdmin || !pdf) return;
         renamingPdfId = pdf.id;
@@ -10943,6 +11377,33 @@
         if (titleInp) titleInp.value = pdf.title || '';
         if (descInp) descInp.value = pdf.description || '';
         if (passInp) passInp.value = pdf.downloadPassword || '';
+        const lblInp = document.getElementById('appendPdfLabelInput');
+        const fileInp = document.getElementById('appendPdfFileInput');
+        const drvInp = document.getElementById('appendPdfDriveInput');
+        const selEl = document.getElementById('appendExistingPdfSelect');
+        const rmWrap = document.getElementById('appendRemoveSourceWrap');
+        const rmChk = document.getElementById('appendRemoveSourcePdfChk');
+        const stEl = document.getElementById('appendPdfStatus');
+        if (lblInp) lblInp.value = '';
+        if (fileInp) fileInp.value = '';
+        if (drvInp) drvInp.value = '';
+        if (rmChk) rmChk.checked = true;
+        if (rmWrap) rmWrap.classList.add('hidden');
+        if (selEl) {
+          const candidates = (state.pdfs || []).filter(function (x) {
+            return x && x.id && x.id !== pdf.id && !x.isPersonal && (x.remoteUrl || x.inlineBase64);
+          });
+          selEl.innerHTML = '<option value="">-- Select an existing App PDF to merge --</option>' +
+            candidates.map(function (c) {
+              const sObj = (state.subjects || []).find(function (s) { return s.id === c.subjectId; });
+              const subTxt = sObj ? (' [' + sObj.name + ']') : '';
+              const szTxt = c.sizeLabel ? (' • ' + c.sizeLabel) : '';
+              return '<option value="' + escapeHtml(c.id) + '">' + escapeHtml((c.title || 'Untitled') + subTxt + szTxt) + '</option>';
+            }).join('');
+          selEl.value = '';
+        }
+        if (stEl) { stEl.classList.add('hidden'); stEl.textContent = ''; }
+        renderAppendPdfPartsList(pdf);
         document.getElementById('renamePdfModal').classList.remove('hidden');
         if (titleInp) setTimeout(function () { titleInp.focus(); titleInp.select(); }, 40);
       }
@@ -10992,6 +11453,248 @@
           if (btn) { btn.disabled = false; btn.textContent = 'Save Changes'; }
         }
       });
+
+      // Append / Continue Next PDF handler (File upload <= 24 MB OR Google Drive link)
+      const appendPartsListEl = document.getElementById('appendPdfPartsList');
+      if (appendPartsListEl) {
+        appendPartsListEl.addEventListener('click', async function (ev) {
+          const rmBtn = ev.target && ev.target.closest ? ev.target.closest('[data-remove-extra-part]') : null;
+          if (!rmBtn || !state.isAdmin || !renamingPdfId) return;
+          const partId = rmBtn.getAttribute('data-remove-extra-part');
+          const target = state.pdfs.find(function (p) { return p.id === renamingPdfId; });
+          if (!target || !Array.isArray(target.extraParts)) return;
+          const ep = target.extraParts.find(function (x) { return x && x.id === partId; });
+          target.extraParts = target.extraParts.filter(function (x) { return x && x.id !== partId; });
+          if (ep) {
+            try { await deletePdfBytes(target.id + '__part_' + ep.id); } catch (e) {}
+            if (ep.remoteUrl && ep.remoteUrl.indexOf('firebase_chunks=') !== -1) {
+              try { await fetch(ep.remoteUrl.split('.json?firebase_chunks=')[0] + '.json', { method: 'DELETE' }); } catch (e) {}
+            } else if (ep.remoteUrl) {
+              try { await deleteExternalPdfIfNeeded(ep.remoteUrl); } catch (e) {}
+            }
+          }
+          safeSet(STORAGE_KEY_META, state.pdfs);
+          await pushCatalogToCloud();
+          renderAppendPdfPartsList(target);
+          renderAll();
+          showToast('Appended part removed!');
+        });
+      }
+
+      let _postMergeTargetPdfId = null;
+
+      function openPostMergeRenamePrompt(targetPdf) {
+        if (!targetPdf) return;
+        _postMergeTargetPdfId = targetPdf.id;
+        const modal = document.getElementById('postMergeRenameModal');
+        const descEl = document.getElementById('postMergeRenameDesc');
+        const titleInp = document.getElementById('postMergeTitleInput');
+        if (descEl) {
+          descEl.textContent = 'New pages have been merged into "' + (targetPdf.title || 'this PDF') + '". Would you like to update its title?';
+        }
+        if (titleInp) titleInp.value = targetPdf.title || '';
+        if (modal) modal.classList.remove('hidden');
+        if (titleInp) setTimeout(function () { titleInp.focus(); titleInp.select(); }, 50);
+      }
+
+      function closePostMergeRenamePrompt() {
+        _postMergeTargetPdfId = null;
+        const modal = document.getElementById('postMergeRenameModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      const btnPostMergeKeep = document.getElementById('btnPostMergeKeepName');
+      if (btnPostMergeKeep) {
+        btnPostMergeKeep.addEventListener('click', function () {
+          closePostMergeRenamePrompt();
+          showToast('Saved with current title');
+        });
+      }
+
+      const btnPostMergeSave = document.getElementById('btnPostMergeSaveTitle');
+      if (btnPostMergeSave) {
+        btnPostMergeSave.addEventListener('click', async function () {
+          if (!_postMergeTargetPdfId) { closePostMergeRenamePrompt(); return; }
+          const target = state.pdfs.find(function (p) { return p.id === _postMergeTargetPdfId; });
+          const titleInp = document.getElementById('postMergeTitleInput');
+          const nextTitle = titleInp ? (titleInp.value || '').trim() : '';
+          if (!target || !nextTitle) {
+            showToast('Please enter a valid PDF title');
+            return;
+          }
+          btnPostMergeSave.disabled = true;
+          btnPostMergeSave.textContent = 'Saving...';
+          try {
+            target.title = nextTitle;
+            const mainTitleInp = document.getElementById('renamePdfTitleInput');
+            if (mainTitleInp && renamingPdfId === target.id) mainTitleInp.value = nextTitle;
+            safeSet(STORAGE_KEY_META, state.pdfs);
+            await pushCatalogToCloud();
+            renderAll();
+            closePostMergeRenamePrompt();
+            showToast('PDF title updated!');
+          } finally {
+            btnPostMergeSave.disabled = false;
+            btnPostMergeSave.textContent = 'Update Title';
+          }
+        });
+      }
+
+      const appendSelEl = document.getElementById('appendExistingPdfSelect');
+      if (appendSelEl) {
+        appendSelEl.addEventListener('change', function () {
+          const rmWrap = document.getElementById('appendRemoveSourceWrap');
+          if (rmWrap) rmWrap.classList.toggle('hidden', !appendSelEl.value);
+        });
+      }
+
+      const btnAppendPdfPart = document.getElementById('btnAppendPdfPart');
+      if (btnAppendPdfPart) {
+        btnAppendPdfPart.addEventListener('click', async function () {
+          if (!state.isAdmin || !renamingPdfId) return;
+          const target = state.pdfs.find(function (p) { return p.id === renamingPdfId; });
+          if (!target) return;
+          const fileInp = document.getElementById('appendPdfFileInput');
+          const drvInp = document.getElementById('appendPdfDriveInput');
+          const selEl = document.getElementById('appendExistingPdfSelect');
+          const rmChk = document.getElementById('appendRemoveSourcePdfChk');
+          const lblInp = document.getElementById('appendPdfLabelInput');
+          const stEl = document.getElementById('appendPdfStatus');
+          const file = fileInp && fileInp.files && fileInp.files[0] ? fileInp.files[0] : null;
+          const driveLink = drvInp ? (drvInp.value || '').trim() : '';
+          const existingId = selEl ? (selEl.value || '').trim() : '';
+
+          if (!file && !driveLink && !existingId) {
+            showToast('Select a PDF file, paste a Drive link, or choose an existing App PDF');
+            return;
+          }
+          if (file && file.size > 24 * 1024 * 1024) {
+            showToast('Direct upload max 24 MB. Isse badi file ke liye Google Drive link paste karein.');
+            return;
+          }
+
+          btnAppendPdfPart.disabled = true;
+          btnAppendPdfPart.textContent = 'Merging...';
+          if (stEl) { stEl.classList.remove('hidden'); stEl.textContent = 'Preparing continuation PDF...'; }
+          try {
+            let defaultLabel = (lblInp && lblInp.value.trim()) ? lblInp.value.trim() : '';
+            const deletedIds = [];
+
+            if (existingId) {
+              const srcPdf = state.pdfs.find(function (p) { return p && p.id === existingId; });
+              if (!srcPdf) throw new Error('Selected PDF not found');
+              if (!Array.isArray(target.extraParts)) target.extraParts = [];
+              const partId = 'part_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+              if (srcPdf.remoteUrl) {
+                target.extraParts.push({
+                  id: partId,
+                  label: defaultLabel || srcPdf.title || ('Part ' + (target.extraParts.length + 2)),
+                  remoteUrl: srcPdf.remoteUrl,
+                  sizeLabel: srcPdf.sizeLabel || '',
+                  addedAt: Date.now()
+                });
+                // Carry over local cached bytes if available so Admin gets instant open
+                try {
+                  const cachedSrc = await loadPdfBytes(srcPdf.id);
+                  if (cachedSrc && cachedSrc.byteLength > 0) {
+                    await savePdfBytes(target.id + '__part_' + partId, cachedSrc);
+                  }
+                } catch (e) {}
+              } else if (srcPdf.inlineBase64) {
+                const rawBytes = base64ToUint8(srcPdf.inlineBase64);
+                const cloudInfo = await uploadPdfFileToCloudHost({ name: (srcPdf.title || 'part') + '.pdf' }, rawBytes, function (pct, remSec, msg) {
+                  if (stEl) stEl.textContent = (msg || 'Uploading...') + ' (' + pct + '%)';
+                });
+                target.extraParts.push({
+                  id: partId,
+                  label: defaultLabel || srcPdf.title || ('Part ' + (target.extraParts.length + 2)),
+                  remoteUrl: cloudInfo.remoteUrl,
+                  sizeLabel: formatSize(rawBytes.byteLength),
+                  addedAt: Date.now()
+                });
+                try { await savePdfBytes(target.id + '__part_' + partId, rawBytes); } catch (e) {}
+              } else {
+                throw new Error('Selected PDF has no cloud file URL');
+              }
+              // Also bring over any extraParts that the source PDF already had
+              if (Array.isArray(srcPdf.extraParts) && srcPdf.extraParts.length > 0) {
+                srcPdf.extraParts.forEach(function (ep) {
+                  if (ep && ep.remoteUrl) {
+                    target.extraParts.push({
+                      id: 'part_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                      label: ep.label || 'Continuation',
+                      remoteUrl: ep.remoteUrl,
+                      sizeLabel: ep.sizeLabel || '',
+                      addedAt: Date.now()
+                    });
+                  }
+                });
+              }
+              // Remove separate entry if checked (keep its cloud file intact since target now references it!)
+              if (!rmChk || rmChk.checked) {
+                state.pdfs = state.pdfs.filter(function (p) { return p && p.id !== srcPdf.id; });
+                deletedIds.push(srcPdf.id);
+              }
+            } else if (file) {
+              if (!defaultLabel) defaultLabel = file.name.replace(/\.pdf$/i, '').slice(0, 36);
+              const rawBuf = await file.arrayBuffer();
+              const rawBytes = new Uint8Array(rawBuf);
+              const partSizeLabel = formatSize(rawBytes.byteLength);
+              const cloudInfo = await uploadPdfFileToCloudHost(file, rawBytes, function (pct, remSec, msg) {
+                if (stEl) stEl.textContent = (msg || 'Uploading...') + ' (' + pct + '%)';
+              });
+              const partId = 'part_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+              try { await savePdfBytes(target.id + '__part_' + partId, rawBytes); } catch (e) {}
+              if (!Array.isArray(target.extraParts)) target.extraParts = [];
+              target.extraParts.push({
+                id: partId,
+                label: defaultLabel || ('Part ' + (target.extraParts.length + 2)),
+                remoteUrl: cloudInfo.remoteUrl,
+                sizeLabel: partSizeLabel,
+                addedAt: Date.now()
+              });
+            } else {
+              if (!/drive\.google\.com|https?:\/\//i.test(driveLink)) {
+                throw new Error('Please paste a valid Google Drive or PDF URL');
+              }
+              const partId = 'part_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+              if (!Array.isArray(target.extraParts)) target.extraParts = [];
+              target.extraParts.push({
+                id: partId,
+                label: defaultLabel || ('Part ' + (target.extraParts.length + 2)),
+                remoteUrl: driveLink,
+                sizeLabel: 'Cloud Link',
+                addedAt: Date.now()
+              });
+            }
+
+            if (stEl) stEl.textContent = 'Syncing to all student devices...';
+            safeSet(STORAGE_KEY_META, state.pdfs);
+            const synced = await pushCatalogToCloud(deletedIds.length ? { deletedPdfIds: deletedIds } : undefined);
+            if (fileInp) fileInp.value = '';
+            if (drvInp) drvInp.value = '';
+            if (lblInp) lblInp.value = '';
+            if (selEl) {
+              selEl.value = '';
+              const rmWrap = document.getElementById('appendRemoveSourceWrap');
+              if (rmWrap) rmWrap.classList.add('hidden');
+            }
+            renderAppendPdfPartsList(target);
+            renderAll();
+            if (stEl) stEl.textContent = synced ? 'Merged live! Students will continue seamlessly.' : 'Saved locally (check internet)';
+            showToast(synced ? 'PDF seamlessly merged!' : 'Merged locally (check internet)');
+            // Ask Admin in proper English if they want to update the PDF title (e.g. Jan-Jul -> Jan-Aug)
+            openPostMergeRenamePrompt(target);
+          } catch (err) {
+            console.error('Append PDF part error:', err);
+            if (stEl) stEl.textContent = 'Error: ' + (err && err.message ? err.message : 'Upload failed');
+            showToast('Merge failed: ' + (err && err.message ? err.message : 'check internet'));
+          } finally {
+            btnAppendPdfPart.disabled = false;
+            btnAppendPdfPart.textContent = 'Append / Merge into This PDF';
+          }
+        });
+      }
       document.getElementById('closeTransferPdfModal').addEventListener('click', closeTransferPdfModalUI);
       document.getElementById('cancelTransferPdfBtn').addEventListener('click', closeTransferPdfModalUI);
       document.getElementById('btnTransferPdfExistingTab').addEventListener('click', function () {
@@ -11258,8 +11961,10 @@
         if (!readerState.pdfDoc) return;
 
         const total = readerState.totalPages || 1;
+        const hiddenSet = getHiddenPagesSet(readerState.currentItem);
         const frag = document.createDocumentFragment();
         for (let p = 1; p <= total; p++) {
+          if (hiddenSet[p]) continue;
           const item = document.createElement('button');
           item.type = 'button';
           item.setAttribute('data-thumb-page', String(p));
@@ -11406,6 +12111,44 @@
           showToast('Valid page number likhein (1 se ' + total + ' ke beech)');
           return;
         }
+        // For Cloud PDFs: Zero-Redownload instant delete via pdf.hiddenPages (0 KB re-upload, 0 KB student re-download, resume page intact!)
+        if (!pdf.isPersonal) {
+          const existingHidden = Array.isArray(pdf.hiddenPages) ? pdf.hiddenPages.slice() : [];
+          const mergedHiddenSet = {};
+          existingHidden.forEach(function (n) { const v = parseInt(n, 10); if (v >= 1 && v <= total) mergedHiddenSet[v] = true; });
+          pagesDesc.forEach(function (n) { if (n >= 1 && n <= total) mergedHiddenSet[n] = true; });
+          const mergedHidden = Object.keys(mergedHiddenSet).map(function (k) { return parseInt(k, 10); }).sort(function (a, b) { return a - b; });
+          if (mergedHidden.length >= total) {
+            showToast('Kam se kam 1 page PDF me bacha rehna chahiye');
+            return;
+          }
+          const btn = document.getElementById('btnConfirmDeletePdfPage');
+          const stEl = document.getElementById('deletePdfPageStatus');
+          if (btn) { btn.disabled = true; btn.textContent = 'Syncing...'; }
+          if (stEl) { stEl.classList.remove('hidden'); stEl.textContent = 'Hiding page(s) instantly (Zero Redownload)...'; }
+          try {
+            const livePdf = state.pdfs.find(function (x) { return x.id === pdf.id; }) || pdf;
+            livePdf.hiddenPages = mergedHidden;
+            pdf.hiddenPages = mergedHidden;
+            safeSet(STORAGE_KEY_META, state.pdfs);
+            await pushCatalogToCloud();
+            const nextPage = findNearestVisiblePage(readerState.currentPage || 1, total, getHiddenPagesSet(livePdf));
+            closeDeletePdfPageModal();
+            await buildContinuousPdfPages(nextPage);
+            if (typeof buildReaderThumbnails === 'function') buildReaderThumbnails();
+            updatePageHud(nextPage);
+            renderAll();
+            showToast(pagesDesc.length + ' page(s) removed instantly (0 KB redownload)!');
+          } catch (err) {
+            console.error('Instant hide page error:', err);
+            if (stEl) stEl.textContent = 'Error: ' + (err && err.message ? err.message : 'Unable to sync');
+            showToast('Sync failed — check internet connection');
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Delete & Sync'; }
+          }
+          return;
+        }
+
         if (pagesDesc.length >= total) {
           showToast('Kam se kam 1 page PDF me bacha rehna chahiye');
           return;
@@ -11812,6 +12555,18 @@
             bytes = withCoverDl;
             try { await savePdfBytes(pdf.id, bytes); } catch (e) {}
           }
+        }
+
+        // Assemble any continuation parts (e.g. next months) & strip Admin-deleted hiddenPages cleanly on download
+        if (Array.isArray(pdf.extraParts) && pdf.extraParts.length > 0) {
+          bytes = await assemblePdfWithExtraParts(pdf, bytes, function (prog) {
+            if (prog && typeof prog === 'object') {
+              showDownloadProgressNotif(exactFileName, prog.percent || 50, prog.receivedBytes || 0, prog.totalBytes || expectedTotalBytes, false, false);
+            }
+          });
+        }
+        if (Array.isArray(pdf.hiddenPages) && pdf.hiddenPages.length > 0) {
+          bytes = await stripHiddenPagesFromBytes(bytes, pdf.hiddenPages);
         }
 
         // Student-only personal single-line stamp (Name + Address + DR.Education App) on every page
@@ -13581,6 +14336,69 @@
         return rows;
       }
 
+      // Shared Date Range Helper for Admin Upload Report & App Users Report
+      function formatDateKeyNiceShort(dateKey) {
+        if (!dateKey) return '';
+        const parts = String(dateKey).split('-').map(Number);
+        if (parts.length !== 3) return dateKey;
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+      }
+
+      function resolveReportDateRange(mode, fromVal, toVal) {
+        const m = String(mode || 'all');
+        if (m === 'all') {
+          return { active: false, mode: 'all', fromKey: null, toKey: null, fromMs: 0, toMs: Infinity, periodLabel: 'All Dates', fileTag: '' };
+        }
+        const now = new Date();
+        function toKey(dt) {
+          return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+        }
+        let fKey = toKey(now);
+        let tKey = toKey(now);
+        if (m === 'last7') {
+          const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+          fKey = toKey(d0);
+        } else if (m === 'last30') {
+          const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29);
+          fKey = toKey(d0);
+        } else if (m === 'custom') {
+          const fv = String(fromVal || '').trim();
+          const tv = String(toVal || '').trim();
+          if (!fv && !tv) {
+            return { active: false, mode: 'custom', fromKey: null, toKey: null, fromMs: 0, toMs: Infinity, periodLabel: 'All Dates', fileTag: '' };
+          }
+          fKey = fv || tv;
+          tKey = tv || fv;
+          if (fKey > tKey) { const tmp = fKey; fKey = tKey; tKey = tmp; }
+        }
+        const fp = fKey.split('-').map(Number);
+        const tp = tKey.split('-').map(Number);
+        const fromMs = new Date(fp[0], fp[1] - 1, fp[2], 0, 0, 0, 0).getTime();
+        const toMs = new Date(tp[0], tp[1] - 1, tp[2], 23, 59, 59, 999).getTime();
+        const periodLabel = (fKey === tKey)
+          ? formatDateKeyNiceShort(fKey)
+          : (formatDateKeyNiceShort(fKey) + ' to ' + formatDateKeyNiceShort(tKey));
+        const fSlug = fKey.split('-').reverse().join('-');
+        const tSlug = tKey.split('-').reverse().join('-');
+        const fileTag = (fKey === tKey) ? fSlug : (fSlug + '_to_' + tSlug);
+        return { active: true, mode: m, fromKey: fKey, toKey: tKey, fromMs: fromMs, toMs: toMs, periodLabel: periodLabel, fileTag: fileTag };
+      }
+
+      function getAdminReportActiveDateRange() {
+        const sel = document.getElementById('reportDateRangeSelect');
+        const fEl = document.getElementById('reportDateFrom');
+        const tEl = document.getElementById('reportDateTo');
+        return resolveReportDateRange(sel ? sel.value : 'all', fEl ? fEl.value : '', tEl ? tEl.value : '');
+      }
+
+      function getUsersReportActiveDateRange() {
+        const sel = document.getElementById('usersReportDateRangeSelect');
+        const fEl = document.getElementById('usersReportDateFrom');
+        const tEl = document.getElementById('usersReportDateTo');
+        return resolveReportDateRange(sel ? sel.value : 'all', fEl ? fEl.value : '', tEl ? tEl.value : '');
+      }
+
       function renderAdminReportSheet() {
         const tbody = document.getElementById('adminReportTableBody');
         const typeFilterEl = document.getElementById('reportTypeFilter');
@@ -13588,7 +14406,12 @@
         const totalBadge = document.getElementById('reportTotalBadge');
         if (!tbody) return;
 
-        const allRows = getCombinedAdminReportRows();
+        const dateRange = getAdminReportActiveDateRange();
+        const allRows = getCombinedAdminReportRows().filter(function (r) {
+          if (!dateRange.active) return true;
+          const ts = Number(r.uploadedAt || 0);
+          return ts >= dateRange.fromMs && ts <= dateRange.toMs;
+        });
         const activeType = typeFilterEl ? typeFilterEl.value : 'ALL';
         const typeRows = activeType === 'ALL'
           ? allRows
@@ -13665,6 +14488,26 @@
 
       document.getElementById('reportTypeFilter').addEventListener('change', renderAdminReportSheet);
       document.getElementById('reportAdminFilter').addEventListener('change', renderAdminReportSheet);
+      (function () {
+        const dSel = document.getElementById('reportDateRangeSelect');
+        const cWrap = document.getElementById('reportCustomDateWrap');
+        const dFrom = document.getElementById('reportDateFrom');
+        const dTo = document.getElementById('reportDateTo');
+        if (dSel) {
+          dSel.addEventListener('change', function () {
+            if (cWrap) cWrap.classList.toggle('hidden', dSel.value !== 'custom');
+            if (dSel.value === 'custom' && dFrom && dTo && !dFrom.value && !dTo.value) {
+              const now = new Date();
+              const wk = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+              dFrom.value = wk.getFullYear() + '-' + String(wk.getMonth() + 1).padStart(2, '0') + '-' + String(wk.getDate()).padStart(2, '0');
+              dTo.value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            }
+            renderAdminReportSheet();
+          });
+        }
+        if (dFrom) dFrom.addEventListener('change', renderAdminReportSheet);
+        if (dTo) dTo.addEventListener('change', renderAdminReportSheet);
+      })();
 
       function getTodayFileDateStamp() {
         const d = new Date();
@@ -13732,8 +14575,14 @@
         const activeType = typeEl ? typeEl.value : 'ALL';
         const filterEl = document.getElementById('reportAdminFilter');
         const activeFilter = filterEl ? filterEl.value : 'ALL';
+        const dateRange = getAdminReportActiveDateRange();
         const allRows = getCombinedAdminReportRows().filter(function (r) {
-          return activeType === 'ALL' || r.uploadType === activeType;
+          if (activeType !== 'ALL' && r.uploadType !== activeType) return false;
+          if (dateRange.active) {
+            const ts = Number(r.uploadedAt || 0);
+            if (ts < dateRange.fromMs || ts > dateRange.toMs) return false;
+          }
+          return true;
         });
         const rows = activeFilter === 'ALL'
           ? allRows
@@ -13743,7 +14592,8 @@
           return String(v || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim() || '-';
         };
 
-        const dateStamp = getTodayFileDateStamp();
+        const nowMs = Date.now();
+        const dateStamp = dateRange.active ? dateRange.fileTag : getTodayFileDateStamp();
         const typeTag = activeType === 'ALL' ? '' : (' [' + activeType + ']');
         const filterTag = activeFilter === 'ALL' ? '' : (' - ' + cleanStr(activeFilter));
         const fileName = 'DR_Education - Admin Upload Report' + typeTag + filterTag + ' (' + dateStamp + ').pdf';
@@ -13752,21 +14602,99 @@
         if (window.jspdf && window.jspdf.jsPDF) {
           try {
             const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+            const hdrH = dateRange.active ? 76 : 68;
             doc.setFillColor(15, 118, 110);
-            doc.rect(0, 0, 595, 68, 'F');
+            doc.rect(0, 0, 595, hdrH, 'F');
             doc.setTextColor(255, 255, 255);
             doc.setFontSize(17);
             doc.setFont(undefined, 'bold');
-            doc.text('DR.Education - Admin Upload Report', 32, 32);
-            doc.setFontSize(10);
-            doc.setFont(undefined, 'normal');
-            doc.text(
-              'Type: ' + activeType +
-              '  |  Admin: ' + (activeFilter === 'ALL' ? 'All' : cleanStr(activeFilter)) +
-              '  |  Total: ' + rows.length +
-              '  |  Generated: ' + formatDate(Date.now()),
-              32, 52
-            );
+            doc.text('DR.Education - Admin Upload Report', 32, 30);
+
+            if (dateRange.active) {
+              doc.setFontSize(10);
+              doc.setFont(undefined, 'bold');
+              doc.text(
+                'Report Period: ' + dateRange.periodLabel +
+                '  |  Type: ' + activeType +
+                '  |  Admin: ' + (activeFilter === 'ALL' ? 'All' : cleanStr(activeFilter)) +
+                '  |  Total: ' + rows.length,
+                32, 49
+              );
+              doc.setFontSize(7.8);
+              doc.setFont(undefined, 'normal');
+              doc.setTextColor(209, 250, 229);
+              doc.text('Downloaded: ' + formatDateTime(nowMs), 32, 64);
+              doc.setTextColor(255, 255, 255);
+            } else {
+              doc.setFontSize(9.5);
+              doc.setFont(undefined, 'normal');
+              doc.text(
+                'Type: ' + activeType +
+                '  |  Admin: ' + (activeFilter === 'ALL' ? 'All' : cleanStr(activeFilter)) +
+                '  |  Total: ' + rows.length +
+                '  |  Generated: ' + formatDateTime(nowMs),
+                32, 51
+              );
+            }
+
+            // Build Compact Admin Summary Table at the top of Page 1 (tight height — details start right below on Page 1!)
+            const adminCountsMap = {};
+            rows.forEach(function (r) {
+              const nm = cleanStr(r.adminName || 'Admin');
+              if (!adminCountsMap[nm]) adminCountsMap[nm] = { name: nm, pdfs: 0, videos: 0, total: 0 };
+              if (r.uploadType === 'VIDEO') adminCountsMap[nm].videos++;
+              else adminCountsMap[nm].pdfs++;
+              adminCountsMap[nm].total++;
+            });
+            const adminSummaryList = Object.keys(adminCountsMap)
+              .map(function (k) { return adminCountsMap[k]; })
+              .sort(function (a, b) { return b.total - a.total || a.name.localeCompare(b.name); });
+            const periodShort = dateRange.active ? dateRange.periodLabel : 'All Dates';
+            const showSplitCols = (activeType === 'ALL' && rows.some(function (r) { return r.uploadType === 'VIDEO'; }));
+            const summaryHead = showSplitCols
+              ? [['Admin Name', 'Date / Period', 'PDFs', 'Videos', 'Total Uploads']]
+              : [['Admin Name', 'Date / Period', activeType === 'VIDEO' ? 'Videos Uploaded' : 'PDFs Uploaded']];
+            const summaryBody = adminSummaryList.map(function (a) {
+              return showSplitCols
+                ? [a.name, periodShort, String(a.pdfs), String(a.videos), String(a.total)]
+                : [a.name, periodShort, String(a.total)];
+            });
+            if (summaryBody.length > 0) {
+              const totPdfs = adminSummaryList.reduce(function (s, a) { return s + a.pdfs; }, 0);
+              const totVids = adminSummaryList.reduce(function (s, a) { return s + a.videos; }, 0);
+              summaryBody.push(showSplitCols
+                ? ['TOTAL', periodShort, String(totPdfs), String(totVids), String(rows.length)]
+                : ['TOTAL', periodShort, String(rows.length)]);
+            }
+
+            let detailStartY = hdrH + 14;
+            if (typeof doc.autoTable === 'function' && summaryBody.length > 0) {
+              doc.setTextColor(15, 23, 42);
+              doc.setFontSize(9);
+              doc.setFont(undefined, 'bold');
+              doc.text('Upload Summary', 32, hdrH + 16);
+              doc.autoTable({
+                startY: hdrH + 21,
+                head: summaryHead,
+                body: summaryBody,
+                theme: 'grid',
+                headStyles: { fillColor: [30, 41, 59], textColor: 255, fontStyle: 'bold', fontSize: 8, cellPadding: 3.5 },
+                bodyStyles: { fontSize: 8, textColor: [30, 41, 59], cellPadding: 3.5 },
+                alternateRowStyles: { fillColor: [248, 250, 252] },
+                columnStyles: showSplitCols
+                  ? { 0: { fontStyle: 'bold' }, 2: { halign: 'center', cellWidth: 52 }, 3: { halign: 'center', cellWidth: 52 }, 4: { halign: 'center', fontStyle: 'bold', cellWidth: 72 } }
+                  : { 0: { fontStyle: 'bold' }, 2: { halign: 'center', fontStyle: 'bold', cellWidth: 92 } },
+                didParseCell: function (data) {
+                  if (data.section === 'body' && data.row.index === summaryBody.length - 1) {
+                    data.cell.styles.fillColor = [236, 253, 245];
+                    data.cell.styles.textColor = [4, 120, 87];
+                    data.cell.styles.fontStyle = 'bold';
+                  }
+                },
+                margin: { left: 32, right: 32 }
+              });
+              detailStartY = (doc.lastAutoTable && doc.lastAutoTable.finalY ? doc.lastAutoTable.finalY : (hdrH + 60)) + 12;
+            }
 
             const bodyData = rows.map(function (r, idx) {
               return [
@@ -13782,9 +14710,9 @@
 
             if (typeof doc.autoTable === 'function') {
               doc.autoTable({
-                startY: 84,
+                startY: detailStartY,
                 head: [['#', 'Type', 'Admin Name', 'Exam Name', 'Subject Name', 'Title / Saved Name', 'Date']],
-                body: bodyData.length ? bodyData : [['-', '-', '-', '-', 'No uploads recorded yet', '-', '-']],
+                body: bodyData.length ? bodyData : [['-', '-', '-', '-', 'No uploads recorded for this filter', '-', '-']],
                 theme: 'grid',
                 headStyles: { fillColor: [4, 120, 87], textColor: 255, fontStyle: 'bold', fontSize: 9 },
                 bodyStyles: { fontSize: 8.5, textColor: [30, 41, 59] },
@@ -13796,7 +14724,7 @@
                   3: { cellWidth: 68, fontStyle: 'bold' },
                   4: { cellWidth: 80 },
                   5: { cellWidth: 'auto' },
-                  5: { cellWidth: 68 }
+                  6: { cellWidth: 68 }
                 },
                 margin: { left: 32, right: 32 }
               });
@@ -16104,11 +17032,25 @@
         if (sel) sel.value = activeUsersReportFilter || 'all';
       }
 
+      function getUserRangeUsageInfo(u, dateRange) {
+        const allDaily = buildDailyUsageSummary(u);
+        if (!dateRange || !dateRange.active) {
+          const tot = Math.max(computeTotalUsageSec(u), allDaily.reduce(function (a, d) { return a + (Number(d.totalSec) || 0); }, 0));
+          return { daily: allDaily, totalSec: tot };
+        }
+        const filteredDaily = allDaily.filter(function (d) {
+          return d && d.dateKey && d.dateKey >= dateRange.fromKey && d.dateKey <= dateRange.toKey;
+        });
+        const tot = filteredDaily.reduce(function (a, d) { return a + (Number(d.totalSec) || 0); }, 0);
+        return { daily: filteredDaily, totalSec: tot };
+      }
+
       function getFilteredUsersReportRows() {
         const searchEl = document.getElementById('usersReportSearchInput');
         const q = searchEl ? searchEl.value.trim().toLowerCase() : '';
         const nowMs = Date.now();
         const todayKey = getLocalDateKey(nowMs);
+        const dateRange = getUsersReportActiveDateRange();
         const list = registeredUsersList.filter(function (u) {
           if ((u.role || 'Student') !== activeUsersReportTab) return false;
           if (activeUsersReportFilter === 'today' && !isUserActiveToday(u, todayKey)) return false;
@@ -16121,9 +17063,9 @@
           return hay.indexOf(q) !== -1;
         });
         if (activeUsersReportFilter === 'streak') {
-          list.sort(function (a, b) { return getUserCurrentStreakNum(b) - getUserCurrentStreakNum(a) || (Number(b.totalUsageSec || 0) - Number(a.totalUsageSec || 0)); });
+          list.sort(function (a, b) { return getUserCurrentStreakNum(b) - getUserCurrentStreakNum(a) || (getUserRangeUsageInfo(b, dateRange).totalSec - getUserRangeUsageInfo(a, dateRange).totalSec); });
         } else if (activeUsersReportFilter === 'usage') {
-          list.sort(function (a, b) { return Number(b.totalUsageSec || 0) - Number(a.totalUsageSec || 0); });
+          list.sort(function (a, b) { return getUserRangeUsageInfo(b, dateRange).totalSec - getUserRangeUsageInfo(a, dateRange).totalSec; });
         } else if (activeUsersReportFilter === 'activity') {
           list.sort(function (a, b) { return getUserTotalActivityNum(b) - getUserTotalActivityNum(a); });
         } else if (activeUsersReportFilter === 'logins') {
@@ -17093,6 +18035,27 @@
         });
       })();
 
+      (function () {
+        const dSel = document.getElementById('usersReportDateRangeSelect');
+        const cWrap = document.getElementById('usersReportCustomDateWrap');
+        const dFrom = document.getElementById('usersReportDateFrom');
+        const dTo = document.getElementById('usersReportDateTo');
+        if (dSel) {
+          dSel.addEventListener('change', function () {
+            if (cWrap) cWrap.classList.toggle('hidden', dSel.value !== 'custom');
+            if (dSel.value === 'custom' && dFrom && dTo && !dFrom.value && !dTo.value) {
+              const now = new Date();
+              const wk = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6);
+              dFrom.value = wk.getFullYear() + '-' + String(wk.getMonth() + 1).padStart(2, '0') + '-' + String(wk.getDate()).padStart(2, '0');
+              dTo.value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+            }
+            renderUsersReportTable();
+          });
+        }
+        if (dFrom) dFrom.addEventListener('change', renderUsersReportTable);
+        if (dTo) dTo.addEventListener('change', renderUsersReportTable);
+      })();
+
       document.getElementById('btnDownloadUsersReportPdf').addEventListener('click', async function () {
         const isAdminTab = activeUsersReportTab === 'Admin';
         const rows = getFilteredUsersReportRows();
@@ -17110,11 +18073,271 @@
         const filterTitle = filterLabelMap[fKey] || 'All Users';
         const isRankMode = (fKey === 'streak' || fKey === 'usage' || fKey === 'activity' || fKey === 'logins');
         const cleanStr = function (v) { return String(v || '').replace(/[^\x20-\x7E]/g, ' ').replace(/\s+/g, ' ').trim(); };
-        const dateStamp = getTodayFileDateStamp();
+        const dateRange = getUsersReportActiveDateRange();
+        const dateStamp = dateRange.active ? dateRange.fileTag : getTodayFileDateStamp();
         const fSuffix = fKey === 'all' ? '' : (' - ' + filterTitle.replace(/[^a-zA-Z0-9 +()-]/g, ''));
         const fileName = (isAdminTab ? 'DR_Education - Admin Report' : 'DR_Education - Student Report') + fSuffix + ' (' + dateStamp + ').pdf';
 
         if (window.jspdf && window.jspdf.jsPDF) {
+          // === SINGLE-USER COMPLETE DETAILED REPORT (ZERO TRUNCATION!) ===
+          if (rows.length === 1) {
+            try {
+              const u = rows[0];
+              const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
+              const pageW = 595.28;
+              const pageH = 841.89;
+              const nowMs = Date.now();
+              const todayKey = getLocalDateKey(nowMs);
+              const uName = cleanStr(u.name) || 'User';
+              const uAddr = cleanStr([u.city, u.district, u.state].filter(Boolean).join(', '));
+              const singleFileName = 'DR_Education - ' + uName + ' Complete Report (' + dateStamp + ').pdf';
+
+              const hdrRgb = isAdminTab ? [67, 56, 202] : [5, 150, 105];
+              const hdrDarkRgb = isAdminTab ? [49, 46, 129] : [4, 120, 87];
+              const subTblHead = isAdminTab ? [55, 48, 163] : [3, 105, 161];
+
+              // Top Banner
+              const hdrH = dateRange.active ? 84 : 76;
+              doc.setFillColor(hdrRgb[0], hdrRgb[1], hdrRgb[2]);
+              doc.rect(0, 0, pageW, hdrH, 'F');
+              doc.setFillColor(hdrDarkRgb[0], hdrDarkRgb[1], hdrDarkRgb[2]);
+              doc.rect(0, hdrH - 9, pageW, 9, 'F');
+
+              doc.setTextColor(255, 255, 255);
+              doc.setFontSize(16);
+              doc.setFont(undefined, 'bold');
+              doc.text((isAdminTab ? 'DR.Education - Admin Detailed Report: ' : 'DR.Education - Student Detailed Report: ') + uName, 28, 28);
+
+              doc.setFontSize(9);
+              doc.setFont(undefined, 'normal');
+              const subMeta = (u.role || 'Student') + (uAddr ? ('  |  ' + uAddr) : '') + '  |  Last Active: ' + (u.lastActiveAt ? cleanStr(formatDateTime(u.lastActiveAt)) : '-');
+              doc.text(subMeta, 28, 44);
+
+              if (dateRange.active) {
+                doc.setFontSize(9.5);
+                doc.setFont(undefined, 'bold');
+                doc.text('Report Period: ' + dateRange.periodLabel, 28, 59);
+                doc.setFontSize(7.5);
+                doc.setFont(undefined, 'normal');
+                doc.setTextColor(224, 242, 254);
+                doc.text('Downloaded: ' + formatDateTime(nowMs), 28, 70);
+                doc.setTextColor(255, 255, 255);
+              } else {
+                doc.setFontSize(9);
+                doc.setFont(undefined, 'normal');
+                doc.text('Period: All Dates   |   Generated: ' + formatDateTime(nowMs), 28, 59);
+              }
+
+              // Gather ALL date-filtered logs with ZERO truncation
+              const rangeInfo = getUserRangeUsageInfo(u, dateRange);
+              const daily = rangeInfo.daily;
+              const totalSec = rangeInfo.totalSec;
+              const streakNum = getUserCurrentStreakNum(u);
+
+              const inDateRangeTs = function (ts) {
+                if (!dateRange.active) return true;
+                const ms = Number(ts || 0);
+                if (!ms) return false;
+                const dk = getLocalDateKey(ms);
+                return dk >= dateRange.fromKey && dk <= dateRange.toKey;
+              };
+
+              const pdfLogs = dedupePdfLogs(u.pdfLogs).filter(function (lg) { return inDateRangeTs(lg.at); });
+              const rawTestLogs = Array.isArray(u.testLogs) ? u.testLogs.slice() : [];
+              if (u && u.dailyQuizScores && typeof u.dailyQuizScores === 'object') {
+                Object.keys(u.dailyQuizScores).forEach(function (dk) {
+                  const rec = u.dailyQuizScores[dk];
+                  if (!rec || typeof rec !== 'object' || Number(rec.answered || 0) <= 0) return;
+                  const dqId = 'daily_ca_quiz_' + dk;
+                  const scoreTxt = Number(rec.score || 0) + '/' + Number(rec.total || 10);
+                  const exIdx = rawTestLogs.findIndex(function (x) { return x && x.id === dqId; });
+                  if (exIdx >= 0) {
+                    if (!rawTestLogs[exIdx].s) rawTestLogs[exIdx].s = scoreTxt;
+                  } else {
+                    const parts = dk.split('-').map(Number);
+                    const fallbackMs = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0).getTime() : Date.now();
+                    rawTestLogs.push({ id: dqId, t: 'Daily CA Quiz (' + (rec.dateLabel || dk) + ')', s: scoreTxt, at: Number(rec.at || fallbackMs), cnt: 1 });
+                  }
+                });
+              }
+              const testLogs = dedupeCompactLogs(rawTestLogs, 500).filter(function (lg) { return inDateRangeTs(lg.at); });
+              const videoLogs = dedupeCompactLogs(u.videoLogs, 500).filter(function (lg) { return inDateRangeTs(lg.at); });
+
+              // 4-Card KPI Strip
+              const kpis = [
+                { label: dateRange.active ? 'PERIOD USAGE' : 'TOTAL USAGE', val: formatDurationShort(totalSec), bg: [236, 253, 245], bd: [167, 243, 208], tc: [4, 120, 87] },
+                { label: 'ACTIVE DAYS', val: String(daily.length) + (daily.length === 1 ? ' Day' : ' Days'), bg: [239, 246, 255], bd: [191, 219, 254], tc: [29, 78, 216] },
+                { label: 'LOGINS / STREAK', val: (u.loginCount || 1) + '  /  ' + streakNum + 'd', bg: [255, 251, 235], bd: [253, 230, 138], tc: [180, 83, 9] },
+                { label: 'ACTIVITY / AI', val: (pdfLogs.length + testLogs.length + videoLogs.length) + '  /  AI ' + Number(u.aiTutorCount || 0) + 'x', bg: [245, 243, 255], bd: [221, 214, 254], tc: [109, 40, 217] }
+              ];
+              const cardGap = 8;
+              const cardW = (pageW - 56 - cardGap * 3) / 4;
+              const kpiY = hdrH + 10;
+              kpis.forEach(function (k, ki) {
+                const cx = 28 + ki * (cardW + cardGap);
+                doc.setFillColor(k.bg[0], k.bg[1], k.bg[2]);
+                doc.setDrawColor(k.bd[0], k.bd[1], k.bd[2]);
+                doc.setLineWidth(0.7);
+                doc.roundedRect(cx, kpiY, cardW, 38, 6, 6, 'FD');
+                doc.setTextColor(100, 116, 139);
+                doc.setFontSize(6.8);
+                doc.setFont(undefined, 'bold');
+                doc.text(k.label, cx + 9, kpiY + 13);
+                doc.setTextColor(k.tc[0], k.tc[1], k.tc[2]);
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'bold');
+                doc.text(k.val, cx + 9, kpiY + 30);
+              });
+
+              let curY = kpiY + 52;
+              const ensureSpace = function (minNeed) {
+                if (curY + minNeed > pageH - 42) {
+                  doc.addPage();
+                  curY = 34;
+                }
+              };
+              const drawSecHeading = function (titleTxt) {
+                ensureSpace(44);
+                doc.setTextColor(15, 23, 42);
+                doc.setFontSize(10.5);
+                doc.setFont(undefined, 'bold');
+                doc.text(titleTxt, 28, curY);
+                curY += 6;
+              };
+
+              // Section 1: Complete Date-Wise Usage & Every Session Timing
+              drawSecHeading('1. Date-Wise Usage & Session Timings (' + daily.length + ' ' + (daily.length === 1 ? 'Day' : 'Days') + ')');
+              const usageRows = daily.length
+                ? daily.map(function (d, di) {
+                    const dLbl = formatDateKeyLabel(d.dateKey) + (d.dateKey === todayKey ? ' (Today)' : '');
+                    const sessTxt = (Array.isArray(d.sessions) && d.sessions.length)
+                      ? d.sessions.map(function (s) {
+                          return cleanStr(formatTimeOnly(s.startAt) + ' -> ' + formatTimeOnly(s.endAt) + ' (' + formatDurationShort(s.durationSec) + ')');
+                        }).join('\n')
+                      : 'Session recorded (' + formatDurationShort(d.totalSec) + ')';
+                    return [String(di + 1), dLbl, formatDurationShort(d.totalSec), sessTxt];
+                  })
+                : [['-', 'No usage recorded in selected dates', '0s', '-']];
+
+              if (typeof doc.autoTable === 'function') {
+                doc.autoTable({
+                  startY: curY,
+                  head: [['#', 'Date', 'Total Time', 'All Sessions (Start -> End & Duration)']],
+                  body: usageRows,
+                  theme: 'grid',
+                  headStyles: { fillColor: subTblHead, textColor: 255, fontStyle: 'bold', fontSize: 8.2, cellPadding: 4.5 },
+                  bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 4.5, valign: 'top' },
+                  alternateRowStyles: { fillColor: [248, 250, 252] },
+                  columnStyles: {
+                    0: { cellWidth: 26, halign: 'center' },
+                    1: { cellWidth: 112, fontStyle: 'bold' },
+                    2: { cellWidth: 74, fontStyle: 'bold', halign: 'center' },
+                    3: { cellWidth: 'auto' }
+                  },
+                  margin: { left: 28, right: 28, bottom: 34 }
+                });
+                curY = (doc.lastAutoTable && doc.lastAutoTable.finalY ? doc.lastAutoTable.finalY : curY + 40) + 16;
+              }
+
+              // Section 2: Complete PDF Reading & Download Activity (ALL items, ZERO truncation)
+              drawSecHeading('2. Complete PDF Activity (' + pdfLogs.length + ')');
+              const pdfRows = pdfLogs.length
+                ? pdfLogs.map(function (lg, li) {
+                    const isGal = String(lg.action || '').indexOf('Gallery') !== -1 || String(lg.action || '').indexOf('Download') !== -1;
+                    const actStr = (isGal ? 'Downloaded' : 'Opened') + (Number(lg.cnt || 1) > 1 ? (' (' + Number(lg.cnt) + 'x)') : '');
+                    return [String(li + 1), actStr, cleanStr(lg.title || 'PDF'), lg.at ? cleanStr(formatDateTime(lg.at)) : '-'];
+                  })
+                : [['-', '-', 'No PDF activity in selected dates', '-']];
+
+              if (typeof doc.autoTable === 'function') {
+                doc.autoTable({
+                  startY: curY,
+                  head: [['#', 'Action', 'PDF Title', 'Date & Time']],
+                  body: pdfRows,
+                  theme: 'grid',
+                  headStyles: { fillColor: [5, 150, 105], textColor: 255, fontStyle: 'bold', fontSize: 8.2, cellPadding: 4.5 },
+                  bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 4.5, valign: 'top' },
+                  alternateRowStyles: { fillColor: [248, 250, 252] },
+                  columnStyles: {
+                    0: { cellWidth: 26, halign: 'center' },
+                    1: { cellWidth: 78, fontStyle: 'bold' },
+                    2: { cellWidth: 'auto' },
+                    3: { cellWidth: 108 }
+                  },
+                  margin: { left: 28, right: 28, bottom: 34 }
+                });
+                curY = (doc.lastAutoTable && doc.lastAutoTable.finalY ? doc.lastAutoTable.finalY : curY + 40) + 16;
+              }
+
+              // Section 3: Complete Mock Tests & Daily Quiz Activity
+              if (testLogs.length > 0) {
+                drawSecHeading('3. Mock Tests & Daily Quiz Activity (' + testLogs.length + ')');
+                const testRows = testLogs.map(function (lg, li) {
+                  return [String(li + 1), cleanStr(lg.t || 'Test'), cleanStr(lg.s || '-'), lg.at ? cleanStr(formatDateTime(lg.at)) : '-'];
+                });
+                if (typeof doc.autoTable === 'function') {
+                  doc.autoTable({
+                    startY: curY,
+                    head: [['#', 'Test / Quiz Title', 'Score', 'Date & Time']],
+                    body: testRows,
+                    theme: 'grid',
+                    headStyles: { fillColor: [180, 83, 9], textColor: 255, fontStyle: 'bold', fontSize: 8.2, cellPadding: 4.5 },
+                    bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 4.5, valign: 'top' },
+                    alternateRowStyles: { fillColor: [248, 250, 252] },
+                    columnStyles: {
+                      0: { cellWidth: 26, halign: 'center' },
+                      1: { cellWidth: 'auto' },
+                      2: { cellWidth: 64, halign: 'center', fontStyle: 'bold' },
+                      3: { cellWidth: 108 }
+                    },
+                    margin: { left: 28, right: 28, bottom: 34 }
+                  });
+                  curY = (doc.lastAutoTable && doc.lastAutoTable.finalY ? doc.lastAutoTable.finalY : curY + 40) + 16;
+                }
+              }
+
+              // Section 4: Complete Video Classes Activity
+              if (videoLogs.length > 0) {
+                drawSecHeading((testLogs.length > 0 ? '4. ' : '3. ') + 'Video Classes Activity (' + videoLogs.length + ')');
+                const videoRows = videoLogs.map(function (lg, li) {
+                  return [String(li + 1), cleanStr(lg.t || 'Video'), lg.at ? cleanStr(formatDateTime(lg.at)) : '-'];
+                });
+                if (typeof doc.autoTable === 'function') {
+                  doc.autoTable({
+                    startY: curY,
+                    head: [['#', 'Video Class Title', 'Date & Time']],
+                    body: videoRows,
+                    theme: 'grid',
+                    headStyles: { fillColor: [190, 18, 60], textColor: 255, fontStyle: 'bold', fontSize: 8.2, cellPadding: 4.5 },
+                    bodyStyles: { fontSize: 7.8, textColor: [30, 41, 59], cellPadding: 4.5, valign: 'top' },
+                    alternateRowStyles: { fillColor: [248, 250, 252] },
+                    columnStyles: {
+                      0: { cellWidth: 26, halign: 'center' },
+                      1: { cellWidth: 'auto' },
+                      2: { cellWidth: 112 }
+                    },
+                    margin: { left: 28, right: 28, bottom: 34 }
+                  });
+                }
+              }
+
+              // Page footer on every page
+              const totalPages = doc.internal.getNumberOfPages();
+              for (let pg = 1; pg <= totalPages; pg++) {
+                doc.setPage(pg);
+                doc.setFontSize(7.5);
+                doc.setTextColor(148, 163, 184);
+                doc.text('DR.Education  •  Complete Individual Report (' + uName + ')', 28, pageH - 16);
+                doc.text('Page ' + pg + ' of ' + totalPages, pageW - 28, pageH - 16, { align: 'right' });
+              }
+
+              const pdfArrBuf = doc.output('arraybuffer');
+              await saveGeneratedPdfToDevice(pdfArrBuf, singleFileName);
+              return;
+            } catch (singleErr) {
+              console.warn('Single-user detailed PDF fallback:', singleErr);
+            }
+          }
           try {
             const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'pt', format: 'a4' });
             const pageW = 595.28;
@@ -17141,9 +18364,20 @@
             doc.setFont(undefined, 'bold');
             doc.text(isAdminTab ? 'DR.Education - Admin Users Report' : 'DR.Education - Student Users Report', 28, 30);
 
-            doc.setFontSize(9.5);
-            doc.setFont(undefined, 'normal');
-            doc.text('Generated: ' + formatDateTime(nowMs) + '   |   Filter: ' + filterTitle, 28, 49);
+            if (dateRange.active) {
+              doc.setFontSize(9.5);
+              doc.setFont(undefined, 'bold');
+              doc.text('Report Period: ' + dateRange.periodLabel + '   |   Filter: ' + filterTitle, 28, 46);
+              doc.setFontSize(7.5);
+              doc.setFont(undefined, 'normal');
+              doc.setTextColor(224, 242, 254);
+              doc.text('Downloaded: ' + formatDateTime(nowMs), 28, 59);
+              doc.setTextColor(255, 255, 255);
+            } else {
+              doc.setFontSize(9.5);
+              doc.setFont(undefined, 'normal');
+              doc.text('Generated: ' + formatDateTime(nowMs) + '   |   Filter: ' + filterTitle, 28, 49);
+            }
 
             // Filter Pill Badge on top-right of header
             const pillTxt = filterTitle.toUpperCase();
@@ -17185,9 +18419,10 @@
             // Build clean line-by-line structured rows
             const rowMeta = [];
             const bodyData = rows.map(function (u, idx) {
-              const daily = buildDailyUsageSummary(u);
-              const totalSec = Math.max(computeTotalUsageSec(u), daily.reduce(function (a, d) { return a + (Number(d.totalSec) || 0); }, 0));
-              const todayObj = daily.find(function (d) { return d.dateKey === todayKey; });
+              const rangeInfo = getUserRangeUsageInfo(u, dateRange);
+              const daily = rangeInfo.daily;
+              const totalSec = rangeInfo.totalSec;
+              const todayObj = buildDailyUsageSummary(u).find(function (d) { return d.dateKey === todayKey; });
               const todaySec = todayObj ? (Number(todayObj.totalSec) || 0) : 0;
               const streakNum = getUserCurrentStreakNum(u);
               const isInactive = isUserInactive7Days(u, nowMs);
@@ -17202,21 +18437,22 @@
               const addrStr = cleanStr([u.city, u.district, u.state].filter(Boolean).join(', '));
               const userCell = nm + (addrStr ? ('\n' + addrStr) : '') + '\n ';
 
-              // Col 3: Usage & Logins (clean stacked lines)
+              // Col 3: Usage & Logins (strictly selected-period total when dateRange is active!)
               const lastStr = u.lastActiveAt ? formatDateTime(u.lastActiveAt) : '-';
-              const usageCell = 'Total: ' + formatDurationShort(totalSec) +
-                '\nToday: ' + formatDurationShort(todaySec) +
+              const usageCell = (dateRange.active ? ('Period Total: ' + formatDurationShort(totalSec)) : ('Total: ' + formatDurationShort(totalSec))) +
+                (dateRange.active ? ('\nActive Days: ' + daily.length) : ('\nToday: ' + formatDurationShort(todaySec))) +
                 '\nLogins: ' + (u.loginCount || 1) +
                 '\nLast: ' + cleanStr(lastStr);
 
-              // Col 4: Daily Breakdown (max 5 recent days, ONE PER LINE!)
+              // Col 4: Daily Breakdown (strictly selected dates when dateRange is active; max 7 lines)
+              const maxDayLines = dateRange.active ? 7 : 5;
               const dailyLines = daily.length
-                ? daily.slice(0, 5).map(function (d) {
+                ? daily.slice(0, maxDayLines).map(function (d) {
                     const lbl = formatDateKeyLabel(d.dateKey).replace(/\s+20\d\d$/, '');
                     return lbl + (d.dateKey === todayKey ? ' (Today)' : '') + ': ' + formatDurationShort(d.totalSec);
                   })
-                : ['-'];
-              if (daily.length > 5) dailyLines.push('+' + (daily.length - 5) + ' older days');
+                : [dateRange.active ? 'No usage in dates' : '-'];
+              if (daily.length > maxDayLines) dailyLines.push('+' + (daily.length - maxDayLines) + ' more days');
               const dailyCell = dailyLines.join('\n');
 
               // Col 5: Deduplicated Activity Summary (clean bullets, NO repeated PDF names)
