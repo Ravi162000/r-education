@@ -1,0 +1,171 @@
+name: DR.Education Auto Study Reminders
+
+on:
+  schedule:
+    # Runs between 00:30 UTC (6:00 AM IST) and 15:30 UTC (9:00 PM IST)
+    - cron: '0,38 0-15 * * *'
+  workflow_dispatch:
+    inputs:
+      force_send:
+        description: 'Force send a test reminder right now (ignores 34-min gap & night hours)'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+jobs:
+  send-study-reminder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Generate & Push Smart Study Reminder to Closed Phones
+        env:
+          FORCE_SEND: ${{ github.event.inputs.force_send || 'false' }}
+        run: |
+          node - << 'EOF'
+          (async () => {
+          const FIREBASE_BASE = 'https://r-education-b05e0-default-rtdb.firebaseio.com';
+          const AI_WORKER_URL = 'https://dr-edu-ai.rsiger30.workers.dev';
+          const FORCE = String(process.env.FORCE_SEND || '').toLowerCase() === 'true';
+
+          // Compute exact IST time (UTC + 5:30)
+          const nowUtc = Date.now();
+          const istDate = new Date(nowUtc + 330 * 60 * 1000);
+          const hr = istDate.getUTCHours();
+          const min = istDate.getUTCMinutes();
+          const minsSinceMid = hr * 60 + min;
+          const ymd = istDate.getUTCFullYear() + '-' +
+            String(istDate.getUTCMonth() + 1).padStart(2, '0') + '-' +
+            String(istDate.getUTCDate()).padStart(2, '0');
+
+          console.log(`IST Time: ${ymd} ${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')} | force=${FORCE}`);
+
+          // Strictly quiet night hours: NO auto reminders before 6:00 AM (360) or from 9:00 PM (1260) onwards
+          if (!FORCE && (minsSinceMid < 360 || minsSinceMid >= 1260)) {
+            console.log('Quiet night hours (outside 6:00 AM - 9:00 PM IST). Skipping.');
+            process.exit(0);
+          }
+
+          const slotIdx = Math.max(0, Math.min(23, Math.floor((minsSinceMid - 360) / 37.5)));
+          const slotKey = `${ymd}_D24_${slotIdx}`;
+
+          async function fetchJson(url, opts, timeoutMs = 10000) {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+            try {
+              const res = await fetch(url, { ...(opts || {}), signal: ctrl.signal });
+              if (!res.ok) return { ok: false, status: res.status, data: null };
+              const txt = await res.text();
+              let data = null;
+              try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
+              return { ok: true, status: res.status, data };
+            } catch (e) {
+              return { ok: false, status: 0, data: null, error: e.message };
+            } finally {
+              clearTimeout(timer);
+            }
+          }
+
+          // 1. Check Admin Auto-Reminder toggle & deduplication lock
+          const bcRes = await fetchJson(`${FIREBASE_BASE}/r_edu_broadcast.json?t=${nowUtc}`);
+          const bcData = (bcRes.ok && bcRes.data && typeof bcRes.data === 'object') ? bcRes.data : {};
+
+          if (!FORCE && bcData.autoEnabled === false) {
+            console.log('Auto Daily Reminders are turned OFF by Admin. Skipping.');
+            process.exit(0);
+          }
+
+          const latestTs = Number((bcData.latest && bcData.latest.ts) || 0);
+          if (!FORCE && bcData.lastAutoSlot === slotKey) {
+            console.log(`Slot ${slotKey} already sent. Skipping.`);
+            process.exit(0);
+          }
+          if (!FORCE && latestTs > 0 && (nowUtc - latestTs) < 34 * 60 * 1000) {
+            console.log('Another broadcast was sent less than 34 minutes ago. Skipping.');
+            process.exit(0);
+          }
+
+          // 2. Pick balanced daily topic (NO Video Classes or Mock Tests; max 2 Quiz slots/day)
+          const TOPICS = [
+            { title: '🔥 Study Streak Bachayein', body: 'Aaj sirf 10 minute PDF Notes revise karke apni Study Streak active rakhein — consistency hi selection dilati hai!', hint: 'Morning study streak & consistency motivation' },
+            { title: '⚡ Aaj Ka Daily CA & 10Q Quiz Live', body: 'Fresh Current Affairs padhein aur 10Q Daily Quiz dekar apni Live Rank check karein!', hint: 'Daily Current Affairs & 10Q Quiz morning slot' },
+            { title: '📘 Haryana GK & Static Notes', body: 'PDF Notes section me Haryana GK aur important Static GK notes se 1 topic abhi pakka kar lein!', hint: 'Haryana GK & Static GK PDF Notes revision' },
+            { title: '🧮 Maths Formulas Quick Recall', body: 'Maths ke short tricks aur formulas 10 minute revise kar lo — exam me speed double ho jayegi!', hint: 'Maths formulas & shortcuts in PDF Notes' },
+            { title: '📖 Continue Reading — Adhoori PDF', body: 'Jahan kal padhai chhodi thi wahin se Continue Reading par tap karke apna chapter complete karein!', hint: 'Continue Reading unfinished PDF from saved page' },
+            { title: '📜 PYQ Se Paper Pattern Pakdein', body: 'PDF Notes ke PYQ section se pichhle saal ke paper dekhein — repeat hone wale questions pehle se pakke ho jayenge!', hint: 'Previous Year Papers (PYQ) practice' },
+            { title: '🤖 24x7 AI Tutor Ready Hai', body: 'Kisi bhi question ya topic me doubt ho to AI Tutor open karein aur turant simple Hindi/English me samjhein!', hint: 'Ask doubts on AI Tutor anytime' },
+            { title: '🔖 My Revision Folder Check', body: 'Aapne jo important PDFs save ki hain, My Revision folder khol kar unka quick revision kar lein!', hint: 'My Revision saved/bookmarked PDFs' },
+            { title: '🎯 Exam Countdown & Target', body: 'Exam Tracker me apna syllabus progress check karein aur aaj ka 1 chhota target poora karein!', hint: 'Exam Countdown & Syllabus Tracker check' },
+            { title: '⚡ Evening 10Q Quiz Challenge', body: 'Shaam ka 10Q Daily Quiz attempt karein aur dekhein aaj aapka score kitna improve hua!', hint: 'Evening 10Q Daily Quiz challenge' },
+            { title: '💬 Study Doubt Chat Group', body: 'Koi question atak raha hai? Study Doubt Chat me poochhein aur dusre students ke doubts bhi solve karein!', hint: 'Study Doubt Chat peer discussion' },
+            { title: '🌙 Calm Night Revision Recap', body: 'Sone se pehle aaj padhe hue PDF Notes ka 5-minute quick recap kar lein — yaad rakhna aasan ho jayega!', hint: 'Calm evening recap before bed' }
+          ];
+
+          const dayOfYear = Math.floor((istDate - new Date(Date.UTC(istDate.getUTCFullYear(), 0, 0))) / 86400000);
+          const pick = TOPICS[(slotIdx + dayOfYear) % TOPICS.length];
+          const hr12 = ((hr % 12) || 12) + ':' + String(min).padStart(2, '0') + ' ' + (hr >= 12 ? 'PM' : 'AM');
+          const timeBand = hr < 12 ? 'morning' : (hr < 16 ? 'afternoon' : (hr < 19 ? 'evening' : 'night'));
+
+          let alertTitle = pick.title;
+          let alertBody = pick.body;
+
+          // 3. Try Cloudflare AI Worker for a fresh unique Hinglish message
+          const aiHint = `Exact IST Time: ${hr12} (${timeBand}, Slot #${slotIdx + 1} of 24 between 6 AM and 9 PM). Generate a short, fresh Hinglish study notification. Topic: ${pick.hint}. Allowed app features ONLY: PDF Notes, PYQs, Continue Reading, Daily CA & 10Q Quiz, Exam Countdown & Syllabus Tracker, My Revision folder, AI Tutor, Study Doubt Chat, Study Streak. STRICTLY NEVER mention Tests, Mock Tests, Test Series, Video Classes, or Lectures.`;
+          const aiRes = await fetchJson(AI_WORKER_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode: 'broadcast_draft', hint: aiHint })
+          }, 12000);
+
+          if (aiRes.ok && aiRes.data && aiRes.data.ok && aiRes.data.title && aiRes.data.body) {
+            const banned = /mock\s*test|test\s*series|video\s*class|lecture/i;
+            if (!banned.test(aiRes.data.title) && !banned.test(aiRes.data.body)) {
+              alertTitle = String(aiRes.data.title).trim();
+              alertBody = String(aiRes.data.body).trim();
+            }
+          }
+
+          const ts = Date.now();
+          const bcObj = {
+            id: 'bc_cron_' + ts + '_' + Math.random().toString(36).slice(2, 6),
+            title: alertTitle,
+            body: alertBody,
+            isAuto: true,
+            ts: ts,
+            createdAt: ts
+          };
+
+          // 4. Write to Primary /r_edu_broadcast/latest.json (wakes New APKs + Chrome/PWA sw.js)
+          await fetchJson(`${FIREBASE_BASE}/r_edu_broadcast/latest.json?print=silent`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(bcObj)
+          });
+
+          // 5. Lock slot so open apps don't duplicate
+          await fetchJson(`${FIREBASE_BASE}/r_edu_broadcast/lastAutoSlot.json?print=silent`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(slotKey)
+          });
+
+          // 6. Mirror to /r_edu_chat/messages.json so OLD APKs (NotificationJobService) also fire in closed state!
+          await fetchJson(`${FIREBASE_BASE}/r_edu_chat/messages.json`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sender: alertTitle,
+              clientId: 'dr_edu_official_broadcast',
+              tag: 'Official Alert',
+              bcId: bcObj.id,
+              bcTitle: alertTitle,
+              isAdmin: true,
+              text: alertBody,
+              ts: ts
+            })
+          });
+
+          console.log(`Published reminder successfully: [${alertTitle}] ${alertBody}`);
+          })().catch((err) => { console.error(err); process.exit(1); });
+          EOF
