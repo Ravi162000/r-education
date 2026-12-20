@@ -6024,45 +6024,141 @@
           }
           return null;
         }
-        const dlStart = Date.now();
-        if (typeof onStatus === 'function') {
-          onStatus({ label: 'Downloading PDF from Fast CDN...', receivedBytes: 0, totalBytes: expectedBytes || 0, percent: 4, speedBps: 0, etaSec: -1 });
+        // Universal Direct + Smart URL Normalization + Multi-Mirror Streaming PDF Loader
+        // Ensures GitHub (blob/raw), Firebase Storage Console, Google Drive, Dropbox, & Govt Web PDFs ALL open in Native HD PDF.js Reader!
+        let normalizedUrl = String(remoteUrl || '').trim();
+        let extraDirectMirrors = [];
+
+        // 1. GitHub blob -> raw.githubusercontent.com + jsDelivr mirror
+        const ghBlob = normalizedUrl.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/blob\/([^\/]+)\/(.+)$/i);
+        if (ghBlob) {
+          normalizedUrl = 'https://raw.githubusercontent.com/' + ghBlob[1] + '/' + ghBlob[2] + '/' + ghBlob[3] + '/' + ghBlob[4];
+          extraDirectMirrors.push('https://cdn.jsdelivr.net/gh/' + ghBlob[1] + '/' + ghBlob[2] + '@' + ghBlob[3] + '/' + ghBlob[4]);
+        } else {
+          const ghRaw = normalizedUrl.match(/^https?:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/([^\/]+)\/(.+)$/i);
+          if (ghRaw) {
+            extraDirectMirrors.push('https://cdn.jsdelivr.net/gh/' + ghRaw[1] + '/' + ghRaw[2] + '@' + ghRaw[3] + '/' + ghRaw[4]);
+          }
         }
-        const r = await fetch(remoteUrl);
-        if (!r.ok) return null;
-        const headerTotal = parseInt(r.headers.get('content-length') || '0', 10) || expectedBytes || 0;
-        if (r.body && typeof r.body.getReader === 'function' && typeof onStatus === 'function') {
-          const reader = r.body.getReader();
-          const chunks = [];
-          let received = 0;
-          while (true) {
-            const step = await reader.read();
-            if (step.done) break;
-            if (step.value) {
-              chunks.push(step.value);
-              received += step.value.byteLength;
-              const totNow = Math.max(headerTotal, received);
-              const pct = totNow > 0 ? Math.min(99, Math.max(5, Math.round((received / totNow) * 100))) : 50;
-              const elapsedSec = Math.max(0.2, (Date.now() - dlStart) / 1000);
-              const speedBps = received / elapsedSec;
-              const etaSec = (speedBps > 0 && totNow > received) ? Math.max(0, (totNow - received) / speedBps) : -1;
-              onStatus({ label: 'Downloading PDF...', receivedBytes: received, totalBytes: totNow, percent: pct, speedBps: speedBps, etaSec: etaSec });
+        // 2. Firebase Storage Console link without alt=media
+        if (/firebasestorage\.googleapis\.com\/v0\/b\//i.test(normalizedUrl) && !/[?&]alt=media/i.test(normalizedUrl)) {
+          normalizedUrl += (normalizedUrl.indexOf('?') !== -1 ? '&' : '?') + 'alt=media';
+        }
+        // 3. Dropbox share link -> raw=1
+        if (/dropbox\.com\//i.test(normalizedUrl)) {
+          if (/[?&]dl=0/i.test(normalizedUrl)) normalizedUrl = normalizedUrl.replace(/([?&])dl=0/i, '$1raw=1');
+          else if (!/[?&]raw=1/i.test(normalizedUrl)) normalizedUrl += (normalizedUrl.indexOf('?') !== -1 ? '&' : '?') + 'raw=1';
+        }
+        // 4. Google Drive link (e.g. inside extraParts) -> usercontent direct download
+        const gdAny = normalizedUrl.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^#]*id=)([a-zA-Z0-9_-]+)/i);
+        if (gdAny && gdAny[1]) {
+          normalizedUrl = 'https://drive.usercontent.google.com/download?id=' + encodeURIComponent(gdAny[1]) + '&export=download&confirm=t';
+        }
+
+        function hasPdfMagic(u8) {
+          return !!(u8 && u8.byteLength > 100 && u8[0] === 0x25 && u8[1] === 0x50 && u8[2] === 0x44 && u8[3] === 0x46);
+        }
+
+        async function streamUniversalPdf(targetUrl, labelText, connectTimeoutMs) {
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          let cTimer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, connectTimeoutMs || 15000) : null;
+          const dlStart = Date.now();
+          try {
+            if (typeof onStatus === 'function') {
+              onStatus({ label: labelText || 'Downloading PDF...', receivedBytes: 0, totalBytes: expectedBytes || 0, percent: 4, speedBps: 0, etaSec: -1 });
             }
+            const r = await fetch(targetUrl, ctrl ? { signal: ctrl.signal } : undefined);
+            if (cTimer) { clearTimeout(cTimer); cTimer = null; }
+            if (!r || !r.ok) return null;
+            const headerTotal = parseInt(r.headers.get('content-length') || '0', 10) || expectedBytes || 0;
+            if (r.body && typeof r.body.getReader === 'function') {
+              const reader = r.body.getReader();
+              const chunks = [];
+              let received = 0;
+              let lastUi = 0;
+              let magicChecked = false;
+              while (true) {
+                let idleTimer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 35000) : null;
+                let step;
+                try {
+                  step = await reader.read();
+                } finally {
+                  if (idleTimer) clearTimeout(idleTimer);
+                }
+                if (step.done) break;
+                if (step.value && step.value.byteLength > 0) {
+                  chunks.push(step.value);
+                  received += step.value.byteLength;
+                  if (!magicChecked && received >= 5) {
+                    magicChecked = true;
+                    const probe = new Uint8Array(Math.min(16, received));
+                    let pOff = 0;
+                    for (let ci = 0; ci < chunks.length && pOff < probe.length; ci++) {
+                      const take = Math.min(chunks[ci].byteLength, probe.length - pOff);
+                      probe.set(chunks[ci].subarray(0, take), pOff);
+                      pOff += take;
+                    }
+                    if (!(probe[0] === 0x25 && probe[1] === 0x50 && probe[2] === 0x44 && probe[3] === 0x46)) {
+                      try { reader.cancel(); } catch (e) {}
+                      return null;
+                    }
+                  }
+                  const nowT = Date.now();
+                  if (typeof onStatus === 'function' && (nowT - lastUi > 120 || (headerTotal > 0 && received >= headerTotal))) {
+                    lastUi = nowT;
+                    const totNow = Math.max(headerTotal, received);
+                    const pct = totNow > 0 ? Math.min(99, Math.max(5, Math.round((received / totNow) * 100))) : 50;
+                    const elapsedSec = Math.max(0.2, (nowT - dlStart) / 1000);
+                    const speedBps = received / elapsedSec;
+                    const etaSec = (speedBps > 0 && totNow > received) ? Math.max(0, (totNow - received) / speedBps) : -1;
+                    onStatus({ label: labelText || 'Downloading PDF...', receivedBytes: received, totalBytes: totNow, percent: pct, speedBps: speedBps, etaSec: etaSec });
+                  }
+                }
+              }
+              const out = new Uint8Array(received);
+              let off = 0;
+              for (let ci = 0; ci < chunks.length; ci++) {
+                out.set(chunks[ci], off);
+                off += chunks[ci].byteLength;
+              }
+              if (hasPdfMagic(out)) {
+                if (typeof onStatus === 'function') {
+                  onStatus({ label: 'Opening HD Reader...', receivedBytes: received, totalBytes: received, percent: 100 });
+                }
+                return out;
+              }
+              return null;
+            }
+            const buf = new Uint8Array(await r.arrayBuffer());
+            if (hasPdfMagic(buf)) {
+              if (typeof onStatus === 'function') {
+                onStatus({ label: 'Opening HD Reader...', receivedBytes: buf.byteLength, totalBytes: buf.byteLength, percent: 100 });
+              }
+              return buf;
+            }
+            return null;
+          } catch (e) {
+            if (cTimer) clearTimeout(cTimer);
+            return null;
           }
-          onStatus({ label: 'Opening HD Reader...', receivedBytes: received, totalBytes: received, percent: 100 });
-          const out = new Uint8Array(received);
-          let off = 0;
-          for (let ci = 0; ci < chunks.length; ci++) {
-            out.set(chunks[ci], off);
-            off += chunks[ci].byteLength;
-          }
-          return out;
         }
-        const buf = new Uint8Array(await r.arrayBuffer());
-        if (typeof onStatus === 'function') {
-          onStatus({ label: 'Opening HD Reader...', receivedBytes: buf.byteLength, totalBytes: buf.byteLength, percent: 100 });
+
+        const attemptList = [{ url: normalizedUrl, label: 'Downloading PDF from Fast Cloud...', timeout: 14000 }];
+        extraDirectMirrors.forEach(function (mUrl) {
+          attemptList.push({ url: mUrl, label: 'Downloading PDF (CDN Mirror)...', timeout: 14000 });
+        });
+        // Automatic CORS relay mirrors for non-CORS external sites (e.g. hssc.gov.in, ssc.gov.in, Drive, etc.)
+        attemptList.push(
+          { url: 'https://corsproxy.io/?' + encodeURIComponent(normalizedUrl), label: 'Downloading PDF (HD Mirror 1)...', timeout: 15000 },
+          { url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(normalizedUrl), label: 'Downloading PDF (HD Mirror 2)...', timeout: 15000 },
+          { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(normalizedUrl), label: 'Downloading PDF (HD Mirror 3)...', timeout: 15000 }
+        );
+
+        for (let ai = 0; ai < attemptList.length; ai++) {
+          const got = await streamUniversalPdf(attemptList[ai].url, attemptList[ai].label, attemptList[ai].timeout);
+          if (got) return got;
         }
-        return buf;
+        throw new Error('All direct & mirror PDF byte fetches failed');
       }
 
       // Normalize PDF metadata for clean cloud storage & 3-way multi-admin merge comparison
@@ -8926,42 +9022,72 @@
         }
 
         async function fetchGoogleDrivePdfBytes(fid, onStatus) {
-          // Official Google Drive API v3: pre-fetch exact size metadata (80ms) + stream live % / MB downloaded / MB pending!
+          // Official Google Drive API v3 + Large-File UserContent Direct Download + Streaming Relays (keeps native PDF.js Zoom/Marker/Highlighter working!)
           const gdriveApiKey = ['AIzaSy', 'B0Ikkd4-', 'UiQGFH6yUN-', 'hJ_9hhBVsZOCpA'].join('');
           const metaUrl = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid) + '?fields=size&key=' + encodeURIComponent(gdriveApiKey);
-          const apiUrl = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid) + '?alt=media&key=' + encodeURIComponent(gdriveApiKey);
-          try {
-            let knownTotal = 0;
-            if (typeof onStatus === 'function') {
-              onStatus({ label: 'Connecting to Google Drive...', receivedBytes: 0, totalBytes: 0, percent: 2 });
-            }
-            try {
-              const mr = await fetch(metaUrl);
-              if (mr.ok) {
-                const mj = await mr.json();
-                if (mj && mj.size) knownTotal = parseInt(mj.size, 10) || 0;
-              }
-            } catch (e) {}
+          const apiUrl = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid) + '?alt=media&acknowledgeAbuse=true&key=' + encodeURIComponent(gdriveApiKey);
 
-            if (typeof onStatus === 'function') {
-              onStatus({ label: 'Downloading Google Drive PDF...', receivedBytes: 0, totalBytes: knownTotal, percent: 4 });
+          let knownTotal = 0;
+          if (typeof onStatus === 'function') {
+            onStatus({ label: 'Connecting to Google Drive...', receivedBytes: 0, totalBytes: 0, percent: 2 });
+          }
+          try {
+            const mr = await fetchWithTimeout(metaUrl, {}, 5000);
+            if (mr && mr.ok) {
+              const mj = await mr.json();
+              if (mj && mj.size) knownTotal = parseInt(mj.size, 10) || 0;
             }
-            const res = await fetch(apiUrl);
-            if (res.ok) {
+          } catch (e) {}
+
+          async function streamPdfFromUrl(url, labelText, connectTimeoutMs) {
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            let connectTimer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, connectTimeoutMs || 15000) : null;
+            try {
+              if (typeof onStatus === 'function') {
+                onStatus({ label: labelText || 'Downloading Google Drive PDF...', receivedBytes: 0, totalBytes: knownTotal, percent: 5 });
+              }
+              const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+              if (connectTimer) { clearTimeout(connectTimer); connectTimer = null; }
+              if (!res || !res.ok) return null;
+
               const hdrLen = parseInt(res.headers.get('content-length') || '0', 10);
               const totalLen = knownTotal || hdrLen || 0;
+
               if (res.body && typeof res.body.getReader === 'function') {
                 const reader = res.body.getReader();
                 const chunks = [];
                 let received = 0;
                 let lastUiUpdate = 0;
+                let headerChecked = false;
                 const dlStartTime = Date.now();
                 while (true) {
-                  const step = await reader.read();
+                  // 35s per-chunk idle safety timer (never kills slow 4G downloads of 30+ MB PDFs!)
+                  let chunkTimer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 35000) : null;
+                  let step;
+                  try {
+                    step = await reader.read();
+                  } finally {
+                    if (chunkTimer) clearTimeout(chunkTimer);
+                  }
                   if (step.done) break;
-                  if (step.value) {
+                  if (step.value && step.value.byteLength > 0) {
                     chunks.push(step.value);
                     received += step.value.byteLength;
+                    // Fast-fail if server returned an HTML error/quota page instead of %PDF
+                    if (!headerChecked && received >= 5) {
+                      headerChecked = true;
+                      const probe = new Uint8Array(Math.min(16, received));
+                      let pOff = 0;
+                      for (let ci = 0; ci < chunks.length && pOff < probe.length; ci++) {
+                        const take = Math.min(chunks[ci].byteLength, probe.length - pOff);
+                        probe.set(chunks[ci].subarray(0, take), pOff);
+                        pOff += take;
+                      }
+                      if (!(probe[0] === 0x25 && probe[1] === 0x50 && probe[2] === 0x44 && probe[3] === 0x46)) {
+                        try { reader.cancel(); } catch (e) {}
+                        return null;
+                      }
+                    }
                     const nowTs = Date.now();
                     if (typeof onStatus === 'function' && (nowTs - lastUiUpdate > 120 || (totalLen > 0 && received >= totalLen))) {
                       lastUiUpdate = nowTs;
@@ -8969,12 +9095,9 @@
                       const elapsedSec = Math.max(0.2, (nowTs - dlStartTime) / 1000);
                       const speedBps = received / elapsedSec;
                       const etaSec = (totalLen > received && speedBps > 0) ? ((totalLen - received) / speedBps) : (totalLen > 0 ? 0 : -1);
-                      onStatus({ label: 'Downloading Google Drive PDF...', receivedBytes: received, totalBytes: totalLen, percent: pct, speedBps: speedBps, etaSec: etaSec });
+                      onStatus({ label: labelText || 'Downloading Google Drive PDF...', receivedBytes: received, totalBytes: totalLen, percent: pct, speedBps: speedBps, etaSec: etaSec });
                     }
                   }
-                }
-                if (typeof onStatus === 'function') {
-                  onStatus({ label: 'Opening HD Reader...', receivedBytes: received, totalBytes: received, percent: 100 });
                 }
                 const merged = new Uint8Array(received);
                 let offset = 0;
@@ -8982,36 +9105,41 @@
                   merged.set(chunks[c], offset);
                   offset += chunks[c].byteLength;
                 }
-                if (isValidPdfHeader(merged)) return merged;
+                if (isValidPdfHeader(merged)) {
+                  if (typeof onStatus === 'function') {
+                    onStatus({ label: 'Opening HD Reader...', receivedBytes: received, totalBytes: received, percent: 100 });
+                  }
+                  return merged;
+                }
+                return null;
               } else {
                 const ab = await res.arrayBuffer();
                 const u8 = new Uint8Array(ab);
                 if (isValidPdfHeader(u8)) return u8;
+                return null;
               }
+            } catch (e) {
+              if (connectTimer) clearTimeout(connectTimer);
+              return null;
             }
-          } catch (apiErr) {
-            console.warn('Google Drive API v3 fetch error:', apiErr);
           }
 
-          // Backup fallback proxies if Drive API temporarily unavailable
-          const dlUrl = 'https://drive.google.com/uc?export=download&confirm=t&id=' + encodeURIComponent(fid);
-          const candidates = [
-            'https://corsproxy.io/?' + encodeURIComponent(dlUrl),
-            'https://api.allorigins.win/raw?url=' + encodeURIComponent(dlUrl)
+          // Tier 1: Official Drive API v3 (fast, direct)
+          const apiBytes = await streamPdfFromUrl(apiUrl, 'Downloading Google Drive PDF...', 12000);
+          if (apiBytes) return apiBytes;
+
+          // Tier 2: Google Drive's official Large-File UserContent direct download URL via streaming CORS relays (bypasses API key quota & >25MB virus-scan HTML!)
+          const userContentUrl = 'https://drive.usercontent.google.com/download?id=' + encodeURIComponent(fid) + '&export=download&confirm=t';
+          const legacyUcUrl = 'https://drive.google.com/uc?export=download&confirm=t&id=' + encodeURIComponent(fid);
+          const relayCandidates = [
+            { url: 'https://corsproxy.io/?' + encodeURIComponent(userContentUrl), label: 'Downloading PDF (Fast Mirror 1)...' },
+            { url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(userContentUrl), label: 'Downloading PDF (Fast Mirror 2)...' },
+            { url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(userContentUrl), label: 'Downloading PDF (Fast Mirror 3)...' },
+            { url: 'https://corsproxy.io/?' + encodeURIComponent(legacyUcUrl), label: 'Downloading PDF (Mirror 4)...' }
           ];
-          for (let i = 0; i < candidates.length; i++) {
-            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            const timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 7000) : null;
-            try {
-              const res = await fetch(candidates[i], ctrl ? { signal: ctrl.signal } : undefined);
-              if (timer) clearTimeout(timer);
-              if (!res.ok) continue;
-              const ab = await res.arrayBuffer();
-              const u8 = new Uint8Array(ab);
-              if (isValidPdfHeader(u8)) return u8;
-            } catch (e) {
-              if (timer) clearTimeout(timer);
-            }
+          for (let i = 0; i < relayCandidates.length; i++) {
+            const bytes = await streamPdfFromUrl(relayCandidates[i].url, relayCandidates[i].label, 14000);
+            if (bytes) return bytes;
           }
           return null;
         }
