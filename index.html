@@ -655,10 +655,16 @@
     <div id="testSeriesWorkspace" class="hidden space-y-5 animate-fade-in">
       <!-- Clean Back to Home Bar -->
       <div class="flex items-center justify-between gap-2">
-        <button id="btnBackFromTestsToHome" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold shadow-sm transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-          <span>Back to Home</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnBackFromTestsToHome" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span>Back</span>
+          </button>
+          <button id="btnDirectHomeFromTests" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>
+            <span>Home</span>
+          </button>
+        </div>
         <span class="text-xs font-bold text-slate-500">Mock Test Series</span>
       </div>
 
@@ -764,10 +770,16 @@
     <!-- === VIDEO CLASSES WORKSPACE (Careerwill-Style YouTube Lectures & Playlists) === -->
     <div id="videoClassesWorkspace" class="hidden space-y-5 animate-fade-in">
       <div class="flex items-center justify-between gap-2">
-        <button id="btnBackFromVideosToHome" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold shadow-sm transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-          <span>Back to Home</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnBackFromVideosToHome" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span>Back</span>
+          </button>
+          <button id="btnDirectHomeFromVideos" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>
+            <span>Home</span>
+          </button>
+        </div>
         <span class="text-xs font-bold text-slate-500">Video Classes</span>
       </div>
 
@@ -880,10 +892,16 @@
     <div id="pdfNotesWorkspace" class="hidden space-y-6 animate-fade-in">
       <!-- Clean Back to Home Bar -->
       <div class="flex items-center justify-between gap-2">
-        <button id="btnBackToHomeDashboard" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold shadow-sm transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-          <span>Back to Home</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnBackToHomeDashboard" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <span>Back</span>
+          </button>
+          <button id="btnDirectHomeFromPdf" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-bold shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4v-6h4v6h4a1 1 0 001-1V9.5"/></svg>
+            <span>Home</span>
+          </button>
+        </div>
         <span class="text-xs font-bold text-slate-500">PDF Notes</span>
       </div>
 
@@ -18743,6 +18761,7 @@
                 return;
               }
               if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
+              if (typeof resetAllSectionsToRoot === 'function') resetAllSectionsToRoot();
               state.activePage = 'test_series';
               if (typeof pushAppNavHistory === 'function') pushAppNavHistory('test_series');
               renderAll();
@@ -18756,6 +18775,7 @@
                 return;
               }
               if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
+              if (typeof resetAllSectionsToRoot === 'function') resetAllSectionsToRoot();
               state.activePage = 'video_classes';
               if (typeof pushAppNavHistory === 'function') pushAppNavHistory('video_classes');
               renderAll();
@@ -18780,6 +18800,7 @@
               window.scrollTo(0, 0);
             } else if (isPdfNotes) {
               if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
+              if (typeof resetAllSectionsToRoot === 'function') resetAllSectionsToRoot();
               state.activePage = 'pdf_notes';
               if (typeof pushAppNavHistory === 'function') pushAppNavHistory('pdf_notes');
               renderAll();
@@ -18804,13 +18825,94 @@
         document.getElementById('homeBoxModal').classList.remove('hidden');
       }
 
-      // Home Dashboard & Users Report Event Listeners
-      document.getElementById('btnBackToHomeDashboard').addEventListener('click', function () {
+      function resetAllSectionsToRoot() {
+        // Reset PDF Notes to Level 1 (Exams page)
+        state.selectedExam = null;
+        state.selectedSubject = 'ALL';
+        state.selectedPdfFolder = null;
+        state.pdfFolderSearchQuery = '';
+        state.viewAllPdfsMode = false;
+        state.pdfQuickFilter = 'ALL';
+        state.examFilter = 'ALL';
+        state.searchQuery = '';
+        const sInp = document.getElementById('searchInput');
+        if (sInp) sInp.value = '';
+        const exSel = document.getElementById('examFilterSelect');
+        if (exSel) exSel.value = 'ALL';
+        const vBtn = document.getElementById('btnShowAllSubjects');
+        if (vBtn) vBtn.textContent = 'View All PDFs';
+        if (typeof personalState !== 'undefined' && personalState) {
+          personalState.selectedSubject = 'ALL';
+          if (personalState.activeTab === 'personal' && typeof setStudentViewTab === 'function') {
+            setStudentViewTab('online');
+          }
+        }
+        // Reset Video Classes to Level 1 (Root page)
+        if (typeof videoState !== 'undefined' && videoState) {
+          videoState.selectedExam = null;
+          videoState.selectedSubject = 'ALL';
+          videoState.selectedFolder = '';
+        }
+        const vidSearch = document.getElementById('videoSearchInput');
+        if (vidSearch) vidSearch.value = '';
+        // Reset Test Series search to Root
+        const testSearch = document.getElementById('testSearchInput');
+        if (testSearch) testSearch.value = '';
+      }
+
+      function goDirectlyToHomeResetAll() {
         if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
+        resetAllSectionsToRoot();
         state.activePage = 'home';
         renderAll();
-        if (typeof restoreCurrentViewScroll === 'function') restoreCurrentViewScroll();
+        window.scrollTo(0, 0);
+      }
+
+      // PDF Notes Top Bar: 1-Step Back button (Subfolder -> Subject -> Exam -> All Exams -> Home)
+      document.getElementById('btnBackToHomeDashboard').addEventListener('click', function () {
+        if (typeof saveCurrentViewScroll === 'function') saveCurrentViewScroll();
+        if (typeof personalState !== 'undefined' && personalState && personalState.activeTab === 'personal') {
+          if (personalState.selectedSubject !== 'ALL') {
+            personalState.selectedSubject = 'ALL';
+            if (typeof renderPersonalOrganizer === 'function') renderPersonalOrganizer();
+            return;
+          }
+          if (typeof setStudentViewTab === 'function') setStudentViewTab('online');
+          return;
+        }
+        if (state.selectedPdfFolder) {
+          state.selectedPdfFolder = null;
+          state.pdfFolderSearchQuery = '';
+          renderPdfs();
+          return;
+        }
+        if (state.selectedSubject !== 'ALL') {
+          const curSubj = state.subjects.find(function (s) { return s.id === state.selectedSubject; });
+          state.selectedExam = (curSubj && curSubj.examId) || state.selectedExam;
+          state.selectedSubject = 'ALL';
+          state.viewAllPdfsMode = false;
+          renderAll();
+          return;
+        }
+        if (state.selectedExam) {
+          state.selectedExam = null;
+          state.viewAllPdfsMode = false;
+          renderAll();
+          return;
+        }
+        if (state.viewAllPdfsMode || (state.pdfQuickFilter && state.pdfQuickFilter !== 'ALL') || (state.searchQuery && state.searchQuery.trim())) {
+          resetAllSectionsToRoot();
+          renderAll();
+          return;
+        }
+        goDirectlyToHomeResetAll();
       });
+
+      // PDF Notes Direct Home button
+      const btnDirectHomePdf = document.getElementById('btnDirectHomeFromPdf');
+      if (btnDirectHomePdf) {
+        btnDirectHomePdf.addEventListener('click', goDirectlyToHomeResetAll);
+      }
 
       document.getElementById('btnAddHomeBox').addEventListener('click', function () {
         openHomeBoxModal(null);
@@ -20401,10 +20503,18 @@
       })();
 
       document.getElementById('btnBackFromTestsToHome').addEventListener('click', function () {
-        state.activePage = 'home';
-        renderAll();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const tsInp = document.getElementById('testSearchInput');
+        if (tsInp && tsInp.value.trim()) {
+          tsInp.value = '';
+          if (typeof renderTestSeriesUI === 'function') renderTestSeriesUI();
+          return;
+        }
+        goDirectlyToHomeResetAll();
       });
+      const btnDirectHomeTests = document.getElementById('btnDirectHomeFromTests');
+      if (btnDirectHomeTests) {
+        btnDirectHomeTests.addEventListener('click', goDirectlyToHomeResetAll);
+      }
       document.getElementById('testSearchInput').addEventListener('input', renderTestSeriesUI);
 
       // --- Admin Test Editor & Bulk Paste Parser ---
@@ -21801,10 +21911,30 @@
       });
 
       document.getElementById('btnBackFromVideosToHome').addEventListener('click', function () {
-        state.activePage = 'home';
-        renderAll();
-        window.scrollTo(0, 0);
+        if (typeof videoState !== 'undefined' && videoState) {
+          if (videoState.selectedFolder) {
+            const curF = (videoState.folders || []).find(function (f) { return f.id === videoState.selectedFolder; });
+            videoState.selectedFolder = (curF && curF.parentId) ? curF.parentId : '';
+            renderVideoClassesUI();
+            return;
+          }
+          if (videoState.selectedSubject && videoState.selectedSubject !== 'ALL') {
+            videoState.selectedSubject = 'ALL';
+            renderVideoClassesUI();
+            return;
+          }
+          if (videoState.selectedExam) {
+            videoState.selectedExam = null;
+            renderVideoClassesUI();
+            return;
+          }
+        }
+        goDirectlyToHomeResetAll();
       });
+      const btnDirectHomeVideos = document.getElementById('btnDirectHomeFromVideos');
+      if (btnDirectHomeVideos) {
+        btnDirectHomeVideos.addEventListener('click', goDirectlyToHomeResetAll);
+      }
       document.getElementById('btnVideoStepBack').addEventListener('click', function () {
         if (videoState.selectedFolder) {
           const curF = (videoState.folders || []).find(function (f) { return f.id === videoState.selectedFolder; });
