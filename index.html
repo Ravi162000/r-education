@@ -3310,7 +3310,7 @@
       <form id="usersReportPinForm" class="space-y-3">
         <div>
           <label for="usersReportPinInput" class="block text-xs font-semibold text-slate-700 mb-1">4-Digit Security PIN</label>
-          <input id="usersReportPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Enter 4-digit PIN" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-center text-lg font-bold tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-sky-500" required />
+          <input id="usersReportPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="Enter 4-digit PIN" class="w-48 mx-auto block px-3 py-2 rounded-xl border border-slate-300 text-center text-base font-bold tracking-[0.25em] placeholder:tracking-normal placeholder:text-xs placeholder:font-semibold placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500" required />
           <p id="usersReportPinError" class="hidden text-xs font-semibold text-rose-600 mt-1.5 text-center">Incorrect PIN. Access denied.</p>
         </div>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold shadow-sm transition">
@@ -10113,10 +10113,11 @@
       });
 
       // Open Change / Forgot Admin Password Modal (Protected by Owner OTP — works from Login screen & 3-dot menu)
-      function openAdminPasswordRecoveryModal(isForgotFlow) {
+      function openAdminPasswordRecoveryModal(isForgotFlow, triggerSource) {
         closeThreeDotsMenu();
         document.getElementById('adminLoginModal').classList.add('hidden');
         state.pendingAdminGmailOtp = null;
+        state.otpTriggerSource = triggerSource || (isForgotFlow ? 'Forgot Password Button' : 'Admin 3-Dot Menu');
         document.getElementById('adminGmailOtpInput').value = '';
         document.getElementById('newPinInput').value = '';
         document.getElementById('adminOtpStatusMsg').classList.add('hidden');
@@ -10128,16 +10129,175 @@
         document.getElementById('changePinModal').classList.remove('hidden');
       }
 
+      async function collectOtpRequesterDetails() {
+        const activeObj = (state.activeUser && state.activeUser.name) ? state.activeUser : (safeGet(STORAGE_KEY_ACTIVE_USER, null) || null);
+        const stuObj = (state.studentUser && state.studentUser.name) ? state.studentUser : (safeGet(STORAGE_KEY_STUDENT, null) || null);
+        const admObj = (state.savedAdmin && state.savedAdmin.name) ? state.savedAdmin : (safeGet(STORAGE_KEY_SAVED_ADMIN, null) || null);
+        const chatStu = safeGet('r_edu_chat_profile_student_v2', null) || safeGet(STORAGE_KEY_CHAT_PROFILE, null) || null;
+        const chatAdm = safeGet('r_edu_chat_profile_admin_v2', null) || null;
+        const lastAdmName = String(safeGet('r_edu_last_admin_name_v1', '') || '').trim();
+
+        const gwAdmInput = document.getElementById('gatewayAdminNameInput');
+        const modAdmInput = document.getElementById('adminLoginNameInput');
+        const gwStuInput = document.getElementById('gatewayStudentNameInput');
+        const typedAdminName = String((modAdmInput && modAdmInput.value) || (gwAdmInput && gwAdmInput.value) || '').trim();
+        const typedStudentName = String((gwStuInput && gwStuInput.value) || '').trim();
+
+        let primaryName = '';
+        let primaryRole = 'Guest / Not Logged In';
+        let localCity = '', localDist = '', localState = '';
+
+        if (activeObj && activeObj.name) {
+          primaryName = String(activeObj.name).trim();
+          primaryRole = activeObj.role === 'Admin' ? 'Admin' : 'Student';
+          localCity = activeObj.city || '';
+          localDist = activeObj.district || '';
+          localState = activeObj.state || '';
+        } else if (stuObj && stuObj.name) {
+          primaryName = String(stuObj.name).trim();
+          primaryRole = 'Student (Saved on Device)';
+          localCity = stuObj.city || '';
+          localDist = stuObj.district || '';
+          localState = stuObj.state || '';
+        } else if (admObj && admObj.name) {
+          primaryName = String(admObj.name).trim();
+          primaryRole = 'Admin (Saved on Device)';
+          localCity = admObj.city || '';
+          localDist = admObj.district || '';
+          localState = admObj.state || '';
+        } else if (chatStu && chatStu.name) {
+          primaryName = String(chatStu.name).trim();
+          primaryRole = 'Student (Chat Profile)';
+        } else if (chatAdm && chatAdm.name) {
+          primaryName = String(chatAdm.name).trim();
+          primaryRole = 'Admin (Chat Profile)';
+        } else if (lastAdmName) {
+          primaryName = lastAdmName;
+          primaryRole = 'Admin (Last Used)';
+        } else if (typedStudentName) {
+          primaryName = typedStudentName;
+          primaryRole = 'Student (Typed on Login)';
+        } else if (typedAdminName) {
+          primaryName = typedAdminName;
+          primaryRole = 'Admin (Typed on Login)';
+        } else {
+          primaryName = 'Guest / Not Logged In';
+        }
+
+        // Fill missing local address from saved student/admin objects if same device has it
+        if (!localCity && stuObj && stuObj.city) localCity = stuObj.city;
+        if (!localDist && stuObj && stuObj.district) localDist = stuObj.district;
+        if (!localState && stuObj && stuObj.state) localState = stuObj.state;
+        if (!localCity && admObj && admObj.city) localCity = admObj.city;
+        if (!localDist && admObj && admObj.district) localDist = admObj.district;
+        if (!localState && admObj && admObj.state) localState = admObj.state;
+
+        // Collect all saved accounts present on this device
+        const deviceAccounts = [];
+        if (stuObj && stuObj.name) deviceAccounts.push('Student: ' + String(stuObj.name).trim());
+        if (admObj && admObj.name) deviceAccounts.push('Admin: ' + String(admObj.name).trim());
+        if (typedAdminName && typedAdminName.toLowerCase() !== primaryName.toLowerCase()) {
+          deviceAccounts.push('Typed Admin Input: ' + typedAdminName);
+        }
+        if (typedStudentName && typedStudentName.toLowerCase() !== primaryName.toLowerCase()) {
+          deviceAccounts.push('Typed Student Input: ' + typedStudentName);
+        }
+
+        // Fetch full cloud user record from Firebase /r_edu_users/<key> (fast 2.5s timeout so OTP never lags)
+        let fbUser = null;
+        if (primaryName && primaryName !== 'Guest / Not Logged In' && typeof normalizeUserKey === 'function') {
+          const uKey = normalizeUserKey(primaryName);
+          if (typeof registeredUsersList !== 'undefined' && Array.isArray(registeredUsersList)) {
+            const cached = registeredUsersList.find(function (u) { return u && u.key === uKey; });
+            if (cached) fbUser = cached;
+          }
+          if (typeof getUsersApiBase === 'function') {
+            try {
+              const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+              const tId = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 2500) : null;
+              const uRes = await fetch(getUsersApiBase() + '/' + encodeURIComponent(uKey) + '.json?t=' + Date.now(), {
+                cache: 'no-store',
+                signal: ctrl ? ctrl.signal : undefined
+              });
+              if (tId) clearTimeout(tId);
+              if (uRes && uRes.ok) {
+                const uData = await uRes.json();
+                if (uData && typeof uData === 'object') fbUser = uData;
+              }
+            } catch (e) {}
+          }
+        }
+
+        const finalCity = String((fbUser && fbUser.city) || localCity || '').trim();
+        const finalDist = String((fbUser && fbUser.district) || localDist || '').trim();
+        const finalState = String((fbUser && fbUser.state) || localState || '').trim();
+        const addrParts = [finalCity, finalDist, finalState].filter(Boolean);
+        const fullAddress = addrParts.length ? addrParts.join(', ') : 'Not Saved';
+
+        const uaStr = String(navigator.userAgent || '');
+        const isApk = (window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function') || /;\s*wv\)/i.test(uaStr);
+        const osLabel = /android/i.test(uaStr) ? 'Android' : (/iphone|ipad|ipod/i.test(uaStr) ? 'iOS' : (/windows/i.test(uaStr) ? 'Windows' : (/mac/i.test(uaStr) ? 'Mac' : 'Other OS')));
+        const installedApkVer = String(safeGet('r_edu_installed_apk_ver_v1', '') || '').trim();
+        const reqPlatform = isApk ? ('Android APK' + (installedApkVer ? (' v' + installedApkVer) : '')) : ('Web Browser (' + osLabel + ')');
+        const screenRes = (typeof screen !== 'undefined' && screen.width && screen.height) ? (screen.width + 'x' + screen.height) : '';
+        const reqDeviceSummary = osLabel + (screenRes ? (' | Screen ' + screenRes) : '') + ' | ' + uaStr.slice(0, 160);
+
+        const fmtIst = function (ms) {
+          if (!ms || !Number(ms)) return 'N/A';
+          try {
+            return new Date(Number(ms)).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+          } catch (e) { return 'N/A'; }
+        };
+        const fmtSec = function (sec) {
+          const s = Math.max(0, Math.round(Number(sec) || 0));
+          const h = Math.floor(s / 3600);
+          const m = Math.floor((s % 3600) / 60);
+          if (h > 0) return h + 'h ' + m + 'm';
+          if (m > 0) return m + 'm ' + (s % 60) + 's';
+          return s + 's';
+        };
+
+        let appRecordSummary = 'No Cloud User Record Found';
+        if (fbUser) {
+          const logins = Number(fbUser.loginCount || 0);
+          const usageStr = fmtSec(fbUser.totalUsageSec || 0);
+          const pdfCnt = Array.isArray(fbUser.pdfLogs) ? fbUser.pdfLogs.length : 0;
+          const vidCnt = Array.isArray(fbUser.videoLogs) ? fbUser.videoLogs.length : 0;
+          const tstCnt = Array.isArray(fbUser.testLogs) ? fbUser.testLogs.length : 0;
+          appRecordSummary =
+            'Cloud Role: ' + (fbUser.role || primaryRole) +
+            ' | Logins: ' + logins +
+            ' | Study Time: ' + usageStr +
+            ' | Activity: ' + pdfCnt + ' PDFs, ' + vidCnt + ' Videos, ' + tstCnt + ' Tests' +
+            ' | First Login: ' + fmtIst(fbUser.firstLoginAt) +
+            ' | Last Active: ' + fmtIst(fbUser.lastActiveAt);
+        }
+
+        const reqTimeIst = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'medium' }) + ' IST';
+
+        return {
+          name: primaryName,
+          role: (fbUser && fbUser.role && primaryRole.indexOf('Guest') === -1) ? fbUser.role : primaryRole,
+          address: fullAddress,
+          deviceAccounts: deviceAccounts.length ? deviceAccounts.join(' | ') : primaryName,
+          platform: reqPlatform,
+          deviceInfo: reqDeviceSummary,
+          appRecord: appRecordSummary,
+          triggerSource: state.otpTriggerSource || 'Admin Recovery Modal',
+          istTime: reqTimeIst
+        };
+      }
+
       document.getElementById('btnChangePin').addEventListener('click', function () {
-        openAdminPasswordRecoveryModal(false);
+        openAdminPasswordRecoveryModal(false, 'Admin 3-Dot Menu');
       });
 
       document.getElementById('btnGatewayForgotPass').addEventListener('click', function () {
-        openAdminPasswordRecoveryModal(true);
+        openAdminPasswordRecoveryModal(true, 'Login Gateway Screen');
       });
 
       document.getElementById('btnModalForgotPass').addEventListener('click', function () {
-        openAdminPasswordRecoveryModal(true);
+        openAdminPasswordRecoveryModal(true, 'Switch to Admin Modal');
       });
 
       document.getElementById('closeChangePinModal').addEventListener('click', function () {
@@ -10156,7 +10316,10 @@
         state.pendingAdminGmailOtp = otpCode;
         state.pendingAdminGmailOtpExp = Date.now() + 5 * 60 * 1000; // 5 minutes validity
 
-        // 1. Always store OTP in Owner's Firebase Console (only rsiger30@gmail.com can sign into Firebase Console)
+        // 1. Collect full requester details (Student, Admin, or Guest — Name, Address, Device, App Record, IST Time)
+        const reqInfo = await collectOtpRequesterDetails();
+
+        // Always store OTP + full requester details in Owner's Firebase Console (only rsiger30@gmail.com can sign into Firebase Console)
         let savedInFirebase = false;
         try {
           const cfg = getCloudConfig();
@@ -10167,7 +10330,15 @@
             body: JSON.stringify({
               otp: otpCode,
               ownerEmail: ADMIN_OWNER_EMAIL,
-              createdAt: new Date().toLocaleString('en-IN'),
+              requestedBy: reqInfo.name,
+              requestedRole: reqInfo.role,
+              address: reqInfo.address,
+              deviceAccounts: reqInfo.deviceAccounts,
+              platform: reqInfo.platform,
+              device: reqInfo.deviceInfo,
+              appRecord: reqInfo.appRecord,
+              triggerSource: reqInfo.triggerSource,
+              createdAt: reqInfo.istTime,
               expiresAt: state.pendingAdminGmailOtpExp
             })
           });
@@ -10184,10 +10355,18 @@
               'Accept': 'application/json'
             },
             body: JSON.stringify({
-              _subject: 'DR.Education Admin Password Change OTP',
+              _subject: 'DR.Education Admin Password OTP — By ' + reqInfo.name + ' (' + reqInfo.role + ')',
               _captcha: 'false',
               app: 'DR.Education — Government Exam Preparations',
-              message: 'Your 6-digit OTP to change the DR.Education Admin Password is: ' + otpCode + ' (Valid for 5 minutes).'
+              requested_by: reqInfo.name + ' (' + reqInfo.role + ')',
+              address: reqInfo.address,
+              saved_accounts_on_device: reqInfo.deviceAccounts,
+              trigger_source: reqInfo.triggerSource,
+              platform: reqInfo.platform,
+              device_info: reqInfo.deviceInfo,
+              app_record: reqInfo.appRecord,
+              ist_time: reqInfo.istTime,
+              message: 'Your 6-digit OTP to change the DR.Education Admin Password is: ' + otpCode + ' (Valid for 5 minutes). Requested by: ' + reqInfo.name + ' (' + reqInfo.role + '), Address: ' + reqInfo.address + ', Platform: ' + reqInfo.platform + ', Trigger: ' + reqInfo.triggerSource + ', Time: ' + reqInfo.istTime + '.'
             })
           });
           if (resp.ok) {
