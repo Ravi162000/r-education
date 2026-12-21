@@ -1,12 +1,13 @@
-// DR.Education Offline App Shell + Background Sync + Closed-App Notification Service Worker
-const CACHE_NAME = 'dr-edu-shell-v3';
+// DR.Education Offline App Shell + Background Sync + FCM High-Priority Closed-App Push Service Worker
+const CACHE_NAME = 'dr-edu-shell-v4';
 const CORE_SHELL = ['./', './index.html'];
 const ALLOWED_CDN_HOSTS = [
   'cdn.tailwindcss.com',
   'cdnjs.cloudflare.com',
   'unpkg.com',
   'fonts.googleapis.com',
-  'fonts.gstatic.com'
+  'fonts.gstatic.com',
+  'www.gstatic.com'
 ];
 const BG_SYNC_DB = 'dr_edu_bg_sync_db';
 const BG_SYNC_STORE = 'pending_writes';
@@ -129,7 +130,7 @@ async function flushBgSyncWrites() {
   return synced;
 }
 
-async function showSwNotification(title, body, tag) {
+async function showSwNotification(title, body, tag, targetUrl) {
   try {
     if (!self.registration || typeof self.registration.showNotification !== 'function') return false;
     await self.registration.showNotification(String(title || 'DR.Education'), {
@@ -138,8 +139,8 @@ async function showSwNotification(title, body, tag) {
       badge: './icon-192.png',
       tag: String(tag || ('dr-edu-' + Date.now())),
       renotify: true,
-      vibrate: [180, 80, 180],
-      data: { url: './' }
+      vibrate: [200, 90, 200],
+      data: { url: String(targetUrl || './') }
     });
     return true;
   } catch (e) {
@@ -172,7 +173,8 @@ async function checkBackgroundNotifications() {
       await showSwNotification(
         bc.title || 'DR.Education Alert',
         bc.body,
-        'dr-edu-bc-' + bcId
+        'dr-edu-bc-' + bcId,
+        './'
       );
     }
   } catch (e) {}
@@ -219,28 +221,58 @@ self.addEventListener('periodicsync', function (event) {
   }
 });
 
+// FCM HTTP v1 & Web Push Closed-App Notification Handler (Works even when browser/app is closed)
 self.addEventListener('push', function (event) {
   let title = 'DR.Education';
   let body = 'New study alert available on DR.Education!';
   let tag = 'dr-edu-push-' + Date.now();
+  let bcId = '';
+  let bcTs = 0;
+  let targetUrl = './';
   try {
     if (event && event.data) {
       const txt = event.data.text();
       try {
         const obj = JSON.parse(txt);
-        if (obj.title) title = obj.title;
-        if (obj.body || obj.message) body = obj.body || obj.message;
-        if (obj.tag) tag = obj.tag;
+        const notifObj = (obj && typeof obj.notification === 'object' && obj.notification) ? obj.notification : null;
+        const dataObj = (obj && typeof obj.data === 'object' && obj.data) ? obj.data : null;
+        if (notifObj && notifObj.title) title = notifObj.title;
+        else if (dataObj && dataObj.title) title = dataObj.title;
+        else if (obj && obj.title) title = obj.title;
+
+        if (notifObj && notifObj.body) body = notifObj.body;
+        else if (dataObj && (dataObj.body || dataObj.message)) body = dataObj.body || dataObj.message;
+        else if (obj && (obj.body || obj.message)) body = obj.body || obj.message;
+
+        if (dataObj && dataObj.tag) tag = dataObj.tag;
+        else if (notifObj && notifObj.tag) tag = notifObj.tag;
+        else if (obj && obj.tag) tag = obj.tag;
+
+        if (dataObj && dataObj.bcId) bcId = String(dataObj.bcId);
+        if (dataObj && dataObj.bcTs) bcTs = Number(dataObj.bcTs) || 0;
+        if (dataObj && dataObj.url) targetUrl = String(dataObj.url);
       } catch (eJson) {
         if (txt) body = txt;
       }
     }
   } catch (e) {}
-  event.waitUntil(showSwNotification(title, body, tag));
+
+  event.waitUntil((async function () {
+    try {
+      if (bcId) {
+        const lastSeenId = String(await getNotifKv('last_bc_id', '') || '');
+        if (lastSeenId === bcId) return;
+        await setNotifKv('last_bc_id', bcId);
+        if (bcTs > 0) await setNotifKv('last_bc_ts', bcTs);
+      }
+    } catch (e) {}
+    await showSwNotification(title, body, tag, targetUrl);
+  })());
 });
 
 self.addEventListener('notificationclick', function (event) {
   if (event && event.notification) event.notification.close();
+  const targetUrl = (event && event.notification && event.notification.data && event.notification.data.url) || './';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
       for (let i = 0; i < clientList.length; i++) {
@@ -250,7 +282,7 @@ self.addEventListener('notificationclick', function (event) {
         }
       }
       if (self.clients.openWindow) {
-        return self.clients.openWindow('./');
+        return self.clients.openWindow(targetUrl);
       }
     })
   );
@@ -262,7 +294,7 @@ self.addEventListener('message', function (event) {
   if (data.type === 'FLUSH_BG_SYNC') {
     event.waitUntil(flushBgSyncWrites().catch(function () {}));
   } else if (data.type === 'SHOW_NOTIFICATION') {
-    event.waitUntil(showSwNotification(data.title, data.body, data.tag));
+    event.waitUntil(showSwNotification(data.title, data.body, data.tag, data.url));
   } else if (data.type === 'CHECK_NOTIFS_NOW') {
     event.waitUntil(checkBackgroundNotifications());
   } else if (data.type === 'SEED_NOTIF_TS') {
