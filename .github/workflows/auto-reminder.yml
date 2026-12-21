@@ -1,16 +1,20 @@
-name: DR.Education Auto Study Reminders (Dynamic Remote Count)
+name: DR.Education Auto Reminders + FCM High-Priority Push
 
 on:
   schedule:
-    # Checks every 30 mins between 6:00 AM IST (00:30 UTC) and 8:30 PM IST (15:00 UTC).
-    # Automatically reads Admin Remote Control `dailyReminderCount` (1 to 15, default 5) from Firebase
-    # and spreads those exact N reminders EVENLY between 6:00 AM and 9:00 PM IST!
-    # Example: 5/day -> every 3 hours | 15/day -> every 1 hour | 3/day -> every 5 hours.
+    # Runs every 30 mins between 6:00 AM IST (00:30 UTC) and 9:00 PM IST (15:30 UTC).
+    # 1) Sends dynamic N/day Auto Study Reminders (reads Admin Remote Control dailyReminderCount 1..15)
+    # 2) Relays any new Admin "Send Alert" or New PDF broadcast via High-Priority FCM Push
+    # 3) Sends 6:30 PM IST Personal Evening Streak-Saver FCM Push ONLY to users who haven't studied today!
     - cron: '0,30 0-15 * * *'
   workflow_dispatch:
     inputs:
       force_send:
-        description: 'Force send a test reminder right now (ignores gap & night hours)'
+        description: 'Force send a study reminder right now (ignores gap & night hours)'
+        required: false
+        default: 'false'
+      test_fcm_push:
+        description: 'Send a quick test FCM Push to all registered devices right now'
         required: false
         default: 'false'
 
@@ -22,15 +26,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Generate & Push Auto-Spaced Daily Study Reminders (No Test/Video)
+      - name: Run Auto-Spaced Reminders, Admin Broadcast Relay & 6:30 PM Streak-Saver FCM Push
         env:
           FORCE_SEND: ${{ github.event.inputs.force_send || 'false' }}
+          TEST_FCM_PUSH: ${{ github.event.inputs.test_fcm_push || 'false' }}
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
         run: |
           node - << 'EOF'
+          const crypto = require('crypto');
+
           (async () => {
           const FIREBASE_BASE = 'https://r-education-b05e0-default-rtdb.firebaseio.com';
           const AI_WORKER_URL = 'https://dr-edu-ai.rsiger30.workers.dev';
+          const APP_URL = 'https://ravi162000.github.io/r-education/';
           const FORCE = String(process.env.FORCE_SEND || '').toLowerCase() === 'true';
+          const TEST_FCM = String(process.env.TEST_FCM_PUSH || '').toLowerCase() === 'true';
 
           const nowUtc = Date.now();
           const istDate = new Date(nowUtc + 330 * 60 * 1000);
@@ -41,23 +51,17 @@ jobs:
             String(istDate.getUTCMonth() + 1).padStart(2, '0') + '-' +
             String(istDate.getUTCDate()).padStart(2, '0');
 
-          console.log(`IST Time: ${ymd} ${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')} | force=${FORCE}`);
+          console.log(`IST Time: ${ymd} ${String(hr).padStart(2, '0')}:${String(min).padStart(2, '0')} | force=${FORCE} | testFcm=${TEST_FCM}`);
 
-          if (!FORCE && (minsSinceMid < 360 || minsSinceMid >= 1260)) {
-            console.log('Quiet night hours (outside 6:00 AM - 9:00 PM IST). Skipping.');
-            process.exit(0);
-          }
-
-          async function fetchJson(url, opts, timeoutMs = 10000) {
+          async function fetchJson(url, opts, timeoutMs = 12000) {
             const ctrl = new AbortController();
             const timer = setTimeout(() => ctrl.abort(), timeoutMs);
             try {
               const res = await fetch(url, { ...(opts || {}), signal: ctrl.signal });
-              if (!res.ok) return { ok: false, status: res.status, data: null };
               const txt = await res.text();
               let data = null;
               try { data = txt ? JSON.parse(txt) : null; } catch (e) {}
-              return { ok: true, status: res.status, data };
+              return { ok: res.ok, status: res.status, data, raw: txt };
             } catch (e) {
               return { ok: false, status: 0, data: null, error: e.message };
             } finally {
@@ -65,7 +69,229 @@ jobs:
             }
           }
 
-          // 1. Read Live Remote Control Config (autoRemindersEnabled + dailyReminderCount)
+          // --- FCM HTTP v1 OAuth2 Helper (Zero npm dependencies) ---
+          function b64url(input) {
+            return Buffer.from(input).toString('base64')
+              .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+          }
+
+          let fcmAccessToken = null;
+          let fcmProjectId = 'r-education-b05e0';
+
+          async function initFcmAuth() {
+            const rawSa = String(process.env.FCM_SERVICE_ACCOUNT || '').trim();
+            if (!rawSa) {
+              console.log('FCM_SERVICE_ACCOUNT secret not set — skipping FCM push (RTDB broadcast still runs).');
+              return false;
+            }
+            try {
+              const sa = JSON.parse(rawSa);
+              if (!sa.client_email || !sa.private_key) {
+                console.log('FCM_SERVICE_ACCOUNT missing client_email or private_key.');
+                return false;
+              }
+              if (sa.project_id) fcmProjectId = sa.project_id;
+              const iat = Math.floor(Date.now() / 1000);
+              const exp = iat + 3600;
+              const header = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+              const claim = b64url(JSON.stringify({
+                iss: sa.client_email,
+                scope: 'https://www.googleapis.com/auth/firebase.messaging',
+                aud: 'https://oauth2.googleapis.com/token',
+                exp,
+                iat
+              }));
+              const signer = crypto.createSign('RSA-SHA256');
+              signer.update(`${header}.${claim}`);
+              const sig = signer.sign(sa.private_key, 'base64')
+                .replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+              const jwt = `${header}.${claim}.${sig}`;
+
+              const tokRes = await fetchJson('https://oauth2.googleapis.com/token', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${encodeURIComponent(jwt)}`
+              });
+              if (tokRes.ok && tokRes.data && tokRes.data.access_token) {
+                fcmAccessToken = tokRes.data.access_token;
+                console.log(`FCM OAuth2 ready (project: ${fcmProjectId}).`);
+                return true;
+              }
+              console.log('FCM OAuth2 token exchange failed:', tokRes.status, tokRes.raw);
+              return false;
+            } catch (e) {
+              console.log('FCM_SERVICE_ACCOUNT parse/auth error:', e.message);
+              return false;
+            }
+          }
+
+          async function loadAllFcmTokens() {
+            const res = await fetchJson(`${FIREBASE_BASE}/r_edu_fcm_tokens.json?t=${nowUtc}`);
+            if (!res.ok || !res.data || typeof res.data !== 'object') return [];
+            const out = [];
+            for (const [key, val] of Object.entries(res.data)) {
+              if (val && typeof val === 'object' && val.token) {
+                out.push({ key, ...val });
+              }
+            }
+            return out;
+          }
+
+          async function sendSingleFcm(entry, title, body, tag, bcId, bcTs) {
+            if (!fcmAccessToken || !entry || !entry.token) return false;
+            const endpoint = `https://fcm.googleapis.com/v1/projects/${fcmProjectId}/messages:send`;
+            const payload = {
+              message: {
+                token: entry.token,
+                data: {
+                  title: String(title || 'DR.Education'),
+                  body: String(body || ''),
+                  tag: String(tag || ('dr_edu_' + Date.now())),
+                  bcId: String(bcId || ''),
+                  bcTs: String(bcTs || Date.now()),
+                  url: APP_URL
+                },
+                android: {
+                  priority: 'HIGH',
+                  ttl: '86400s',
+                  notification: {
+                    title: String(title || 'DR.Education'),
+                    body: String(body || ''),
+                    sound: 'default'
+                  }
+                },
+                webpush: {
+                  headers: {
+                    Urgency: 'high',
+                    TTL: '86400'
+                  },
+                  fcm_options: {
+                    link: APP_URL
+                  }
+                }
+              }
+            };
+            const r = await fetchJson(endpoint, {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${fcmAccessToken}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(payload)
+            }, 10000);
+
+            if (r.ok) return true;
+            const errStr = JSON.stringify(r.data || r.raw || '');
+            if (r.status === 404 || errStr.includes('UNREGISTERED') || errStr.includes('NOT_FOUND')) {
+              // Auto-clean dead token
+              await fetchJson(`${FIREBASE_BASE}/r_edu_fcm_tokens/${encodeURIComponent(entry.key)}.json?print=silent`, {
+                method: 'DELETE'
+              }).catch(() => {});
+              console.log(`Cleaned dead FCM token: ${entry.key}`);
+            } else {
+              console.log(`FCM send failed for ${entry.key}: ${r.status}`);
+            }
+            return false;
+          }
+
+          async function pushToAllDevices(tokens, title, body, tag, bcId, bcTs) {
+            if (!fcmAccessToken || !tokens.length) return 0;
+            let sent = 0;
+            const BATCH = 15;
+            for (let i = 0; i < tokens.length; i += BATCH) {
+              const slice = tokens.slice(i, i + BATCH);
+              const results = await Promise.all(slice.map(t => sendSingleFcm(t, title, body, tag, bcId, bcTs)));
+              sent += results.filter(Boolean).length;
+            }
+            console.log(`FCM Push delivered to ${sent}/${tokens.length} devices.`);
+            return sent;
+          }
+
+          const fcmReady = await initFcmAuth();
+          const allTokens = fcmReady ? await loadAllFcmTokens() : [];
+          console.log(`Registered FCM devices: ${allTokens.length}`);
+
+          // 0. Quick Test FCM Push mode
+          if (TEST_FCM) {
+            if (!fcmReady) {
+              console.error('Cannot send test FCM push: FCM_SERVICE_ACCOUNT is missing or invalid.');
+              process.exit(1);
+            }
+            await pushToAllDevices(
+              allTokens,
+              '🔥 DR.Education Push Active!',
+              'Band app me bhi high-priority study notifications ab 100% live hain!',
+              'dr_edu_test_' + nowUtc,
+              'test_' + nowUtc,
+              nowUtc
+            );
+            process.exit(0);
+          }
+
+          // 1. Read Broadcast state (needed for Admin Broadcast Relay + Auto Reminders + Streak Saver)
+          const bcRes = await fetchJson(`${FIREBASE_BASE}/r_edu_broadcast.json?t=${nowUtc}`);
+          const bcData = (bcRes.ok && bcRes.data && typeof bcRes.data === 'object') ? bcRes.data : {};
+
+          // 1A. Relay any newly published Admin "Send Alert" or New PDF broadcast via FCM Push!
+          if (fcmReady && allTokens.length > 0 && bcData.latest && bcData.latest.body) {
+            const latestTs = Number(bcData.latest.ts || bcData.latest.createdAt || 0);
+            const lastFcmPushedTs = Number(bcData.lastFcmPushedTs || 0);
+            if (latestTs > 0 && latestTs > lastFcmPushedTs && (nowUtc - latestTs) < 6 * 60 * 60 * 1000) {
+              console.log(`Relaying new broadcast via FCM: [${bcData.latest.title}]`);
+              await pushToAllDevices(
+                allTokens,
+                bcData.latest.title || 'DR.Education Alert',
+                bcData.latest.body,
+                'dr_edu_bc_' + (bcData.latest.id || latestTs),
+                bcData.latest.id || String(latestTs),
+                latestTs
+              );
+              await fetchJson(`${FIREBASE_BASE}/r_edu_broadcast/lastFcmPushedTs.json?print=silent`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(latestTs)
+              });
+            }
+          }
+
+          // 1B. 6:30 PM - 7:30 PM IST Personal Evening Streak-Saver Push (Closed-App!)
+          if (fcmReady && allTokens.length > 0 && minsSinceMid >= 1110 && minsSinceMid < 1170) {
+            if (bcData.lastStreakSaverDay !== ymd) {
+              let streakSent = 0;
+              for (const entry of allTokens) {
+                if (entry.lastStudyDate === ymd) continue; // Already studied today!
+                const cnt = Math.max(0, parseInt(entry.streakCount || 0, 10) || 0);
+                let sTitle = '';
+                let sBody = '';
+                if (cnt >= 2) {
+                  sTitle = `🔥 ${cnt}-Day Streak Tootne Wali Hai!`;
+                  sBody = `Aaj raat se pehle sirf 1 min PDF Notes padh kar apni ${cnt}-day streak bacha lein!`;
+                } else if (cnt === 1) {
+                  sTitle = '✨ Apni 2-Day Streak Banayein!';
+                  sBody = 'Kal aapne start kiya tha — aaj sirf 2 min PDF padh kar consistency continue rakhein.';
+                } else {
+                  sTitle = '🚀 Aaj Day 1 Study Streak Shuru Karein';
+                  sBody = 'Sirf 2 min PDF Notes revise karein aur aaj ki pehli Study Streak lock karein!';
+                }
+                const ok = await sendSingleFcm(entry, sTitle, sBody, `dr_edu_streak_${ymd}`, '', nowUtc);
+                if (ok) streakSent++;
+              }
+              await fetchJson(`${FIREBASE_BASE}/r_edu_broadcast/lastStreakSaverDay.json?print=silent`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(ymd)
+              });
+              console.log(`6:30 PM Personal Streak-Saver FCM Push sent to ${streakSent} inactive devices.`);
+            }
+          }
+
+          // 2. Quiet night hours check for Auto Daily Reminders
+          if (!FORCE && (minsSinceMid < 360 || minsSinceMid >= 1260)) {
+            console.log('Quiet night hours (outside 6:00 AM - 9:00 PM IST). Skipping auto reminder.');
+            process.exit(0);
+          }
+
+          // 3. Read Live Remote Control Config (autoRemindersEnabled + dailyReminderCount)
           const rcRes = await fetchJson(`${FIREBASE_BASE}/r_edu_chat/app_config.json?t=${nowUtc}`);
           const rcData = (rcRes.ok && rcRes.data && typeof rcRes.data === 'object') ? rcRes.data : {};
           if (!FORCE && rcData.autoRemindersEnabled === false) {
@@ -79,10 +305,6 @@ jobs:
           const minGapMin = Math.max(20, Math.floor(slotStepMin * 0.8));
 
           console.log(`Remote Config: dailyCount=${dailyCount} | gap=${Math.round(slotStepMin)}m | slot=${slotKey}`);
-
-          // 2. Check Broadcast toggle & dedup lock
-          const bcRes = await fetchJson(`${FIREBASE_BASE}/r_edu_broadcast.json?t=${nowUtc}`);
-          const bcData = (bcRes.ok && bcRes.data && typeof bcRes.data === 'object') ? bcRes.data : {};
 
           if (!FORCE && bcData.autoEnabled === false) {
             console.log('Auto Daily Reminders turned OFF. Skipping.');
@@ -98,7 +320,7 @@ jobs:
             process.exit(0);
           }
 
-          // 3. Distinct daily topics (NO Test Series or Video Classes!)
+          // 4. Distinct daily topics (NO Test Series or Video Classes!)
           const TOPICS = [
             { title: '🔥 Morning Study Streak Bachayein', body: 'Subah sirf 10 min PDF Notes revise karke apni Study Streak active rakhein!', hint: 'Morning study streak & consistency motivation' },
             { title: '⚡ Aaj Ka Daily CA & 10Q Quiz Live', body: 'Fresh Current Affairs padhein aur 10Q Daily Quiz dekar apni accuracy check karein!', hint: 'Morning Daily Current Affairs & 10Q Quiz' },
@@ -136,8 +358,9 @@ jobs:
           }
 
           const ts = Date.now();
+          const bcId = 'bc_cron_' + ts + '_' + Math.random().toString(36).slice(2, 6);
           const bcObj = {
-            id: 'bc_cron_' + ts + '_' + Math.random().toString(36).slice(2, 6),
+            id: bcId,
             title: alertTitle,
             body: alertBody,
             isAuto: true,
@@ -160,6 +383,17 @@ jobs:
             console.error('Failed to write broadcast to Firebase.');
             process.exit(1);
           }
+
+          // Push directly via High-Priority FCM to all registered devices (works when app is closed!)
+          if (fcmReady && allTokens.length > 0) {
+            await pushToAllDevices(allTokens, alertTitle, alertBody, 'dr_edu_bc_' + bcId, bcId, ts);
+            await fetchJson(`${FIREBASE_BASE}/r_edu_broadcast/lastFcmPushedTs.json?print=silent`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(ts)
+            });
+          }
+
           console.log(`Published Slot #${slotIdx + 1}/${dailyCount} (${slotKey}): [${alertTitle}] ${alertBody}`);
           })().catch((err) => { console.error(err); process.exit(1); });
           EOF
