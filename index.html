@@ -23777,8 +23777,8 @@
           } catch (e2) {}
         }
 
-        // Push to /r_edu_chat/messages (also acts as Tier 4 guaranteed storage if all above failed!)
-        if (pushToClosedPhones || !saved) { // Required so closed Android APK background service delivers broadcast notifications
+        // Tier 4 fallback ONLY if primary /r_edu_broadcast/latest.json failed (prevents duplicate notifications on APKs)
+        if (!saved) {
           try {
             const rChat = await fetchWithTimeout(getChatApiBase() + '.json', {
               method: 'POST',
@@ -23879,18 +23879,18 @@
             renderBroadcastBanner(null);
           }
 
-          // Auto 24-Slot Daily AI Smart Reminder (Strictly 6:00 AM to 9:00 PM = 900 min / 24 = 37.5 min per slot)
+          // Auto 15-Slot Hourly Daily AI Smart Reminder (Strictly 6:00 AM to 9:00 PM IST = 15 hourly slots, fresh daily, NO Test/Video)
           if (autoEnabled) {
             const nowDt = new Date();
             const _minsSinceMid = (nowDt.getHours() * 60) + nowDt.getMinutes();
             // Quiet night hours: strictly NO auto reminders before 6:00 AM (360) or from 9:00 PM (1260) onwards
             if (_minsSinceMid >= 360 && _minsSinceMid < 1260) {
-              const slotIdx = Math.min(23, Math.floor((_minsSinceMid - 360) / 37.5)); // 0..23 (24 slots: 6 AM - 9 PM)
+              const slotIdx = Math.min(14, Math.floor((_minsSinceMid - 360) / 60)); // 0..14 (15 hourly slots: 6 AM - 8 PM)
               if (window.DR_REMOTE_CFG && window.DR_REMOTE_CFG.autoRemindersEnabled === false) return;
               const _ymd = getLocalYmd(nowDt);
-              const slotKey = _ymd + '_D24_' + slotIdx;
+              const slotKey = _ymd + '_D15_' + slotIdx;
               const localLastSlot = safeGet('r_edu_last_auto_slot', '');
-              const minGapOk = !latest || !latest.ts || (Date.now() - Number(latest.ts)) >= (34 * 60 * 1000);
+              const minGapOk = !latest || !latest.ts || (Date.now() - Number(latest.ts)) >= (50 * 60 * 1000);
               if ((!data || data.lastAutoSlot !== slotKey) && localLastSlot !== slotKey && minGapOk) {
                 safeSet('r_edu_last_auto_slot', slotKey);
                 try {
@@ -23905,34 +23905,26 @@
                 const _min = String(nowDt.getMinutes()).padStart(2, '0');
                 const _time12 = ((_hr % 12) || 12) + ':' + _min + ' ' + (_hr >= 12 ? 'PM' : 'AM');
                 const _timeBand = (_hr < 12) ? 'morning' : (_hr < 16) ? 'afternoon' : (_hr < 19) ? 'evening' : 'night';
-                // Balanced 24-slot daily schedule (ONLY 2 Quiz slots in the whole day: Slot #1 morning & Slot #16 evening!)
+                // Balanced 15-slot daily schedule (rotates fresh every day; NO Test Series or Video Classes!)
                 const _dailyScheduleIdx = [
                   3,  // 06:00 AM - Consistency & Study Streak
-                  2,  // 06:37 AM - Fresh Daily CA & 10Q Quiz (Quiz #1)
-                  18, // 07:15 AM - Haryana GK Master Notes
-                  4,  // 07:52 AM - Maths Formulas & Shortcuts
-                  15, // 08:30 AM - English Vocab / Hindi Practice
-                  6,  // 09:07 AM - Continue Reading / Adhoori PDF
-                  7,  // 09:45 AM - PYQ Previous Year Papers
-                  11, // 10:22 AM - General Science Quick Booster
-                  9,  // 11:00 AM - Reasoning Tricks
-                  16, // 11:37 AM - 24x7 AI Tutor Study Help
-                  13, // 12:15 PM - Polity Articles Revision
-                  19, // 12:52 PM - History & Geography Smart Notes
-                  10, // 01:30 PM - My Revision Saved Folder
-                  22, // 02:07 PM - Bookmark Smart Study Tip
-                  17, // 02:45 PM - Exam Countdown Check
-                  21, // 03:22 PM - Afternoon Peer Motivation
-                  14, // 04:00 PM - Evening 10Q Quiz (Quiz #2 - last quiz of day)
-                  12, // 04:37 PM - Study Doubt Chat Group
-                  4,  // 05:15 PM - Maths Practice / Formula Recall
-                  7,  // 05:52 PM - Evening PYQ Quick Drill
-                  18, // 06:30 PM - Haryana GK / Static GK PDF
-                  20, // 07:07 PM - Daily Study Streak Saver
-                  1,  // 07:45 PM - Tomorrow Target Fix in Exam Tracker
-                  23  // 08:22 PM - Calm Recap & Good Night Prep
+                  2,  // 07:00 AM - Fresh Daily CA & 10Q Quiz (Quiz #1)
+                  18, // 08:00 AM - Haryana GK & Static GK PDF Notes
+                  6,  // 09:00 AM - Continue Reading (Adhoori PDF)
+                  4,  // 10:00 AM - Maths Formulas & Short Tricks PDF
+                  7,  // 11:00 AM - PYQ Previous Year Papers
+                  16, // 12:00 PM - 24x7 AI Tutor Doubt Help
+                  9,  // 01:00 PM - Reasoning & General Science Notes
+                  10, // 02:00 PM - My Revision Saved Folder
+                  13, // 03:00 PM - Polity, History & Geography Notes
+                  17, // 04:00 PM - Exam Countdown & Syllabus Tracker
+                  15, // 05:00 PM - Hindi & English Grammar/Vocab Notes
+                  14, // 06:00 PM - Evening Daily CA & 10Q Quiz (Quiz #2)
+                  12, // 07:00 PM - Study Doubt Chat Group
+                  23  // 08:00 PM - Calm Night PDF Recap & Tomorrow Target
                 ];
-                const _fbIdx = _dailyScheduleIdx[slotIdx % _dailyScheduleIdx.length];
+                const _rotatedPos = (slotIdx + (_dayOfYear % 3)) % _dailyScheduleIdx.length;
+                const _fbIdx = (slotIdx === 0 || slotIdx === 14) ? _dailyScheduleIdx[slotIdx] : _dailyScheduleIdx[_rotatedPos];
                 const fallbackPick = AUTO_DAILY_REMINDERS[_fbIdx] || AUTO_DAILY_REMINDERS[(slotIdx + _dayOfYear) % AUTO_DAILY_REMINDERS.length];
                 const _dayHooks = ['Aaj ka fresh target:', 'Smart Study Reminder:', 'Exam Booster Alert:', 'Daily Progress Check:', 'Topper Routine Tip:', 'Quick Focus Call:', 'Mission Selection:'];
                 const _dayHook = _dayHooks[(_dayOfYear + slotIdx) % _dayHooks.length];
@@ -23941,15 +23933,16 @@
                 if (drAiConfig && drAiConfig.workerUrl && typeof callDrEducationAi === 'function') {
                   try {
                     const _dateStr = nowDt.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
-                    const aiHint = 'Date: ' + _dateStr + '. Exact Time: ' + _time12 + ' (' + _timeBand + ', Slot #' + (slotIdx + 1) + ' of 24 between 6 AM and 9 PM). Generate a 100% BRAND-NEW, UNIQUE Hinglish notification (different wording & fresh angle every day, do NOT repeat generic old text). Match greeting and energy strictly to ' + _time12 + '. Today topic: ' + fallbackPick.hint + ' | Allowed app features ONLY: PDF Notes, PYQs, Continue Reading, Daily CA & 10Q Quiz, Exam Countdown & Syllabus Tracker, My Revision folder, AI Tutor, Study Doubt Chat, Study Streak. STRICTLY NEVER mention Tests, Mock Tests, Test Series, Video Classes, or Lectures.';
+                    const aiHint = 'Date: ' + _dateStr + '. Exact Time: ' + _time12 + ' (' + _timeBand + ', Slot #' + (slotIdx + 1) + ' of 15 between 6 AM and 9 PM). Generate a 100% BRAND-NEW, UNIQUE Hinglish notification (different wording & fresh angle every day, do NOT repeat generic old text). Match greeting and energy strictly to ' + _time12 + '. Today topic: ' + fallbackPick.hint + ' | Allowed app features ONLY: PDF Notes, PYQs, Continue Reading, Daily CA & 10Q Quiz, Exam Countdown & Syllabus Tracker, My Revision folder, AI Tutor, Study Doubt Chat, Study Streak. STRICTLY NEVER mention Tests, Mock Tests, Test Series, Video Classes, or Lectures.';
                     const aiResp = await callDrEducationAi({ mode: 'broadcast_draft', hint: aiHint });
-                    if (aiResp && aiResp.ok && aiResp.title && aiResp.body) {
+                    const _bannedRe = /mock\s*test|test\s*series|practice\s*test|video\s*class|lecture/i;
+                    if (aiResp && aiResp.ok && aiResp.title && aiResp.body && !_bannedRe.test(aiResp.title) && !_bannedRe.test(aiResp.body)) {
                       alertTitle = aiResp.title;
                       alertBody = aiResp.body;
                     }
                   } catch (eAiBc) {}
                 }
-                await publishBroadcastAlert(alertTitle, alertBody, true, true);
+                await publishBroadcastAlert(alertTitle, alertBody, true, false);
               }
             }
           }
@@ -26785,8 +26778,65 @@
       }
 
       function saveExamTrackerState(d) {
+        if (d && typeof d === 'object') d.updatedAt = Date.now();
         safeSet(STORAGE_KEY_EXAM_TRACKER, d);
         updateHomeExamTrackerPill();
+        try { if (typeof window.rEduPushAccountSync === 'function') window.rEduPushAccountSync(); } catch (e) {}
+      }
+
+      // Personal Daily Exam Countdown Notification (100% private per user — once per IST day)
+      function checkDailyExamCountdownNotification(forceSilentCheck) {
+        try {
+          if (!state || !state.activeUser || !state.activeUser.name) return;
+          const uKey = (typeof normalizeUserKey === 'function') ? normalizeUserKey(state.activeUser.name) : String(state.activeUser.name).trim().toLowerCase();
+          if (!uKey) return;
+          const st = getExamTrackerState();
+          const added = Array.isArray(st.addedExams) ? st.addedExams : [];
+          const upcoming = [];
+          added.forEach(function (ex) {
+            const dtStr = st.dates && st.dates[ex.key];
+            if (!dtStr) return;
+            const diff = Math.ceil((new Date(dtStr + 'T00:00:00').getTime() - Date.now()) / 86400000);
+            if (diff >= 0) {
+              const prog = getExamProgressInfo(st, ex.key);
+              upcoming.push({ key: ex.key, label: ex.label, date: dtStr, diff: diff, pct: prog.pct, done: prog.done, total: prog.total });
+            }
+          });
+          if (!upcoming.length) return;
+          upcoming.sort(function (a, b) { return a.diff - b.diff; });
+          const top = upcoming[0];
+
+          // IST YYYY-MM-DD key so each user gets at most 1 personal exam reminder per day
+          const istDay = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+          const notifKey = 'r_edu_exam_notif_day_v1_' + uKey;
+          if (localStorage.getItem(notifKey) === istDay) return;
+          localStorage.setItem(notifKey, istDay);
+
+          let title = '';
+          let body = '';
+          if (top.diff === 0) {
+            title = '🔥 Exam Day Today! — ' + top.label;
+            body = 'All the best! Aaj aapka ' + top.label + ' exam hai. Calm rahein aur apna best dein!';
+          } else if (top.diff === 1) {
+            title = '⏰ Tomorrow is Your Exam! — ' + top.label;
+            body = 'Sirf 1 din bacha hai (' + top.date + ')! Quick revision aur admit card/documents check kar lein.';
+          } else {
+            title = '🎯 ' + top.label + ' — ' + top.diff + ' Days Left!';
+            body = 'Exam Date: ' + top.date + (top.total > 0 ? (' • Syllabus: ' + top.pct + '% (' + top.done + '/' + top.total + ')') : '') + '. Aaj ka revision target complete karein!';
+          }
+          if (upcoming.length > 1) {
+            body += ' (+' + (upcoming.length - 1) + ' more target exam' + (upcoming.length > 2 ? 's' : '') + ')';
+          }
+
+          const isApk = !!(window.REducationAndroid && typeof window.REducationAndroid.showNotification === 'function');
+          if (isApk) {
+            try { window.REducationAndroid.showNotification(title, body, 'exam_countdown'); } catch (e) {}
+          } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && typeof showBrowserTrayNotification === 'function') {
+            showBrowserTrayNotification(title, body, 'dr_edu_exam_countdown_' + istDay);
+          } else if (!forceSilentCheck && typeof showToast === 'function') {
+            showToast(title + ' — ' + (top.diff === 0 ? 'All the best!' : (top.diff + 'd left')));
+          }
+        } catch (e) {}
       }
 
       function getExamTopicsForKey(st, examKey) {
@@ -28918,6 +28968,68 @@
         setTimeout(checkLiveRoleTransfer, 4000);
         setInterval(checkLiveRoleTransfer, 10000);
 
+        window.__drEduSyncBridge = {
+          getUserKey: function () {
+            try {
+              if (state && state.activeUser && state.activeUser.name) {
+                const raw = String(state.activeUser.name).trim();
+                return raw ? (typeof normalizeUserKey === 'function' ? normalizeUserKey(raw) : raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')) : '';
+              }
+            } catch (e) {}
+            return '';
+          },
+          getFirebaseUrl: function () {
+            try {
+              const cfg = (typeof getCloudConfig === 'function') ? getCloudConfig() : null;
+              return (cfg && cfg.firebaseUrl) ? cfg.firebaseUrl : '';
+            } catch (e) { return ''; }
+          },
+          applyReadingProgress: function (val) {
+            try { if (state) state.readingProgress = val; } catch (e) {}
+          },
+          applyTestAttempts: function (val) {
+            try { if (typeof myTestAttempts !== 'undefined') myTestAttempts = val; } catch (e) {}
+          },
+          applyAiHistory: function (val) {
+            try { if (typeof aiDoubtMessages !== 'undefined') aiDoubtMessages = val; } catch (e) {}
+          },
+          refreshFeedbackBadges: function () {
+            try { if (typeof updateFeedbackBadges === 'function') updateFeedbackBadges(); } catch (e) {}
+          },
+          applyChatProfile: function (prof) {
+            try {
+              if (typeof chatState !== 'undefined' && chatState) {
+                chatState.profile = prof;
+                if (typeof updateChatProfileUI === 'function') updateChatProfileUI();
+                if (chatState.isOpen && typeof renderChatMessages === 'function') renderChatMessages(false, true);
+              }
+            } catch (e) {}
+          },
+          refreshExamTrackerUI: function () {
+            try {
+              if (typeof updateHomeExamTrackerPill === 'function') updateHomeExamTrackerPill();
+              const modalEl = document.getElementById('examTrackerModal');
+              if (modalEl && !modalEl.classList.contains('hidden') && typeof renderExamTrackerModal === 'function') {
+                renderExamTrackerModal();
+              }
+              if (typeof checkDailyExamCountdownNotification === 'function') {
+                checkDailyExamCountdownNotification(true);
+              }
+            } catch (e) {}
+          }
+        };
+
+        setTimeout(function () {
+          try { if (typeof checkDailyExamCountdownNotification === 'function') checkDailyExamCountdownNotification(false); } catch (e) {}
+        }, 3500);
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'visible') {
+            setTimeout(function () {
+              try { if (typeof checkDailyExamCountdownNotification === 'function') checkDailyExamCountdownNotification(true); } catch (e) {}
+            }, 1800);
+          }
+        });
+
         window.__drEduLastReadBridge = {
           getUserKeyAndRole: function () {
             const hasUser = !!(state && state.activeUser && state.activeUser.name);
@@ -30043,6 +30155,7 @@
       };
       const SYNC_KEY_SET = new Set(Object.values(SYNC_KEYS));
       const SYNC_META_PREFIX = 'r_edu_acct_sync_ts_v1_';
+      const DEFAULT_SYNC_FB_URL = 'https://r-education-b05e0-default-rtdb.firebaseio.com';
 
       let _applyingCloud = false;
       let _pushTimer = null;
@@ -30051,11 +30164,16 @@
 
       function getSyncUserKey() {
         try {
-          if (typeof state !== 'undefined' && state && state.activeUser && state.activeUser.name) {
-            const raw = String(state.activeUser.name).trim();
-            if (!raw) return '';
-            if (typeof normalizeUserKey === 'function') return normalizeUserKey(raw);
-            return raw.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+          if (window.__drEduSyncBridge && typeof window.__drEduSyncBridge.getUserKey === 'function') {
+            const k = window.__drEduSyncBridge.getUserKey();
+            if (k) return k;
+          }
+          const rawActive = localStorage.getItem('r_edu_active_user_v1');
+          if (rawActive) {
+            const parsed = JSON.parse(rawActive);
+            if (parsed && parsed.name) {
+              return String(parsed.name).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+            }
           }
         } catch (e) {}
         return '';
@@ -30063,11 +30181,21 @@
 
       function getSyncEndpoint(uKey) {
         try {
-          const cfg = (typeof getCloudConfig === 'function') ? getCloudConfig() : null;
-          if (!cfg || !cfg.firebaseUrl) return '';
-          return cfg.firebaseUrl.replace(/\/+$/, '') + '/r_edu_users/' + encodeURIComponent(uKey) + '/accountSync.json';
+          let base = '';
+          if (window.__drEduSyncBridge && typeof window.__drEduSyncBridge.getFirebaseUrl === 'function') {
+            base = window.__drEduSyncBridge.getFirebaseUrl() || '';
+          }
+          if (!base) {
+            const rawCfg = localStorage.getItem('r_edu_cloud_cfg_v1');
+            if (rawCfg) {
+              const cfg = JSON.parse(rawCfg);
+              if (cfg && cfg.firebaseUrl) base = String(cfg.firebaseUrl);
+            }
+          }
+          if (!base) base = DEFAULT_SYNC_FB_URL;
+          return base.replace(/\/+$/, '') + '/r_edu_users/' + encodeURIComponent(uKey) + '/accountSync.json';
         } catch (e) {
-          return '';
+          return DEFAULT_SYNC_FB_URL + '/r_edu_users/' + encodeURIComponent(uKey) + '/accountSync.json';
         }
       }
 
@@ -30103,7 +30231,7 @@
       }
 
       function getLocalSyncSnapshot(uKey) {
-        const snap = {
+        return {
           updatedAt: Number(readJsonLocal(SYNC_META_PREFIX + uKey, 0) || 0) || Date.now(),
           aiHistory: compactAiHistory(readJsonLocal(SYNC_KEYS.aiHistory, [])),
           revisionFolder: readJsonLocal(SYNC_KEYS.revisionFolder, null),
@@ -30113,7 +30241,6 @@
           chatProfile: readJsonLocal(SYNC_KEYS.chatProfile, null),
           fbReplySeenAt: Number(readJsonLocal('r_edu_fb_reply_seen_at_v1_' + uKey, 0) || 0)
         };
-        return snap;
       }
 
       function mergeMaps(localMap, cloudMap) {
@@ -30145,6 +30272,50 @@
         return !!v;
       }
 
+      function hasExamTrackerData(t) {
+        return !!(t && typeof t === 'object' && Array.isArray(t.addedExams) && t.addedExams.length > 0);
+      }
+
+      function mergeExamTracker(localTrk, cloudTrk, cloudIsNewer) {
+        const hasL = hasExamTrackerData(localTrk);
+        const hasC = hasExamTrackerData(cloudTrk);
+        const lTs = Number((localTrk && localTrk.updatedAt) || 0);
+        const cTs = Number((cloudTrk && cloudTrk.updatedAt) || 0);
+
+        if (hasC && !hasL) {
+          // If local was explicitly cleared more recently than cloud, respect delete; otherwise take cloud
+          if (lTs > 0 && cTs > 0 && lTs > cTs) return localTrk;
+          return cloudTrk;
+        }
+        if (hasL && !hasC) {
+          if (cTs > 0 && lTs > 0 && cTs > lTs) return cloudTrk;
+          return localTrk;
+        }
+        if (!hasL && !hasC) return cloudIsNewer ? (cloudTrk || localTrk) : (localTrk || cloudTrk);
+
+        // Both have exams — if one has a clear newer timestamp, prefer it; else union merge so nothing is lost
+        if (cTs > 0 && lTs > 0 && cTs !== lTs) {
+          return cTs > lTs ? cloudTrk : localTrk;
+        }
+        if (cloudIsNewer && cTs >= lTs) return cloudTrk;
+
+        const seen = new Set();
+        const mergedAdded = [];
+        [].concat(localTrk.addedExams || [], cloudTrk.addedExams || []).forEach(function (ex) {
+          if (ex && ex.key && !seen.has(ex.key)) {
+            seen.add(ex.key);
+            mergedAdded.push(ex);
+          }
+        });
+        return {
+          addedExams: mergedAdded,
+          dates: Object.assign({}, localTrk.dates || {}, cloudTrk.dates || {}),
+          checked: Object.assign({}, localTrk.checked || {}, cloudTrk.checked || {}),
+          customTopics: Object.assign({}, localTrk.customTopics || {}, cloudTrk.customTopics || {}),
+          updatedAt: Math.max(lTs, cTs, Date.now())
+        };
+      }
+
       async function pushAccountSync(forceTs) {
         const uKey = getSyncUserKey();
         if (!uKey) return;
@@ -30173,7 +30344,7 @@
         _pushTimer = setTimeout(function () {
           _pushTimer = null;
           pushAccountSync(now);
-        }, 1200);
+        }, 900);
       }
 
       async function pullAndMergeAccountSync(isUserSwitch) {
@@ -30183,6 +30354,7 @@
         if (!url) return;
         _syncInFlight = true;
         try {
+          const br = window.__drEduSyncBridge || null;
           const r = await fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
           if (!r.ok) return;
           const cloud = await r.json();
@@ -30200,25 +30372,25 @@
           // 1. Maps always merge cleanly (never lose reading progress or test attempts)
           const mergedProg = mergeMaps(readJsonLocal(SYNC_KEYS.readingProgress, {}), cloud.readingProgress);
           writeJsonLocal(SYNC_KEYS.readingProgress, mergedProg);
-          try { if (typeof state !== 'undefined' && state) state.readingProgress = mergedProg; } catch (e) {}
+          if (br && typeof br.applyReadingProgress === 'function') br.applyReadingProgress(mergedProg);
 
           const mergedAttempts = mergeMaps(readJsonLocal(SYNC_KEYS.myTestAttempts, {}), cloud.myTestAttempts);
           writeJsonLocal(SYNC_KEYS.myTestAttempts, mergedAttempts);
-          try { if (typeof myTestAttempts !== 'undefined') myTestAttempts = mergedAttempts; } catch (e) {}
+          if (br && typeof br.applyTestAttempts === 'function') br.applyTestAttempts(mergedAttempts);
 
           // 2. Feedback reply read timestamp (highest wins so reading on phone clears '!' on tablet & laptop)
           const localFbSeen = Number(readJsonLocal('r_edu_fb_reply_seen_at_v1_' + uKey, 0) || 0);
           const cloudFbSeen = Number(cloud.fbReplySeenAt || 0);
           if (cloudFbSeen > localFbSeen) {
             writeJsonLocal('r_edu_fb_reply_seen_at_v1_' + uKey, cloudFbSeen);
-            try { if (typeof updateFeedbackBadges === 'function') updateFeedbackBadges(); } catch (e) {}
+            if (br && typeof br.refreshFeedbackBadges === 'function') br.refreshFeedbackBadges();
           }
 
           // 3. Lists & profile: take cloud when newer or on account switch or when local is empty
           const localAi = readJsonLocal(SYNC_KEYS.aiHistory, []);
           if (Array.isArray(cloud.aiHistory) && (cloudIsNewer || !hasMeaningfulData(localAi))) {
             writeJsonLocal(SYNC_KEYS.aiHistory, cloud.aiHistory);
-            try { if (typeof aiDoubtMessages !== 'undefined') aiDoubtMessages = cloud.aiHistory; } catch (e) {}
+            if (br && typeof br.applyAiHistory === 'function') br.applyAiHistory(cloud.aiHistory);
           }
 
           const localRev = readJsonLocal(SYNC_KEYS.revisionFolder, null);
@@ -30226,24 +30398,31 @@
             writeJsonLocal(SYNC_KEYS.revisionFolder, cloud.revisionFolder);
           }
 
+          // 4. Exam Tracker smart merge + immediate UI refresh (Home pill + Modal)
           const localTrk = readJsonLocal(SYNC_KEYS.examTracker, null);
-          if (cloud.examTracker && (cloudIsNewer || !hasMeaningfulData(localTrk))) {
-            writeJsonLocal(SYNC_KEYS.examTracker, cloud.examTracker);
+          const mergedTrk = mergeExamTracker(localTrk, cloud.examTracker, cloudIsNewer);
+          let needPushBack = false;
+          if (mergedTrk) {
+            const beforeStr = JSON.stringify(localTrk || null);
+            const afterStr = JSON.stringify(mergedTrk);
+            if (beforeStr !== afterStr) {
+              writeJsonLocal(SYNC_KEYS.examTracker, mergedTrk);
+              if (br && typeof br.refreshExamTrackerUI === 'function') br.refreshExamTrackerUI();
+            }
+            if (JSON.stringify(cloud.examTracker || null) !== afterStr) {
+              needPushBack = true;
+            }
           }
 
           const localChatProf = readJsonLocal(SYNC_KEYS.chatProfile, null);
           if (cloud.chatProfile && cloud.chatProfile.name && (cloudIsNewer || !localChatProf || !localChatProf.name)) {
             writeJsonLocal(SYNC_KEYS.chatProfile, cloud.chatProfile);
-            try {
-              if (typeof chatState !== 'undefined' && chatState) {
-                chatState.profile = cloud.chatProfile;
-                if (typeof updateChatProfileUI === 'function') updateChatProfileUI();
-                if (chatState.isOpen && typeof renderChatMessages === 'function') renderChatMessages(false, true);
-              }
-            } catch (e) {}
+            if (br && typeof br.applyChatProfile === 'function') br.applyChatProfile(cloud.chatProfile);
           }
 
-          if (cloudTs > localTs) {
+          if (needPushBack) {
+            await pushAccountSync(Date.now());
+          } else if (cloudTs > localTs) {
             writeJsonLocal(SYNC_META_PREFIX + uKey, cloudTs);
           } else if (localTs > cloudTs) {
             await pushAccountSync(localTs);
@@ -30254,15 +30433,18 @@
         }
       }
 
-      // Hook localStorage.setItem to automatically push account changes to Firebase
+      // Hook Storage.prototype.setItem cleanly so all synced localStorage writes trigger push automatically
       try {
-        const origSetItem = localStorage.setItem.bind(localStorage);
-        localStorage.setItem = function (key, value) {
-          origSetItem(key, value);
-          if (!_applyingCloud && (SYNC_KEY_SET.has(key) || String(key).indexOf('r_edu_fb_reply_seen_at_v1_') === 0)) {
-            schedulePushAccountSync();
-          }
-        };
+        if (!Storage.prototype.__drEduSyncHooked) {
+          const origProtoSet = Storage.prototype.setItem;
+          Storage.prototype.setItem = function (key, value) {
+            origProtoSet.call(this, key, value);
+            if (this === window.localStorage && !_applyingCloud && (SYNC_KEY_SET.has(key) || String(key).indexOf('r_edu_fb_reply_seen_at_v1_') === 0)) {
+              schedulePushAccountSync();
+            }
+          };
+          Storage.prototype.__drEduSyncHooked = true;
+        }
       } catch (e) {}
 
       function checkActiveUserAndSync() {
@@ -30274,6 +30456,7 @@
       }
 
       window.rEduForceAccountSync = function () { return pullAndMergeAccountSync(false); };
+      window.rEduPushAccountSync = schedulePushAccountSync;
       window.addEventListener('DOMContentLoaded', function () {
         setTimeout(checkActiveUserAndSync, 900);
       });
