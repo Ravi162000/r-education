@@ -115,12 +115,14 @@ jobs:
           write_file('android/build.gradle', """
           plugins {
               id 'com.android.application' version '8.5.2' apply false
+              id 'com.google.gms.google-services' version '4.4.2' apply false
           }
           """)
 
           write_file('android/app/build.gradle', """
           plugins {
               id 'com.android.application'
+              id 'com.google.gms.google-services'
           }
 
           android {
@@ -131,8 +133,8 @@ jobs:
                   applicationId "com.reducation.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 8
-                  versionName "2.2.4"
+                  versionCode 11
+                  versionName "2.2.7"
               }
 
               signingConfigs {
@@ -161,8 +163,42 @@ jobs:
           dependencies {
               implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
               implementation 'androidx.appcompat:appcompat:1.7.0'
+              implementation platform('com.google.firebase:firebase-bom:33.5.1')
+              implementation 'com.google.firebase:firebase-messaging'
           }
           """)
+
+          
+          write_file('android/app/google-services.json', """{
+            "project_info": {
+              "project_number": "617500730966",
+              "firebase_url": "https://r-education-b05e0-default-rtdb.firebaseio.com",
+              "project_id": "r-education-b05e0",
+              "storage_bucket": "r-education-b05e0.firebasestorage.app"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:617500730966:android:ce5440820291afa96b3df7",
+                  "android_client_info": {
+                    "package_name": "com.reducation.app"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyCPwEJu9Z1WAFf8sz91Ia7ahLoOX-5kuIY"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }""")
 
           write_file('android/app/src/main/res/values/strings.xml', """
           <?xml version="1.0" encoding="utf-8"?>
@@ -234,10 +270,38 @@ jobs:
                       </intent-filter>
                   </activity>
 
+                  <meta-data
+                      android:name="com.google.firebase.messaging.default_notification_channel_id"
+                      android:value="r_edu_pdf_alerts" />
+                  <meta-data
+                      android:name="com.google.firebase.messaging.default_notification_icon"
+                      android:resource="@drawable/ic_notif_dr" />
+
+                  <service
+                      android:name=".MyFirebaseMessagingService"
+                      android:exported="false">
+                      <intent-filter>
+                          <action android:name="com.google.firebase.MESSAGING_EVENT" />
+                      </intent-filter>
+                  </service>
+
                   <service
                       android:name=".NotificationJobService"
                       android:permission="android.permission.BIND_JOB_SERVICE"
                       android:exported="true" />
+
+                  <receiver
+                      android:name=".NotificationAlarmReceiver"
+                      android:exported="false" />
+
+                  <receiver
+                      android:name=".BootReceiver"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      </intent-filter>
+                  </receiver>
 
                   <provider
                       android:name="androidx.core.content.FileProvider"
@@ -366,7 +430,21 @@ jobs:
               private static final String PREFS = "r_edu_bg_notif_prefs";
               private static final String FIREBASE_BASE = "https://r-education-b05e0-default-rtdb.firebaseio.com";
 
+              public static void seedInitialTimestamps(Context ctx) {
+                  try {
+                      SharedPreferences sp = ctx.getSharedPreferences(PREFS, MODE_PRIVATE);
+                      long now = System.currentTimeMillis();
+                      SharedPreferences.Editor ed = sp.edit();
+                      boolean changed = false;
+                      if (sp.getLong("last_pdf_ts", 0) == 0) { ed.putLong("last_pdf_ts", now); changed = true; }
+                      if (sp.getLong("last_chat_ts", 0) == 0) { ed.putLong("last_chat_ts", now); changed = true; }
+                      if (sp.getLong("last_bc_ts", 0) == 0) { ed.putLong("last_bc_ts", now); changed = true; }
+                      if (changed) ed.apply();
+                  } catch (Exception ignored) {}
+              }
+
               public static void schedule(Context ctx) {
+                  seedInitialTimestamps(ctx);
                   JobScheduler scheduler = (JobScheduler) ctx.getSystemService(Context.JOB_SCHEDULER_SERVICE);
                   if (scheduler == null) return;
                   ComponentName comp = new ComponentName(ctx, NotificationJobService.class);
@@ -376,6 +454,45 @@ jobs:
                       .setPersisted(true)
                       .build();
                   scheduler.schedule(info);
+              }
+
+              private static String httpGetStatic(String urlStr) throws Exception {
+                  HttpURLConnection conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                  conn.setConnectTimeout(10000);
+                  conn.setReadTimeout(10000);
+                  conn.setRequestMethod("GET");
+                  if (conn.getResponseCode() != 200) return null;
+                  BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                  StringBuilder sb = new StringBuilder();
+                  String line;
+                  while ((line = br.readLine()) != null) sb.append(line);
+                  br.close();
+                  return sb.toString();
+              }
+
+              public static void runCheckAsync(final Context ctx, final Runnable onDone) {
+                  new Thread(() -> {
+                      try {
+                          SharedPreferences sp = ctx.getSharedPreferences(PREFS, MODE_PRIVATE);
+                          String bcRaw = httpGetStatic(FIREBASE_BASE + "/r_edu_broadcast/latest.json");
+                          if (bcRaw != null && bcRaw.startsWith("{")) {
+                              JSONObject bc = new JSONObject(bcRaw);
+                              long bcTs = bc.optLong("createdAt", bc.optLong("ts", 0));
+                              String bcTitle = bc.optString("title", "DR.Education Alert");
+                              String bcBody = bc.optString("body", bc.optString("message", ""));
+                              long prevBcTs = sp.getLong("last_bc_ts", 0);
+                              if (prevBcTs > 0 && bcTs > prevBcTs && !bcBody.isEmpty()) {
+                                  NotificationHelper.showHeadsUp(ctx.getApplicationContext(), bcTitle, bcBody, "pdf");
+                              }
+                              if (bcTs > prevBcTs) {
+                                  sp.edit().putLong("last_bc_ts", bcTs).apply();
+                              }
+                          }
+                      } catch (Exception ignored) {
+                      } finally {
+                          if (onDone != null) onDone.run();
+                      }
+                  }).start();
               }
 
               private String httpGet(String urlStr) throws Exception {
@@ -455,13 +572,14 @@ jobs:
                               long prevChatTs = sp.getLong("last_chat_ts", 0);
                               if (prevChatTs > 0 && maxChatTs > prevChatTs) {
                                   boolean isOfficialAlert = "dr_edu_official_broadcast".equals(clientId);
-                                  String notifTitle = isOfficialAlert ? sender : ("Doubt Chat: " + sender);
-                                  NotificationHelper.showHeadsUp(
-                                      getApplicationContext(),
-                                      notifTitle,
-                                      text,
-                                      "chat"
-                                  );
+                                  if (!isOfficialAlert) {
+                                      NotificationHelper.showHeadsUp(
+                                          getApplicationContext(),
+                                          "Doubt Chat: " + sender,
+                                          text,
+                                          "chat"
+                                      );
+                                  }
                               }
                               if (maxChatTs > prevChatTs) {
                                   sp.edit().putLong("last_chat_ts", maxChatTs).apply();
@@ -574,6 +692,199 @@ jobs:
           }
           """)
 
+          write_file('android/app/src/main/java/com/reducation/app/NotificationAlarmReceiver.java', """
+          package com.reducation.app;
+
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+
+          public class NotificationAlarmReceiver extends BroadcastReceiver {
+              private static final int REQ_CODE = 4092;
+
+              public static void scheduleAlarm(Context ctx) {
+                  try {
+                      AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                      if (am == null) return;
+                      Intent i = new Intent(ctx, NotificationAlarmReceiver.class);
+                      int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          flags |= PendingIntent.FLAG_IMMUTABLE;
+                      }
+                      PendingIntent pi = PendingIntent.getBroadcast(ctx, REQ_CODE, i, flags);
+                      long interval = 15 * 60 * 1000L;
+                      am.setInexactRepeating(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + interval, interval, pi);
+                  } catch (Exception ignored) {}
+              }
+
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  final PendingResult pr = goAsync();
+                  NotificationJobService.runCheckAsync(context.getApplicationContext(), () -> {
+                      try { pr.finish(); } catch (Exception ignored) {}
+                  });
+              }
+          }
+          """)
+
+          write_file('android/app/src/main/java/com/reducation/app/BootReceiver.java', """
+          package com.reducation.app;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+
+          public class BootReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  if (intent == null) return;
+                  String act = intent.getAction();
+                  if (Intent.ACTION_BOOT_COMPLETED.equals(act) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(act)) {
+                      NotificationHelper.ensureChannels(context);
+                      NotificationJobService.schedule(context);
+                      NotificationAlarmReceiver.scheduleAlarm(context);
+                  }
+              }
+          }
+          """)
+
+          write_file('android/app/src/main/java/com/reducation/app/MyFirebaseMessagingService.java', """
+          package com.reducation.app;
+
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import com.google.firebase.messaging.FirebaseMessagingService;
+          import com.google.firebase.messaging.RemoteMessage;
+          import org.json.JSONObject;
+          import java.io.OutputStream;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.net.URLEncoder;
+          import java.util.Map;
+
+          public class MyFirebaseMessagingService extends FirebaseMessagingService {
+              private static final String PREFS = "r_edu_bg_notif_prefs";
+              private static final String FIREBASE_BASE = "https://r-education-b05e0-default-rtdb.firebaseio.com";
+
+              @Override
+              public void onNewToken(String token) {
+                  super.onNewToken(token);
+                  saveAndUploadToken(getApplicationContext(), token);
+              }
+
+              @Override
+              public void onMessageReceived(RemoteMessage remoteMessage) {
+                  super.onMessageReceived(remoteMessage);
+                  if (remoteMessage == null) return;
+                  try {
+                      Map<String, String> data = remoteMessage.getData();
+                      String title = "DR.Education";
+                      String body = "";
+                      String bcId = "";
+                      long bcTs = 0L;
+
+                      if (remoteMessage.getNotification() != null) {
+                          if (remoteMessage.getNotification().getTitle() != null) title = remoteMessage.getNotification().getTitle();
+                          if (remoteMessage.getNotification().getBody() != null) body = remoteMessage.getNotification().getBody();
+                      }
+                      if (data != null) {
+                          if (data.containsKey("title") && data.get("title") != null && !data.get("title").isEmpty()) title = data.get("title");
+                          if (data.containsKey("body") && data.get("body") != null && !data.get("body").isEmpty()) body = data.get("body");
+                          if (data.containsKey("bcId") && data.get("bcId") != null) bcId = data.get("bcId");
+                          if (data.containsKey("bcTs") && data.get("bcTs") != null) {
+                              try { bcTs = Long.parseLong(data.get("bcTs")); } catch (Exception ignored) {}
+                          }
+                      }
+                      if (body == null || body.trim().isEmpty()) return;
+
+                      // Deduplicate against background AlarmManager poller
+                      SharedPreferences sp = getSharedPreferences(PREFS, MODE_PRIVATE);
+                      if (!bcId.isEmpty()) {
+                          String lastId = sp.getString("last_fcm_bc_id", "");
+                          if (bcId.equals(lastId)) return;
+                          SharedPreferences.Editor ed = sp.edit().putString("last_fcm_bc_id", bcId);
+                          if (bcTs > 0L) ed.putLong("last_bc_ts", bcTs);
+                          ed.apply();
+                      }
+                      NotificationHelper.showHeadsUp(getApplicationContext(), title, body, "pdf");
+                  } catch (Exception ignored) {}
+              }
+
+              public static String computeTokenKey(String token) {
+                  String s = (token == null) ? "" : token;
+                  long h = 2166136261L;
+                  for (int i = 0; i < s.length(); i++) {
+                      h ^= (s.charAt(i) & 0xff);
+                      h = (h * 16777619L) & 0xffffffffL;
+                  }
+                  String tail = s.length() > 10 ? s.substring(s.length() - 10) : s;
+                  tail = tail.replaceAll("[^a-zA-Z0-9_-]", "");
+                  return "tok_apk_" + Long.toString(h, 36) + "_" + tail;
+              }
+
+              public static void syncSavedTokenToFirebase(final Context ctx) {
+                  try {
+                      SharedPreferences sp = ctx.getSharedPreferences(PREFS, MODE_PRIVATE);
+                      String tok = sp.getString("fcm_token", "");
+                      if (tok != null && !tok.trim().isEmpty()) {
+                          saveAndUploadToken(ctx, tok.trim());
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              public static void saveAndUploadToken(final Context ctx, final String token) {
+                  if (ctx == null || token == null || token.trim().isEmpty()) return;
+                  final String cleanTok = token.trim();
+                  try {
+                      ctx.getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                          .putString("fcm_token", cleanTok)
+                          .apply();
+                  } catch (Exception ignored) {}
+
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          HttpURLConnection conn = null;
+                          try {
+                              SharedPreferences sp = ctx.getSharedPreferences(PREFS, MODE_PRIVATE);
+                              String uKey = sp.getString("user_key", "");
+                              String uRole = sp.getString("user_role", "Student");
+                              String tokKey = computeTokenKey(cleanTok);
+
+                              JSONObject obj = new JSONObject();
+                              obj.put("token", cleanTok);
+                              obj.put("platform", "android_apk");
+                              obj.put("userKey", uKey != null ? uKey : "");
+                              obj.put("name", uKey != null ? uKey : "");
+                              obj.put("role", uRole != null ? uRole : "Student");
+                              obj.put("updatedAt", System.currentTimeMillis());
+
+                              URL url = new URL(FIREBASE_BASE + "/r_edu_fcm_tokens/" + URLEncoder.encode(tokKey, "UTF-8") + ".json?print=silent");
+                              conn = (HttpURLConnection) url.openConnection();
+                              conn.setRequestMethod("PUT");
+                              conn.setConnectTimeout(10000);
+                              conn.setReadTimeout(10000);
+                              conn.setDoOutput(true);
+                              conn.setRequestProperty("Content-Type", "application/json");
+                              byte[] bytes = obj.toString().getBytes("UTF-8");
+                              OutputStream os = conn.getOutputStream();
+                              os.write(bytes);
+                              os.flush();
+                              os.close();
+                              conn.getResponseCode();
+                          } catch (Exception ignored) {
+                          } finally {
+                              if (conn != null) conn.disconnect();
+                          }
+                      }
+                  }).start();
+              }
+          }
+          """)
+
           write_file('android/app/src/main/java/com/reducation/app/MainActivity.java', """
           package com.reducation.app;
 
@@ -606,6 +917,7 @@ jobs:
           import androidx.core.app.ActivityCompat;
           import androidx.core.content.ContextCompat;
           import androidx.core.content.FileProvider;
+          import com.google.firebase.messaging.FirebaseMessaging;
           import java.util.ArrayList;
           import java.util.List;
 
@@ -663,6 +975,7 @@ jobs:
                               .putString("user_key", userKey != null ? userKey : "")
                               .putString("user_role", role != null ? role : "Student")
                               .apply();
+                          MyFirebaseMessagingService.syncSavedTokenToFirebase(getApplicationContext());
                       } catch (Exception ignored) {}
                   }
 
@@ -710,7 +1023,15 @@ jobs:
 
                   NotificationHelper.ensureChannels(this);
                   NotificationJobService.schedule(this);
+                  NotificationAlarmReceiver.scheduleAlarm(this);
                   requestRuntimePermissions();
+                  try {
+                      FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task -> {
+                          if (task.isSuccessful() && task.getResult() != null) {
+                              MyFirebaseMessagingService.saveAndUploadToken(getApplicationContext(), task.getResult());
+                          }
+                      });
+                  } catch (Exception ignored) {}
 
                   webView = new WebView(this);
                   setContentView(webView);
